@@ -946,7 +946,7 @@ const Monitor = {
     let Peer;
     try { Peer = await waitForPeer(); }
     catch { this.setStatus('연결 모듈 로드 실패', 'warn'); return; }
-    this.targetId = await derivePeerId(this.slot.id, this.pw);
+    this.targetId = await derivePeerId(this.slot.id, this.pw, this.home);
 
     const p = new Peer(undefined, { config: ICE, debug: 0 });
     this.peer = p;
