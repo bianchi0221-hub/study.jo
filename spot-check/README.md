@@ -17,6 +17,7 @@
 4. 다른 기기는 `GET https://ntfy.sh/<토픽>/json?poll=1&since=12h` 로 최근 12시간 메시지를 받아
    같은 키로 복호화하고, 기기 id별 **가장 최근 기록**만 지도에 핀으로 그린다.
 5. 「내 위치 지우기」/「방 나가기」는 `t:"bye"` 툼스톤을 하나 올려 친구 지도에서 핀을 지운다.
+   지운 뒤에는 30분 동안 자동 체크인을 하지 않아(새로고침해도 다시 안 찍힌다), 직접 버튼을 누르면 다시 찍힌다.
 
 - ntfy.sh 무료 캐시 보관은 **12시간**이라, 그 뒤로는 기록이 서버에서 사라진다.
 - 익명 게시 한도(ntfy.sh): IP당 **250개/일**, 순간 60회/5분. 체크인은 1회 = 1메시지.
@@ -41,7 +42,9 @@ icons/                    앱 아이콘
 
 ## 타일
 
-CARTO dark_all(© OpenStreetMap © CARTO). 타일 오류가 5회 이상이면 자동으로 OSM 기본 타일로 바꾼다.
+기본은 **Esri World Dark Gray Canvas**(키 필요 없음, © Esri·HERE·Garmin·OpenStreetMap)로 다크 UI에 맞췄고,
+타일 오류가 5회 이상 나면 자동으로 **OSM 기본 타일**(tile.openstreetmap.org)로 바꾼다.
+(CARTO 다크 타일은 지금 API 키를 요구해서 "API KEY REQUIRED" 워터마크가 찍혀 제외했다.)
 
 ## 점검용 손잡이
 

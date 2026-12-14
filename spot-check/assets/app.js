@@ -259,7 +259,8 @@
       zoom: hasGps ? 15 : 12
     });
     S.tiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 19,
+      maxZoom: 18,
+      maxNativeZoom: 16,   // Esri 다크 그레이 기본 지도는 16레벨까지 — 그 위는 확대해서 쓴다(빈 타일 방지)
       attribution: 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors'
     });
     S.tiles.on('tileerror', onTileError);
@@ -278,7 +279,8 @@
       try {
         S.map.removeLayer(S.tiles);
         S.tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          maxZoom: 19,
+          maxZoom: 18,
+          maxNativeZoom: 19,
           attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         });
         S.tiles.addTo(S.map);
