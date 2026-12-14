@@ -1168,23 +1168,32 @@ q('sSettingsBtn').addEventListener('click', () => openSheet('all'));
 q('mSettingsBtn').addEventListener('click', () => openSheet('all'));
 
 /* ── 스텔스 ── */
-let stealthTap = 0, stealthPress = null;
+let stealthTap = 0, stealthPress = null, stealthHintTimer = null;
 function enterStealth() {
   Sensor.stealthOn = true;
   const el = q('stealth');
   el.hidden = false;
   el.classList.remove('faded');
-  setTimeout(() => el.classList.add('faded'), 2200);
+  clearTimeout(stealthHintTimer);
+  stealthHintTimer = setTimeout(() => el.classList.add('faded'), 2200);
 }
 function exitStealth() {
   Sensor.stealthOn = false;
   q('stealth').hidden = true;
+  clearTimeout(stealthHintTimer);
 }
 q('sStealthBtn').addEventListener('click', enterStealth);
 q('stealth').addEventListener('click', () => {
+  const el = q('stealth');
   const now = Date.now();
-  if (now - stealthTap < 380) exitStealth();
+  if (now - stealthTap < 700) { exitStealth(); return; }
   stealthTap = now;
+  el.classList.remove('faded');
+  clearTimeout(stealthHintTimer);
+  stealthHintTimer = setTimeout(() => el.classList.add('faded'), 1400);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !q('stealth').hidden) exitStealth();
 });
 q('stealth').addEventListener('touchstart', () => {
   stealthPress = setTimeout(exitStealth, 900);
