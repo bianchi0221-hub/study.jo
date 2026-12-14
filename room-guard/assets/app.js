@@ -734,7 +734,8 @@ const Sensor = {
     const box = q('sConn');
     box.className = 'conn ' + cls;
     box.querySelector('.conn-text').textContent = text;
-    q('sLiveChip').textContent = this.conns.size ? '송출 중' : '대기';
+    const chip = q('sLiveChip');
+    if (chip) chip.textContent = this.conns.size ? '송출 중' : '대기';
   },
   renderMeters() {
     const lv = this.lv;
