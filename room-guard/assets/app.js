@@ -831,6 +831,7 @@ const Monitor = {
     if (!this.peer || !this.peer.open) return;
     if (this.connected || this.connecting) return;
     if (this.conn && this.conn.open) return;
+    if (this.conn) { try { this.conn.close(); } catch {} }
     this.connecting = true;
     this.retries++;
     let conn;
