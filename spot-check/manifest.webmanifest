@@ -1,0 +1,19 @@
+{
+  "name": "스팟체크 · 체크인 위치 공유",
+  "short_name": "스팟체크",
+  "description": "들어갈 때마다 내 위치를 남기는 체크인 위치 공유 — 같은 방 코드를 아는 사람끼리만 지도에서 서로를 봐요.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#07090c",
+  "theme_color": "#07090c",
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
