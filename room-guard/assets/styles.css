@@ -25,6 +25,7 @@
   --safe-b:env(safe-area-inset-bottom,0px);
 }
 
+[hidden]{display:none !important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
 html{background:var(--bg)}
