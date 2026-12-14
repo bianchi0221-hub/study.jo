@@ -699,7 +699,7 @@ const Sensor = {
     let Peer;
     try { Peer = await waitForPeer(); }
     catch { this.setConn('연결 모듈을 못 불러왔어요', 'warn'); return; }
-    this.peerId = await derivePeerId(this.slot.id, this.pw);
+    this.peerId = await derivePeerId(this.slot.id, this.pw, this.home);
 
     const make = () => {
       try { this.peer && this.peer.destroy(); } catch {}
