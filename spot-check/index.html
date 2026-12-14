@@ -57,7 +57,7 @@
 })();
 </script>
 <link rel="stylesheet" href="./assets/vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="./assets/app.css?v=2">
+<link rel="stylesheet" href="./assets/app.css?v=4">
 </head>
 <body>
 <div class="app" id="app">
@@ -176,8 +176,9 @@
     <div class="sheet-section">
       <div class="sheet-title">내 표시</div>
       <div class="name-row"><span>닉네임</span><input id="setName" type="text" maxlength="12" autocomplete="off"></div>
-      <div class="name-row" style="align-items:flex-start"><span style="padding-top:8px">이모지</span>
-        <div class="emoji-grid" id="setEmojiGrid" style="flex:1" role="group" aria-label="이모지 바꾸기"></div>
+      <div class="field" style="margin-bottom:10px">
+        <span>이모지</span>
+        <div class="emoji-grid" id="setEmojiGrid" role="group" aria-label="이모지 바꾸기"></div>
       </div>
       <button class="primary-btn small" id="saveProfileBtn" type="button">이 이름으로 바꾸기</button>
     </div>
@@ -239,6 +240,6 @@
 <div class="toast" id="toast" hidden></div>
 
 <script src="./assets/vendor/leaflet/leaflet.js"></script>
-<script src="./assets/app.js?v=3"></script>
+<script src="./assets/app.js?v=4"></script>
 </body>
 </html>

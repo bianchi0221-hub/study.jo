@@ -103,9 +103,9 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 .field input::placeholder{color:#4d5764}
 .field input:focus{border-color:rgba(74,222,128,.55);box-shadow:0 0 0 3px rgba(74,222,128,.12)}
 
-.emoji-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.emoji-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;min-width:0}
 .emoji-grid button{
-  aspect-ratio:1/1;border-radius:11px;font-size:19px;line-height:1;
+  aspect-ratio:1/1;border-radius:11px;font-size:19px;line-height:1;padding:0;min-width:0;
   display:grid;place-items:center;
   background:rgba(255,255,255,.035);border:1px solid var(--line);
   transition:transform .12s,background .12s,border-color .12s;
