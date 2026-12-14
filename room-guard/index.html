@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>룸가드 · 무선 방 감시</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#07090c">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="룸가드">
+<meta name="description" content="공기계를 무선 방 감시 센서로 — 카메라·소리·움직임·진동을 P2P로 실시간 확인.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ══════════════ 첫 화면: 역할 선택 ══════════════ -->
+  <section class="view active" id="view-home">
+    <header class="brand">
+      <div class="logo" aria-hidden="true">
+        <span class="logo-ring r1"></span><span class="logo-ring r2"></span><span class="logo-ring r3"></span>
+        <span class="logo-dot"></span>
+      </div>
+      <h1>룸가드</h1>
+      <p class="brand-sub">공기계를 무선 방 감시 센서로</p>
+    </header>
+
+    <p class="lead">이 기기는 어떤 역할인가요?</p>
+
+    <div class="roles">
+      <button class="role-card" data-role="sensor">
+        <span class="role-icon">📡</span>
+        <span class="role-body">
+          <span class="role-title">공기계</span>
+          <span class="role-desc">센서 · 송출 모드<br>카메라와 마이크로 방을 지켜봐요</span>
+        </span>
+        <span class="role-arrow">›</span>
+      </button>
+
+      <button class="role-card" data-role="monitor">
+        <span class="role-icon">📱</span>
+        <span class="role-body">
+          <span class="role-title">확인용 휴대폰</span>
+          <span class="role-desc">모니터 모드<br>공기계 화면·소리·알림을 받아요</span>
+        </span>
+        <span class="role-arrow">›</span>
+      </button>
+    </div>
+
+    <div class="home-note">
+      <p><b>처음이세요?</b> 공기계에서 이 페이지를 열어 <b>📡 공기계</b>를 고르고 카메라·마이크를 허용해 두세요. 확인용 폰에서는 <b>📱 확인용 휴대폰</b>을 고른 뒤 같은 칸과 같은 비밀번호를 입력하면 연결됩니다.</p>
+      <p class="muted">1번 칸 테스트 비밀번호는 <code>guard-4829</code> 예요. 실제로 쓸 땐 양쪽에 같은 새 비밀번호를 넣으면 그대로 바뀝니다.</p>
+    </div>
+
+    <footer class="foot">
+      <span>방 안에서만, 두 기기끼리 직접(P2P) 연결</span>
+      <button class="link-btn" id="homeHelpBtn">사용법</button>
+    </footer>
+  </section>
+
+  <!-- ══════════════ 칸 선택 ══════════════ -->
+  <section class="view" id="view-slots">
+    <header class="topbar">
+      <button class="icon-btn" data-back="home" aria-label="뒤로">←</button>
+      <div class="topbar-mid">
+        <div class="topbar-title" id="slotsTitle">칸 선택</div>
+        <div class="topbar-sub" id="slotsSub">들어갈 칸을 골라 주세요</div>
+      </div>
+      <span class="icon-btn ghost" aria-hidden="true">·</span>
+    </header>
+
+    <div class="slot-grid" id="slotGrid"></div>
+
+    <div class="card tip">
+      <b>칸 = 방 하나</b>
+      <p>공기계와 확인용 폰이 <b>같은 칸 + 같은 비밀번호</b>를 쓰면 서로 연결돼요. 칸마다 비밀번호가 달라서, 다른 칸은 열리지 않습니다.</p>
+    </div>
+  </section>
+
+  <!-- ══════════════ 모니터 (확인용 휴대폰) ══════════════ -->
+  <section class="view" id="view-monitor">
+    <header class="topbar">
+      <button class="icon-btn" data-back="slots" aria-label="뒤로">←</button>
+      <div class="topbar-mid">
+        <div class="topbar-title" id="mSlotLabel">1번 칸</div>
+        <div class="conn" id="mConn"><span class="dot"></span><span class="conn-text">연결 중…</span></div>
+      </div>
+      <button class="icon-btn" id="mSettingsBtn" aria-label="설정">⚙</button>
+    </header>
+
+    <div class="stage" id="mStage">
+      <video id="remoteVideo" playsinline autoplay muted></video>
+
+      <div class="stage-empty" id="mEmpty">
+        <div class="radar"><span></span><span></span><span></span></div>
+        <p id="mEmptyTitle">공기계를 기다리는 중…</p>
+        <small id="mEmptyDesc">공기계에서 같은 칸 + 같은 비밀번호로 📡 센서를 켜 두세요.</small>
+        <button class="ghost-btn" id="mDemoBtn">데모로 화면 둘러보기</button>
+      </div>
+
+      <div class="stage-top">
+        <span class="badge" id="mSoundBadge">조용함</span>
+        <span class="badge ghost" id="mCamBadge">카메라 –</span>
+      </div>
+
+      <div class="stage-bottom">
+        <button class="pill" id="mAudioBtn">🔇 소리 켜기</button>
+        <button class="pill" id="mSnapBtn">📸 스냅샷</button>
+        <button class="pill icon" id="mFullBtn" aria-label="전체화면">⛶</button>
+      </div>
+      <div class="demo-flag" id="mDemoFlag" hidden>데모 화면</div>
+    </div>
+
+    <div class="status-row">
+      <div class="chip" id="mBatteryChip"><span class="chip-ico">🔋</span><span>–</span></div>
+      <div class="chip" id="mDelayChip"><span class="chip-ico">⚡</span><span>–</span></div>
+      <div class="chip" id="mNtfyChip"><span class="chip-ico">🔔</span><span>알림 꺼짐</span></div>
+    </div>
+
+    <div class="card meters">
+      <div class="meter" data-k="snd">
+        <div class="meter-head"><span class="meter-name">소리</span><span class="meter-val" id="vSnd">0%</span></div>
+        <div class="bar"><i id="bSnd"></i><em class="mark" id="mkSnd"></em></div>
+      </div>
+      <div class="meter" data-k="mot">
+        <div class="meter-head"><span class="meter-name">카메라 움직임</span><span class="meter-val" id="vMot">0%</span></div>
+        <div class="bar"><i id="bMot"></i><em class="mark" id="mkMot"></em></div>
+      </div>
+      <div class="meter" data-k="vib">
+        <div class="meter-head"><span class="meter-name">진동 · 문 열림</span><span class="meter-val" id="vVib">0%</span></div>
+        <div class="bar"><i id="bVib"></i><em class="mark" id="mkVib"></em></div>
+      </div>
+      <div class="meter slim" data-k="light">
+        <div class="meter-head"><span class="meter-name">밝기</span><span class="meter-val" id="vLight">0%</span></div>
+        <div class="bar"><i id="bLight"></i></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="ctrl" id="cCam"><span>🔄</span><b>카메라 전환</b></button>
+      <button class="ctrl" id="cTorch"><span>🔦</span><b>손전등</b></button>
+      <button class="ctrl" id="cSiren"><span>🚨</span><b>경고음</b></button>
+      <button class="ctrl" id="cSnap"><span>📷</span><b>지금 찍기</b></button>
+      <button class="ctrl" id="cSens"><span>🎚️</span><b>감도</b></button>
+      <button class="ctrl" id="cBell"><span>🔔</span><b>알림 설정</b></button>
+    </div>
+
+    <div class="card timeline-card">
+      <div class="card-head">
+        <b>기록</b>
+        <button class="link-btn" id="mClearLog">지우기</button>
+      </div>
+      <ul class="timeline" id="mTimeline">
+        <li class="empty">아직 감지된 일이 없어요.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ══════════════ 센서 (공기계) ══════════════ -->
+  <section class="view" id="view-sensor">
+    <header class="topbar">
+      <button class="icon-btn" data-back="slots" aria-label="뒤로">←</button>
+      <div class="topbar-mid">
+        <div class="topbar-title" id="sSlotLabel">1번 칸 · 센서</div>
+        <div class="conn" id="sConn"><span class="dot"></span><span class="conn-text">준비 중…</span></div>
+      </div>
+      <button class="icon-btn" id="sSettingsBtn" aria-label="설정">⚙</button>
+    </header>
+
+    <div class="stage sensor-stage" id="sStage">
+      <video id="localVideo" playsinline autoplay muted></video>
+      <div class="stage-empty" id="sPerm">
+        <p id="sPermTitle">카메라를 켜는 중…</p>
+        <small id="sPermDesc">권한 창이 뜨면 <b>허용</b>을 눌러 주세요.</small>
+        <button class="ghost-btn" id="sPermBtn">카메라 · 마이크 다시 켜기</button>
+      </div>
+      <div class="stage-top">
+        <span class="badge" id="sWatchBadge">화면 유지</span>
+        <span class="badge ghost" id="sCamBadge">카메라 –</span>
+      </div>
+      <div class="stage-bottom">
+        <button class="pill" id="sAudioBtn">🔈 마이크 켜기</button>
+        <span class="pill quiet" id="sLiveChip">송출 중</span>
+      </div>
+      <button class="stealth-btn" id="sStealthBtn">스텔스</button>
+    </div>
+
+    <div class="card meters">
+      <div class="meter" data-k="snd">
+        <div class="meter-head"><span class="meter-name">소리</span><span class="meter-val" id="svSnd">0%</span></div>
+        <div class="bar"><i id="sbSnd"></i><em class="mark" id="smkSnd"></em></div>
+      </div>
+      <div class="meter" data-k="mot">
+        <div class="meter-head"><span class="meter-name">카메라 움직임</span><span class="meter-val" id="svMot">0%</span></div>
+        <div class="bar"><i id="sbMot"></i><em class="mark" id="smkMot"></em></div>
+      </div>
+      <div class="meter" data-k="vib">
+        <div class="meter-head"><span class="meter-name">진동 · 문 열림</span><span class="meter-val" id="svVib">0%</span></div>
+        <div class="bar"><i id="sbVib"></i><em class="mark" id="smkVib"></em></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="ctrl" id="sCam"><span>🔄</span><b>카메라 전환</b></button>
+      <button class="ctrl" id="sTorch"><span>🔦</span><b>손전등</b></button>
+      <button class="ctrl" id="sSiren"><span>🚨</span><b>경고음</b></button>
+      <button class="ctrl" id="sSens"><span>🎚️</span><b>감도</b></button>
+      <button class="ctrl" id="sBell"><span>🔔</span><b>알림</b></button>
+      <button class="ctrl" id="sMotion"><span>📳</span><b>움직임 허용</b></button>
+    </div>
+
+    <div class="card timeline-card">
+      <div class="card-head"><b>이 기기 기록</b><span class="muted" id="sLogCount"></span></div>
+      <ul class="timeline" id="sTimeline">
+        <li class="empty">아직 감지된 일이 없어요.</li>
+      </ul>
+    </div>
+
+    <div class="card tip" id="sTips">
+      <b>공기계 사용 팁</b>
+      <ul>
+        <li>충전기에 꽂아 두고 <b>화면을 켠 채</b> 두세요 (화면 꺼짐 방지 자동).</li>
+        <li>크롬 메뉴에서 <b>홈 화면에 추가</b>하면 앱처럼 열려요.</li>
+        <li>스텔스 모드는 화면을 새까맣게 덮고 센서는 계속 돌아요. <b>더블탭</b>하면 풀립니다.</li>
+        <li>기기를 <b>문에 붙여</b> 두면 진동·문 열림 감지에 좋아요.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ══════════════ 비밀번호 모달 ══════════════ -->
+  <div class="modal" id="pwModal" hidden>
+    <div class="modal-backdrop" data-close-pw></div>
+    <form class="modal-card" id="pwForm">
+      <div class="modal-head">
+        <span class="modal-ico" id="pwIcon">🔒</span>
+        <div>
+          <h3 id="pwTitle">1번 칸</h3>
+          <p id="pwSub">비밀번호를 입력하세요</p>
+        </div>
+      </div>
+      <label class="field">
+        <span>비밀번호</span>
+        <input id="pwInput" type="password" inputmode="text" autocomplete="new-password"
+               autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="예: guard-4829" required>
+      </label>
+      <p class="hint" id="pwHint"></p>
+      <button class="primary-btn" type="submit" id="pwSubmit">들어가기</button>
+      <button class="ghost-btn wide" type="button" data-close-pw>취소</button>
+      <p class="foot-note">비밀번호는 저장·전송되지 않고, 기기 안에서만 연결 주소로 바뀝니다.</p>
+    </form>
+  </div>
+
+  <!-- ══════════════ 설정 시트 ══════════════ -->
+  <div class="sheet" id="settingsSheet" hidden>
+    <div class="sheet-backdrop" data-close-sheet></div>
+    <div class="sheet-card">
+      <div class="sheet-grab"></div>
+      <div class="sheet-head">
+        <b>설정</b>
+        <button class="icon-btn" data-close-sheet aria-label="닫기">✕</button>
+      </div>
+
+      <div class="sheet-section">
+        <div class="sheet-title">감지 민감도</div>
+        <label class="slider-row">
+          <span>소리</span>
+          <input type="range" id="sensSnd" min="0" max="100" value="60">
+          <b id="sensSndVal">60</b>
+        </label>
+        <label class="slider-row">
+          <span>카메라 움직임</span>
+          <input type="range" id="sensMot" min="0" max="100" value="55">
+          <b id="sensMotVal">55</b>
+        </label>
+        <label class="slider-row">
+          <span>진동 · 문 열림</span>
+          <input type="range" id="sensVib" min="0" max="100" value="55">
+          <b id="sensVibVal">55</b>
+        </label>
+        <p class="sheet-note">오른쪽으로 갈수록 작은 변화에도 반응해요.</p>
+      </div>
+
+      <div class="sheet-section">
+        <div class="sheet-title">휴대폰 푸시 알림 (ntfy)</div>
+        <label class="field">
+          <span>토픽 이름</span>
+          <input id="ntfyInput" type="text" inputmode="text" autocapitalize="off" autocorrect="off"
+                 spellcheck="false" placeholder="예: hwang-room-7dk2">
+        </label>
+        <div class="row-btns">
+          <button class="primary-btn small" id="ntfySave">저장</button>
+          <button class="ghost-btn small" id="ntfyTest">테스트 알림</button>
+        </div>
+        <p class="sheet-note">비밀스러운 이름을 쓰세요. 같은 토픽을 <b>ntfy 앱</b>(무료)에서 구독하면 앱을 닫아 둬도 알림이 와요. 추천: <code id="ntfySuggest">hwang-room-7dk2</code> <button class="link-btn" id="ntfyRandom">새로 만들기</button></p>
+      </div>
+
+      <div class="sheet-section" id="bellSection">
+        <div class="sheet-title">이 휴대폰 알림</div>
+        <button class="ghost-btn wide" id="notifBtn">브라우저 알림 허용</button>
+        <p class="sheet-note" id="notifNote">화면을 보지 않을 때도 감지 소식을 알려 드려요.</p>
+      </div>
+
+      <div class="sheet-section">
+        <div class="sheet-title">연결 정보</div>
+        <p class="sheet-note" id="connInfo">–</p>
+      </div>
+
+      <div class="sheet-section">
+        <div class="sheet-title">안내</div>
+        <p class="sheet-note" id="sheetHelp">
+          공기계와 확인용 폰이 <b>같은 칸 + 같은 비밀번호</b>면 연결돼요. 카메라는 공기계에서만 켜지고, 영상은 두 기기 사이로만 오갑니다.
+        </p>
+        <button class="ghost-btn wide" id="resetBtn">이 기기 설정 초기화</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ 스텔스 덮개 ══════════════ -->
+  <div class="stealth" id="stealth" hidden>
+    <div class="stealth-hint" id="stealthHint">화면을 덮었어요<br><small>더블탭하면 돌아옵니다</small></div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+  <div class="viewer" id="viewer" hidden>
+    <img id="viewerImg" alt="스냅샷">
+    <div class="viewer-bar">
+      <span id="viewerMeta"></span>
+      <a class="pill" id="viewerSave" download="snapshot.jpg">저장</a>
+      <button class="pill" id="viewerClose">닫기</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"
+        onerror="this.remove();var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';document.head.appendChild(s);"></script>
+<script src="./assets/app.js"></script>
+</body>
+</html>
