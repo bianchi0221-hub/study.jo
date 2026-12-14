@@ -1358,7 +1358,7 @@ function openSheet(focus) {
   const isSensor = q('view-sensor').classList.contains('active');
   q('bellSection').hidden = isSensor;
   q('sheetHelp').innerHTML = isSensor
-    ? '공기계가 카메라·마이크를 켜고, 확인용 폰이 같은 칸 + 비밀번호로 들어오면 영상과 감지 신호가 오갑니다. 화면을 켜 둔 채 충전기에 꽂아 두세요.'
+    ? '공기계가 카메라·마이크를 켜고, 확인용 폰이 같은 집 코드 + 같은 칸 + 같은 비밀번호로 들어오면 영상과 감지 신호가 오갑니다. 화면을 켜 둔 채 충전기에 꽂아 두세요.'
     : '확인용 폰은 공기계를 찾는 동안 자동으로 다시 시도합니다. 카메라는 공기계에서만 켜지고, 영상은 두 기기 사이로만 오갑니다.';
   syncSensUI();
   syncSlotNameInputs();

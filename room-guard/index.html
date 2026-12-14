@@ -49,7 +49,9 @@
   }
 
   fit();
-  addEventListener('resize', fit);
+  let t = null;
+  const later = () => { clearTimeout(t); t = setTimeout(fit, 120); };
+  addEventListener('resize', later);
   addEventListener('orientationchange', () => setTimeout(fit, 200));
   addEventListener('pageshow', fit);
 })();
@@ -164,7 +166,7 @@
 
     <div class="card tip">
       <b>칸 = 방 하나</b>
-      <p>공기계와 확인용 폰이 <b>같은 칸 + 같은 비밀번호</b>를 쓰면 서로 연결돼요. 칸마다 비밀번호가 달라서, 다른 칸은 열리지 않습니다.</p>
+      <p>공기계와 확인용 폰이 <b>같은 집 코드 + 같은 칸 + 같은 비밀번호</b>를 쓰면 서로 연결돼요. 하나라도 다르면 다른 집으로 보고 열리지 않아요.</p>
     </div>
   </section>
 
@@ -185,7 +187,7 @@
       <div class="stage-empty" id="mEmpty">
         <div class="radar"><span></span><span></span><span></span></div>
         <p id="mEmptyTitle">공기계를 기다리는 중…</p>
-        <small id="mEmptyDesc">공기계에서 같은 칸 + 같은 비밀번호로 📡 센서를 켜 두세요.</small>
+        <small id="mEmptyDesc">공기계에서 같은 집 코드 + 같은 칸 + 같은 비밀번호로 📡 센서를 켜 두세요.</small>
         <button class="ghost-btn" id="mDemoBtn">데모로 화면 둘러보기</button>
       </div>
 
@@ -331,7 +333,7 @@
       <label class="field">
         <span>비밀번호</span>
         <input id="pwInput" type="password" inputmode="text" autocomplete="new-password"
-               autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="예: guard-4829" required>
+               autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="예: 우리 방 비밀번호" required>
       </label>
       <p class="hint" id="pwHint"></p>
       <button class="primary-btn" type="submit" id="pwSubmit">들어가기</button>
@@ -416,7 +418,7 @@
       <div class="sheet-section">
         <div class="sheet-title">안내</div>
         <p class="sheet-note" id="sheetHelp">
-          공기계와 확인용 폰이 <b>같은 칸 + 같은 비밀번호</b>면 연결돼요. 카메라는 공기계에서만 켜지고, 영상은 두 기기 사이로만 오갑니다.
+          공기계와 확인용 폰이 <b>같은 집 코드 + 같은 칸 + 같은 비밀번호</b>면 연결돼요. 카메라는 공기계에서만 켜지고, 영상은 두 기기 사이로만 오갑니다.
         </p>
         <button class="ghost-btn wide" id="resetBtn">이 기기 설정 초기화</button>
       </div>
