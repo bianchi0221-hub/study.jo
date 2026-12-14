@@ -23,6 +23,21 @@
   --shadow:0 18px 50px rgba(0,0,0,.55);
   --safe-t:env(safe-area-inset-top,0px);
   --safe-b:env(safe-area-inset-bottom,0px);
+  --fit-zoom:1;
+  --vh100:100dvh;
+  --vh88:88dvh;
+  --vh76:76dvh;
+}
+
+/* 앱 내장 웹뷰가 데스크탑 폭(980px)으로 열렸을 때 — index.html의 폭 보정 스크립트가
+   html에 zoom을 걸고 .wide-fit을 붙인다. zoom을 올리면 vh/dvh와 safe-area 값은
+   zoom을 따라가지 않으므로(Chromium) 직접 나눠 준다. */
+html.wide-fit{
+  --vh100:calc(100dvh / var(--fit-zoom));
+  --vh88:calc(88dvh / var(--fit-zoom));
+  --vh76:calc(76dvh / var(--fit-zoom));
+  --safe-t:calc(env(safe-area-inset-top,0px) / var(--fit-zoom));
+  --safe-b:calc(env(safe-area-inset-bottom,0px) / var(--fit-zoom));
 }
 
 [hidden]{display:none !important}
@@ -30,7 +45,7 @@
 html,body{margin:0;padding:0}
 html{background:var(--bg)}
 body{
-  min-height:100dvh;
+  min-height:var(--vh100);
   background:
     radial-gradient(1200px 600px at 50% -10%, rgba(74,222,128,.06), transparent 60%),
     radial-gradient(900px 500px at 100% 100%, rgba(96,165,250,.05), transparent 60%),
@@ -50,7 +65,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 
 .app{
   max-width:480px;margin:0 auto;
-  min-height:100dvh;
+  min-height:var(--vh100);
   padding:0 16px calc(24px + var(--safe-b));
   display:flex;flex-direction:column;
 }
@@ -96,6 +111,44 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 .home-note p:last-child{margin-bottom:0}
 .home-note b{color:#e8eef5}
 .foot{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding:22px 4px 4px;font-size:11.5px;color:var(--dim)}
+
+/* ── 집 코드 (첫 화면) ──────────────────── */
+.home-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:0}
+.home-pill{
+  display:inline-flex;align-items:center;gap:7px;max-width:calc(100% - 52px);
+  padding:8px 13px;border-radius:999px;font-size:12.5px;font-weight:600;color:#d7e2ee;
+  background:rgba(255,255,255,.045);border:1px solid var(--line);
+}
+.home-pill span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-pill-arrow{color:var(--dim);font-size:13px}
+.home-pill:active{background:rgba(255,255,255,.09)}
+.gate-form{display:flex;flex-direction:column}
+.gate-form .hint{margin:0 0 14px}
+.gate-saved .card-head{margin-bottom:10px}
+.gate-list{display:flex;flex-direction:column;gap:8px}
+.gate-item{display:flex;align-items:center;gap:6px}
+.gate-pick{
+  flex:1;min-width:0;display:flex;align-items:center;gap:9px;text-align:left;
+  padding:12px 13px;border-radius:13px;font-size:13px;color:#dde6f0;
+  background:rgba(255,255,255,.035);border:1px solid var(--line);
+}
+.gate-pick span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gate-pick b{margin-left:auto;font-size:10.5px;font-weight:700;color:var(--mint);flex:0 0 auto}
+.gate-pick:active{background:rgba(255,255,255,.08)}
+.gate-dot{width:8px;height:8px;border-radius:50%;background:var(--dim);flex:0 0 auto}
+.gate-dot.on{background:var(--mint);box-shadow:0 0 0 3px rgba(74,222,128,.18)}
+.gate-del{
+  width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:0 0 auto;
+  font-size:13px;color:var(--dim);background:rgba(255,255,255,.03);border:1px solid var(--line);
+}
+.gate-del:active{color:#fca5a5;border-color:rgba(248,113,113,.35)}
+.name-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.name-row span{font-size:12px;color:#b9c5d3;width:54px;flex:0 0 auto}
+.name-row input{
+  flex:1;min-width:0;padding:9px 11px;border-radius:10px;font-size:15px;
+  background:rgba(0,0,0,.4);border:1px solid var(--line2);color:#f1f6fb;outline:none;
+}
+.name-row input:focus{border-color:rgba(74,222,128,.55)}
 
 /* ── topbar ─────────────────────────────── */
 .topbar{
@@ -316,7 +369,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 .sheet{position:fixed;inset:0;z-index:110;display:flex;align-items:flex-end;justify-content:center}
 .sheet-backdrop{position:absolute;inset:0;background:rgba(2,4,7,.7);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .sheet-card{
-  position:relative;width:100%;max-width:480px;max-height:88dvh;overflow-y:auto;
+  position:relative;width:100%;max-width:480px;max-height:var(--vh88);overflow-y:auto;
   padding:10px 18px calc(24px + var(--safe-b));
   background:linear-gradient(180deg,#12191f,#0b1015);
   border-radius:24px 24px 0 0;border:1px solid var(--line2);border-bottom:0;
@@ -368,7 +421,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 
 /* ── viewer ─────────────────────────────── */
 .viewer{position:fixed;inset:0;z-index:250;background:rgba(0,0,0,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:18px}
-.viewer img{max-width:100%;max-height:76dvh;border-radius:14px;object-fit:contain}
+.viewer img{max-width:100%;max-height:var(--vh76);border-radius:14px;object-fit:contain}
 .viewer-bar{display:flex;gap:10px;align-items:center;font-size:11.5px;color:var(--muted);flex-wrap:wrap;justify-content:center}
 
 @media (prefers-reduced-motion:reduce){

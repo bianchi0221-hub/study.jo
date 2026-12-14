@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>룸가드 · 화면 채우기 미리보기</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="./icons/icon-192.png">
+<style>
+  body{margin:0;padding:14px 16px 24px;background:#14181d;color:#cbd5e1;
+       font:13px/1.55 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif}
+  h1{font-size:14px;margin:0 0 4px;color:#e8eef5}
+  p{margin:0 0 14px;color:#8b97a6;font-size:12px;max-width:900px}
+  .row{display:flex;gap:18px;align-items:flex-start;overflow:auto;padding-bottom:6px}
+  figure{margin:0}
+  figcaption{font-size:11.5px;color:#8b97a6;margin:0 0 6px;white-space:nowrap}
+  iframe{border:1px solid #2a3138;border-radius:12px;background:#07090c;display:block}
+  #log{margin:16px 0 0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;
+       white-space:pre-wrap;color:#9fb0c2;background:#0f141b;border:1px solid #232b33;border-radius:10px;padding:12px}
+</style>
+</head>
+<body>
+<h1>룸가드 · 화면 채우기 미리보기</h1>
+<p>왼쪽은 일반 모바일 브라우저 폭(390px), 오른쪽은 피클 앱 내장 웹뷰처럼 980px 데스크탑 폭으로 열린 경우입니다.
+오른쪽은 <code>?fit=1</code>로 폭 보정을 강제했습니다. 아래 숫자는 각 프레임 안에서 실제로 잰 값입니다.</p>
+
+<div class="row">
+  <figure>
+    <figcaption>390 × <span class="hh">844</span> · 일반 모바일 크롬</figcaption>
+    <iframe id="f390" src="./" width="390" height="844" title="390px 미리보기"></iframe>
+  </figure>
+  <figure>
+    <figcaption>980 × <span class="hh">844</span> · 데스크탑 폭 웹뷰 (?fit=1)</figcaption>
+    <iframe id="f980" src="./?fit=1" width="980" height="844" title="980px 미리보기"></iframe>
+  </figure>
+</div>
+
+<pre id="log">측정 중…</pre>
+
+<script>
+  // ?h=1900 처럼 프레임 높이를 바꿔 볼 수 있다.
+  const H = Math.max(400, Math.min(2400, parseInt(new URLSearchParams(location.search).get('h') || '844', 10) || 844));
+  document.querySelectorAll('.hh').forEach((e) => { e.textContent = H; });
+  document.querySelectorAll('iframe').forEach((f) => { f.height = H; });
+
+  function line(id) {
+    const f = document.getElementById(id);
+    try {
+      const w = f.contentWindow, d = f.contentDocument;
+      const app = d.querySelector('.app');
+      if (!app) return id + ': 아직 로드 중';
+      const r = app.getBoundingClientRect();
+      const html = d.documentElement;
+      const pct = (r.width / w.innerWidth) * 100;
+      const side = Math.round((w.innerWidth - r.width) / 2);
+      return [
+        id.padEnd(5),
+        'innerWidth=' + String(w.innerWidth).padEnd(5),
+        'app=' + String(Math.round(r.width)).padEnd(5),
+        '채움=' + pct.toFixed(1) + '%',
+        '양옆=' + side + 'px',
+        'zoom=' + (html.style.zoom || '1'),
+        'class=' + (html.className ? '.' + html.className : '-'),
+        '가로스크롤=' + (html.scrollWidth > html.clientWidth + 1 ? '있음' : '없음'),
+      ].join('  ');
+    } catch (e) { return id + ': 읽기 실패 (' + e.name + ')'; }
+  }
+
+  function report() {
+    document.getElementById('log').textContent = [line('f390'), line('f980')].join('\n');
+  }
+  addEventListener('load', () => setTimeout(report, 900));
+  setTimeout(report, 2500);
+</script>
+</body>
+</html>

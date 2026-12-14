@@ -1,5 +1,5 @@
 /* 룸가드 service worker — 네트워크 우선, 오프라인일 때만 캐시 */
-const CACHE = 'roomguard-v2';
+const CACHE = 'roomguard-v3';
 const SHELL = [
   './',
   './index.html',

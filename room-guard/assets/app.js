@@ -7,14 +7,16 @@
 'use strict';
 
 /* ─────────────── 상수 ─────────────── */
-const SLOTS = [
-  { id: 'a', num: 1, name: '내 방',         icon: '🛏️', tag: '침실' },
-  { id: 'b', num: 2, name: '문 앞 · 현관',  icon: '🚪', tag: '출입' },
-  { id: 'c', num: 3, name: '책상 · 거실',   icon: '🪑', tag: '생활' },
-  { id: 'd', num: 4, name: '예비',          icon: '📦', tag: '예비' },
+const SLOT_DEFAULTS = [
+  { id: 'a', num: 1, name: '1번 방',    tag: '침실', icon: '🛏️' },
+  { id: 'b', num: 2, name: '2번 문 앞', tag: '현관', icon: '🚪' },
+  { id: 'c', num: 3, name: '3번 책상',  tag: '생활', icon: '🪑' },
+  { id: 'd', num: 4, name: '4번 예비',  tag: '예비', icon: '📦' },
 ];
-const SALT = 'roomguard|v1|9f2a-7c1d|sensor-link';
-const DEFAULT_PW = 'guard-4829';
+const SLOTS = SLOT_DEFAULTS.map((s) => ({ ...s }));
+const SALT = 'roomguard|v2|9f2a-7c1d|home-slot-link';
+const HOME_MIN = 4;               // 집 코드 최소 길이
+const HOME_KEEP = 8;              // 기기에 저장해 두는 집 개수
 const TICK = 200;                 // 텔레메트리 주기 (ms)
 const MAX_LOG = 40;
 
@@ -72,8 +74,10 @@ async function sha256Hex(str) {
   return out;
 }
 
-async function derivePeerId(slotId, pw) {
-  const hex = await sha256Hex(`slot:${slotId}|pw:${pw}|${SALT}`);
+async function derivePeerId(slotId, pw, home) {
+  // 집 코드 + 칸 + 비밀번호 세 가지가 모두 같이야만 같은 연결 주소가 나온다
+  const h = normalizeHome(home == null ? loadHome() : home);
+  const hex = await sha256Hex(`home:${h}|slot:${slotId}|pw:${pw}|${SALT}`);
   return 'rg' + hex.slice(0, 40);
 }
 
@@ -89,13 +93,106 @@ function waitForPeer(timeout = 15000) {
 }
 
 function slotById(id) { return SLOTS.find((s) => s.id === id) || SLOTS[0]; }
-function slotLabel(slot) { return `${slot.num}번 칸 · ${slot.name}`; }
+function slotLabel(slot) { return slot.name || `${slot.num}번 칸`; }
+
+/* ─────────────── 집(집 코드) ───────────────
+   집 코드와 칸 이름은 이 기기 localStorage에만 남는다. 서버로 보내지 않고,
+   연결 주소(Peer ID)를 만들 때만 쓰인다. 같은 주소로 들어온 다른 사람은
+   자기 기기 저장소가 비어 있어 이 집의 칸·이름을 전혀 보지 못한다. */
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => (
+  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+));
+
+function normalizeHome(v) {
+  return String(v == null ? '' : v)
+    .normalize('NFC')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[A-Z]/g, (c) => c.toLowerCase());   // 영문 대소문자는 같게 본다
+}
+function loadHome() {
+  const h = store.get('home', '');
+  return typeof h === 'string' ? normalizeHome(h) : '';
+}
+function loadHomes() {
+  const list = store.get('homes', []);
+  return Array.isArray(list) ? list.map(normalizeHome).filter((x) => x) : [];
+}
+function saveHome(code) {
+  const c = normalizeHome(code);
+  if (!c) return;
+  store.set('home', c);
+  store.set('homes', [c, ...loadHomes().filter((x) => x !== c)].slice(0, HOME_KEEP));
+}
+function forgetHome(code) {
+  const c = normalizeHome(code);
+  store.set('homes', loadHomes().filter((x) => x !== c));
+  if (loadHome() === c) store.del('home');
+}
+
+function applySlotNames() {
+  const names = store.get('slotNames', {}) || {};
+  SLOTS.forEach((s) => {
+    const def = SLOT_DEFAULTS.find((d) => d.id === s.id);
+    const n = typeof names[s.id] === 'string' ? names[s.id].trim() : '';
+    s.name = n ? n.slice(0, 16) : def.name;
+  });
+}
+
+function syncSlotNameInputs() {
+  const names = store.get('slotNames', {}) || {};
+  document.querySelectorAll('[data-slot-name]').forEach((inp) => {
+    const def = SLOT_DEFAULTS.find((d) => d.id === inp.dataset.slotName);
+    inp.value = typeof names[inp.dataset.slotName] === 'string' ? names[inp.dataset.slotName] : '';
+    inp.placeholder = def ? def.name : '';
+  });
+}
+
+function updateHomeUI() {
+  const h = loadHome();
+  q('homeHomeName').textContent = h || '집 코드 넣기';
+  q('homeNote').innerHTML = h
+    ? `지금 집: <b>${esc(h)}</b><br>공기계와 확인용 폰에 같은 집 코드·칸·비밀번호가 모두 같아야 연결돼요.`
+    : '아직 집 코드를 넣지 않았어요.';
+}
+
+function renderGate() {
+  const cur = loadHome();
+  const list = loadHomes();
+  q('gateSavedCard').hidden = list.length === 0;
+  q('gateList').innerHTML = list.map((c) => `
+    <div class="gate-item">
+      <button class="gate-pick" data-home="${esc(c)}" type="button">
+        <span class="gate-dot${c === cur ? ' on' : ''}"></span>
+        <span>${esc(c)}</span>
+        ${c === cur ? '<b>사용 중</b>' : ''}
+      </button>
+      <button class="gate-del" data-forget="${esc(c)}" type="button" aria-label="이 집을 이 기기에서 지우기">✕</button>
+    </div>`).join('');
+}
 
 /* ─────────────── 화면 전환 ─────────────── */
-const VIEWS = ['home', 'slots', 'monitor', 'sensor'];
+const VIEWS = ['gate', 'home', 'slots', 'monitor', 'sensor'];
 function show(name) {
   VIEWS.forEach((v) => q('view-' + v).classList.toggle('active', v === name));
   window.scrollTo({ top: 0, behavior: 'instant' });
+}
+function goHome() {
+  if (loadHome()) { updateHomeUI(); show('home'); return; }
+  renderGate();
+  show('gate');
+}
+function enterHome(code) {
+  const c = normalizeHome(code);
+  if (c.length < HOME_MIN) return false;
+  saveHome(c);
+  q('gateInput').value = '';
+  q('gateHint').innerHTML = `공기계와 확인용 폰에 <b>같은 집 코드</b>를 넣으면 연결돼요. 코드를 모르는 사람은 같은 주소로 들어와도 다른 집과 섞이지 않아요.`;
+  updateHomeUI();
+  renderSlots(store.get('lastRole', 'monitor'));
+  show('home');
+  toast('🏠 ' + c);
+  return true;
 }
 
 /* ─────────────── 칸 그리드 ─────────────── */
@@ -108,7 +205,7 @@ function renderSlots(role) {
         <span class="slot-ico">${s.icon}</span>
       </div>
       <div>
-        <div class="slot-name">${s.name}</div>
+        <div class="slot-name">${esc(s.name)}</div>
         <div class="slot-tag">${role === 'sensor' ? '이 칸으로 송출' : '이 칸 보기'} · 🔒</div>
       </div>
     </button>`).join('');
@@ -120,15 +217,14 @@ function renderSlots(role) {
 /* ─────────────── 비밀번호 모달 ─────────────── */
 let pwCtx = null;
 function openPw(slot, role) {
+  if (!loadHome()) { renderGate(); show('gate'); return; }
   pwCtx = { slot, role };
   q('pwIcon').textContent = role === 'sensor' ? '📡' : '📱';
   q('pwTitle').textContent = slotLabel(slot);
-  q('pwSub').textContent = role === 'sensor' ? '공기계 · 이 칸으로 송출' : '확인용 휴대폰 · 이 칸 보기';
-  q('pwHint').innerHTML = slot.id === 'a'
-    ? `1번 칸 테스트 기본 비밀번호는 <code>${DEFAULT_PW}</code> 예요. 양쪽에 같은 새 비밀번호를 넣으면 그 값으로 바뀝니다.`
-    : `공기계와 <b>같은 비밀번호</b>를 넣어야 연결돼요. (4자 이상)`;
+  q('pwSub').textContent = `🏠 ${loadHome()} · ` + (role === 'sensor' ? '공기계 · 이 칸으로 송출' : '확인용 휴대폰 · 이 칸 보기');
+  q('pwHint').innerHTML = '공기계와 <b>같은 비밀번호</b>를 넣어야 연결돼요. (4자 이상)';
   const input = q('pwInput');
-  input.value = slot.id === 'a' ? DEFAULT_PW : '';
+  input.value = '';
   q('pwModal').hidden = false;
   setTimeout(() => { input.focus(); input.select(); }, 60);
 }
@@ -137,13 +233,57 @@ q('pwModal').addEventListener('click', (e) => { if (e.target.matches('[data-clos
 q('pwForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!pwCtx) return;
+  if (!loadHome()) { closePw(); renderGate(); show('gate'); return; }
   const pw = q('pwInput').value.trim();
   if (pw.length < 4) { q('pwHint').innerHTML = '<b style="color:#fca5a5">4자 이상</b>으로 정해 주세요.'; return; }
   const { slot, role } = pwCtx;
+  q('pwInput').value = '';
   closePw();
   store.set('lastSlot', slot.id);
   store.set('lastRole', role);
   if (role === 'sensor') Sensor.start(slot, pw); else Monitor.start(slot, pw);
+});
+
+/* ─────────────── 집 코드 화면 ─────────────── */
+q('gateForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const code = normalizeHome(q('gateInput').value);
+  if (code.length < HOME_MIN) {
+    q('gateHint').innerHTML = '<b style="color:#fca5a5">집 코드를 4자 이상</b>으로 넣어 주세요.';
+    return;
+  }
+  enterHome(code);
+});
+q('gateList').addEventListener('click', (e) => {
+  const del = e.target.closest('[data-forget]');
+  if (del) {
+    forgetHome(del.dataset.forget);
+    renderGate(); updateHomeUI();
+    toast('이 기기에서 지웠어요');
+    return;
+  }
+  const pick = e.target.closest('[data-home]');
+  if (pick) enterHome(pick.dataset.home);
+});
+q('homeHomePill').addEventListener('click', () => { renderGate(); show('gate'); });
+q('homeSettingsBtn').addEventListener('click', () => openSheet());
+
+/* ── 칸 이름 편집 (이 기기에서만) ── */
+document.querySelectorAll('[data-slot-name]').forEach((inp) => {
+  inp.addEventListener('change', () => {
+    const id = inp.dataset.slotName;
+    const def = SLOT_DEFAULTS.find((d) => d.id === id);
+    const v = inp.value.trim().slice(0, 16);
+    const names = store.get('slotNames', {}) || {};
+    if (v && def && v !== def.name) names[id] = v; else delete names[id];
+    store.set('slotNames', names);
+    applySlotNames();
+    renderSlots(store.get('lastRole', 'monitor'));
+    syncSlotNameInputs();
+    if (Sensor.active && Sensor.slot) q('sSlotLabel').textContent = slotLabel(Sensor.slot) + ' · 센서';
+    if (Monitor.active && Monitor.slot) q('mSlotLabel').textContent = slotLabel(Monitor.slot);
+    toast('칸 이름을 저장했어요');
+  });
 });
 
 /* ─────────────── 역할 선택 · 뒤로 ─────────────── */
@@ -160,7 +300,7 @@ document.querySelectorAll('[data-role]').forEach((b) => {
 document.querySelectorAll('[data-back]').forEach((b) => {
   b.addEventListener('click', () => {
     const to = b.dataset.back;
-    if (to === 'home') { Monitor.stop(); Sensor.stop(); show('home'); return; }
+    if (to === 'home') { Monitor.stop(); Sensor.stop(); goHome(); return; }
     if (to === 'slots') {
       if (q('view-sensor').classList.contains('active')) Sensor.stop();
       if (q('view-monitor').classList.contains('active')) Monitor.stop();
@@ -203,6 +343,8 @@ const Sensor = {
 
   async start(slot, pw) {
     if (this.active) this.stop();
+    this.home = loadHome();
+    if (!this.home) { renderGate(); show('gate'); return; }
     this.active = true;
     this.slot = slot; this.pw = pw;
     this.sens = loadSens();
@@ -760,6 +902,8 @@ const Monitor = {
 
   async start(slot, pw) {
     if (this.active) this.stop();
+    this.home = loadHome();
+    if (!this.home) { renderGate(); show('gate'); return; }
     this.active = true;
     this.slot = slot; this.pw = pw;
     this.sens = loadSens();
@@ -767,7 +911,7 @@ const Monitor = {
     this.log = store.get('mlog:' + slot.id, []);
     q('mSlotLabel').textContent = slotLabel(slot);
     q('mEmptyTitle').textContent = '공기계를 기다리는 중…';
-    q('mEmptyDesc').innerHTML = '공기계에서 같은 칸 + 같은 비밀번호로 📡 센서를 켜 두세요.';
+    q('mEmptyDesc').innerHTML = `공기계에서 <b>같은 집 코드 · 같은 칸 · 같은 비밀번호</b>로 📡 센서를 켜 두세요.`;
     q('mEmpty').hidden = false;
     q('remoteVideo').srcObject = null;
     q('mAudioBtn').textContent = '🔇 소리 켜기';
@@ -1217,6 +1361,8 @@ function openSheet(focus) {
     ? '공기계가 카메라·마이크를 켜고, 확인용 폰이 같은 칸 + 비밀번호로 들어오면 영상과 감지 신호가 오갑니다. 화면을 켜 둔 채 충전기에 꽂아 두세요.'
     : '확인용 폰은 공기계를 찾는 동안 자동으로 다시 시도합니다. 카메라는 공기계에서만 켜지고, 영상은 두 기기 사이로만 오갑니다.';
   syncSensUI();
+  syncSlotNameInputs();
+  updateHomeUI();
   q('ntfyInput').value = Sensor.ntfy || Monitor.ntfy || '';
   q('ntfySuggest').textContent = suggestTopic();
   updateConnInfo();
@@ -1240,7 +1386,7 @@ function updateConnInfo() {
 
 function suggestTopic() {
   const chars = 'abcdefghijkmnpqrstuvwxyz23456789';
-  let s = 'hwang-room-';
+  let s = 'room-';
   for (let i = 0; i < 6; i++) s += chars[Math.floor(Math.random() * chars.length)];
   return s;
 }
@@ -1309,10 +1455,26 @@ q('notifBtn').addEventListener('click', async () => {
 });
 
 q('resetBtn').addEventListener('click', () => {
-  ['sens', 'ntfy', 'lastSlot', 'lastRole'].forEach((k) => store.del(k));
+  ['sens', 'ntfy', 'lastSlot', 'lastRole', 'home', 'homes', 'slotNames'].forEach((k) => store.del(k));
   SLOTS.forEach((s) => { store.del('mlog:' + s.id); store.del('log:' + s.id); });
-  toast('이 기기 설정을 초기화했어요');
+  applySlotNames();
+  syncSlotNameInputs();
+  updateHomeUI();
+  renderGate();
+  toast('이 기기 설정을 지웠어요');
   closeSheet();
+});
+
+q('homeChangeBtn').addEventListener('click', () => { closeSheet(); renderGate(); show('gate'); });
+q('homeForgetBtn').addEventListener('click', () => {
+  const h = loadHome();
+  if (!h) { toast('지울 집이 없어요', 'warn'); return; }
+  forgetHome(h);
+  updateHomeUI();
+  renderGate();
+  closeSheet();
+  goHome();
+  toast('이 기기에서 집 코드를 지웠어요');
 });
 
 /* ── 도움말 ── */
@@ -1337,10 +1499,13 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 
 /* ── 시작 ── */
 (function boot() {
-  const lastRole = store.get('lastRole', null);
-  if (lastRole) {
-    // 마지막 역할 힌트만 (자동 진입은 하지 않음 — 실수 방지)
-  }
+  applySlotNames();
+  syncSlotNameInputs();
+  updateHomeUI();
+  renderGate();
+  renderSlots(store.get('lastRole', 'monitor'));
+  // 집 코드가 저장돼 있으면 역할 선택 화면, 없으면 집 코드 화면부터
+  if (loadHome()) show('home'); else show('gate');
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     // 센서 역할에서 안내
   }
