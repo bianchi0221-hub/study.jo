@@ -1087,8 +1087,14 @@ function logItemHTML(ev) {
     </div></li>`;
 }
 function bindThumbs(root) {
-  root.querySelectorAll('[data-img]').forEach((img) => {
-    img.addEventListener('click', () => openViewer(img.getAttribute('src')));
+  root.querySelectorAll('li').forEach((li) => {
+    const img = li.querySelector('[data-img]');
+    if (!img) return;
+    li.style.cursor = 'pointer';
+    li.addEventListener('click', () => {
+      const time = li.querySelector('.tl-time');
+      openViewer(img.getAttribute('src'), time ? time.textContent : '');
+    });
   });
 }
 
