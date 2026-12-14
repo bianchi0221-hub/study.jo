@@ -778,6 +778,7 @@ const Monitor = {
     this.startPeer();
     this.timers.push(setInterval(() => this.ping(), 3000));
     this.timers.push(setInterval(() => this.checkStale(), 1000));
+    this.timers.push(setInterval(() => this.tryConnect(), 3000));
   },
 
   stop() {
@@ -843,6 +844,10 @@ const Monitor = {
       try { conn.send({ cmd: 'hello' }); } catch {}
       this.syncSettings();
       if (navigator.vibrate) navigator.vibrate(20);
+      // 영상이 늦게 오면 한 번 더 요청
+      setTimeout(() => {
+        if (this.connected && !q('remoteVideo').srcObject) { try { conn.send({ cmd: 'hello' }); } catch {} }
+      }, 5000);
     });
     conn.on('data', (d) => this.onData(d));
     conn.on('close', () => {
@@ -851,7 +856,12 @@ const Monitor = {
       setTimeout(() => this.tryConnect(), 1200);
     });
     conn.on('error', () => { this.connecting = false; });
-    setTimeout(() => { if (!this.connected) this.connecting = false; }, 6000);
+    // 8초 안에 열리지 않으면 버리고 새로 시도
+    setTimeout(() => {
+      if (this.connected) return;
+      this.connecting = false;
+      try { conn.close(); } catch {}
+    }, 8000);
   },
 
   attach(stream) {
@@ -923,7 +933,7 @@ const Monitor = {
     const ev = { type: d.type, ts: d.ts || Date.now(), level: d.level || 0, img: d.img || null };
     this.log.unshift(ev);
     this.log = this.log.slice(0, MAX_LOG);
-    store.set('mlog:' + this.slot.id, this.log.slice(0, 12));
+    if (!this.demo) store.set('mlog:' + this.slot.id, this.log.slice(0, 12));
     this.renderLog();
     this.alertUntil = Date.now() + 2500;
     if (ev.type !== 'snap' && navigator.vibrate) navigator.vibrate([60, 40, 60]);
