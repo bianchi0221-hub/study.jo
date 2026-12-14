@@ -258,7 +258,7 @@ const Sensor = {
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: base.video, audio: false });
         this.hasAudio = false;
-        q('sAudioBtn').textContent = '🔈 마이크 다시 켜기';
+        q('sAudioBtn').textContent = '🔈 마이크';
         q('sAudioBtn').classList.remove('on');
       } catch (e2) {
         q('sPermTitle').textContent = '카메라를 열 수 없어요';
@@ -276,7 +276,7 @@ const Sensor = {
     v.play().catch(() => {});
     q('sPerm').hidden = true;
     q('sCamBadge').textContent = facing === 'user' ? '전면 카메라' : '후면 카메라';
-    q('sAudioBtn').textContent = this.hasAudio ? '🎙 마이크 켜짐' : '🔈 마이크 켜기';
+    q('sAudioBtn').textContent = this.hasAudio ? '🎙 마이크' : '🔈 마이크';
     q('sAudioBtn').classList.toggle('on', this.hasAudio);
 
     this.setupAnalyser();
@@ -357,7 +357,7 @@ const Sensor = {
         } catch {}
       }
       this.setupAnalyser();
-      q('sAudioBtn').textContent = '🎙 마이크 켜짐';
+      q('sAudioBtn').textContent = '🎙 마이크';
       q('sAudioBtn').classList.add('on');
       toast('마이크 연결됨');
     } catch (e) {
