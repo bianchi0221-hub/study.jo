@@ -759,16 +759,27 @@
     }catch(e){ state.buildings = false; }
     updateBldgUI();
 
-    // auto-fly to Yeoksam / Daechi / Whimoon
-    state.flyingUntil = performance.now() + 3200;
-    try{
-      state.viewer.camera.flyTo({
-        destination: C.Cartesian3.fromDegrees(INIT_VIEW.lon, INIT_VIEW.lat, INIT_VIEW.alt),
-        orientation: { heading: rad(INIT_VIEW.heading), pitch: rad(INIT_VIEW.pitch), roll: 0 },
-        duration: 2.8,
-        easingFunction: C.EasingFunction && C.EasingFunction.QUADRATIC_IN_OUT
-      });
-    }catch(e){}
+    // auto-fly to Yeoksam / Daechi / Whimoon overview
+    // (the engine applies its own camera right after startup, which cancels an
+    //  immediate flyTo — so wait a beat and retry if our flight was cancelled)
+    var flyIntro = function(attempt){
+      if(!state.ready || !state.viewer) return;
+      state.flyingUntil = performance.now() + 3600;
+      try{
+        state.viewer.camera.flyTo({
+          destination: C.Cartesian3.fromDegrees(INIT_VIEW.lon, INIT_VIEW.lat, INIT_VIEW.alt),
+          orientation: { heading: rad(INIT_VIEW.heading), pitch: rad(INIT_VIEW.pitch), roll: 0 },
+          duration: 2.4,
+          easingFunction: C.EasingFunction && C.EasingFunction.QUADRATIC_IN_OUT,
+          complete: function(ok){
+            if(ok === false && attempt < 4 && state.ready && state.mode === 'aerial'){
+              setTimeout(function(){ flyIntro(attempt + 1); }, 700);
+            }
+          }
+        });
+      }catch(e){}
+    };
+    setTimeout(function(){ flyIntro(0); }, 900);
 
     state.mode = 'aerial';
     updateModeUI();
