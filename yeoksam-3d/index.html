@@ -48,7 +48,7 @@
   }
   .brand h1{margin:0;font-size:17px;font-weight:800;letter-spacing:-.02em;line-height:1.25;white-space:nowrap}
   .brand .sub{margin:3px 0 0;font-size:11.5px;font-weight:600;color:var(--ink-2);white-space:nowrap}
-  .brand .credit{display:inline-block;margin-top:2px;font-size:10px;color:#64748b;text-decoration:none;white-space:nowrap}
+  .brand .credit{display:block;margin-top:2px;font-size:10px;color:#64748b;text-decoration:none;white-space:nowrap}
   .brand .credit:hover{text-decoration:underline}
 
   .time-pills{
@@ -176,6 +176,7 @@
       <h1>역삼 · 대치 · 휘문 3D</h1>
       <p class="sub" id="subline">2.25 km × 1.61 km</p>
       <a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+      <a class="credit" href="https://commons.wikimedia.org/wiki/File:휘문고등학교_남관.JPG" target="_blank" rel="noopener">휘문고 사진: Wikimedia Commons CC BY-SA 3.0</a>
     </div>
     <div class="time-pills" role="group" aria-label="시간대">
       <button type="button" data-time="day" class="on" aria-pressed="true">낮</button>
@@ -267,9 +268,17 @@ const ROOF_COLOR = 0x8b95a3;
 
 const ROAD_COLORS = [0xffc45e, 0xffdf9b, 0xffffff, 0xc4d6ba]; // major / secondary / local / path
 const ROAD_Y = [0.22, 0.19, 0.16, 0.14];
-const PARK_COLORS = [0x8ec874, 0x67b356]; // park / pitch·playground
+const PARK_COLORS = [0x8ec874, 0x67b356, 0xc9b590]; // park / pitch·playground / 마사토 dirt field
 const SCHOOL_COLOR = 0xe8cf96;
 const GROUND_COLOR = 0xc5cdd5;
+
+/* Whimoon High School 2026 Pocheon-granite exterior (4 bays x 2 floors per tile) */
+const WH = {
+  bayW: 4.2, floorH: 3.6, tileW: 4 * 4.2, tileFloors: 2,
+  atticH: 1.45, copingH: 0.22, copingOff: 0.40,
+  rustTileW: 1.2, rustTileH: 0.30,
+  panelTileW: 1.2, panelTileH: 0.33,
+};
 
 const WALL_UV = { tileW: 8.0, floorH: 3.3 };
 const roadGlowUniform = { value: 0 };
@@ -411,11 +420,83 @@ function toGeometry(pos, nor, col, uv) {
   return g;
 }
 
+/* --- ring helpers for the Whimoon granite parapet band / coping --- */
+function edgeNormal(p, q, ccw) {
+  const dx = q.x - p.x, dz = q.y - p.y;
+  const len = Math.hypot(dx, dz) || 1;
+  return ccw ? [dz / len, -dx / len] : [-dz / len, dx / len];
+}
+function offsetRing(contour, ccw, off) {
+  const n = contour.length, out = [];
+  for (let i = 0; i < n; i++) {
+    const prev = contour[(i - 1 + n) % n], cur = contour[i], next = contour[(i + 1) % n];
+    const n1 = edgeNormal(prev, cur, ccw), n2 = edgeNormal(cur, next, ccw);
+    let mx = n1[0] + n2[0], mz = n1[1] + n2[1];
+    const ml = Math.hypot(mx, mz) || 1; mx /= ml; mz /= ml;
+    const dot = Math.max(0.45, mx * n1[0] + mz * n1[1]);
+    const s = off / dot;
+    out.push(new THREE.Vector2(cur.x + mx * s, cur.y + mz * s));
+  }
+  return out;
+}
+function addBand(ring, ccw, y0, y1, store) {
+  // outer vertical face of a ring; UVs in metres (u = run, v = height)
+  const n = ring.length;
+  let cum = 0;
+  const order = ccw ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3];
+  for (let i = 0; i < n; i++) {
+    const p = ring[i], q = ring[(i + 1) % n];
+    const len = Math.hypot(q.x - p.x, q.y - p.y);
+    if (len < 0.05) continue;
+    const [nx, nz] = edgeNormal(p, q, ccw);
+    const px = [p.x, q.x, q.x, p.x];
+    const py = [y0, y0, y1, y1];
+    const pz = [p.y, q.y, q.y, p.y];
+    const pu = [cum, cum + len, cum + len, cum];
+    const pv = [0, 0, y1 - y0, y1 - y0];
+    cum += len;
+    for (let k = 0; k < 6; k++) {
+      const o = order[k];
+      store.pos.push(px[o], py[o], pz[o]);
+      store.nor.push(nx, 0, nz);
+      if (store.uv) store.uv.push(pu[o], pv[o]);
+    }
+  }
+}
+function addCapRing(ringIn, ringOut, y, store, up) {
+  // horizontal ring between two offset rings (coping top / underside), UVs in metres
+  const n = ringIn.length;
+  let cum = 0;
+  const ny = up ? 1 : -1;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const ia = ringIn[i], ib = ringIn[j], oa = ringOut[i], ob = ringOut[j];
+    const len = Math.hypot(ob.x - oa.x, ob.y - oa.y);
+    if (len < 0.05) continue;
+    const w = Math.hypot(ia.x - oa.x, ia.y - oa.y);
+    // quad: oa -> ob -> ib -> ia  (outward edge first)
+    const A = [oa.x, oa.y, cum], B = [ob.x, ob.y, cum + len], C = [ib.x, ib.y, cum + len, w], D = [ia.x, ia.y, cum, w];
+    const q = up
+      ? [[A, 0, 0], [D, 0, w], [C, len, w], [A, 0, 0], [C, len, w], [B, len, 0]]
+      : [[A, 0, 0], [C, len, w], [D, 0, w], [A, 0, 0], [B, len, 0], [C, len, w]];
+    for (const [P, u, v] of q) {
+      store.pos.push(P[0], y, P[1]);
+      store.nor.push(0, ny, 0);
+      if (store.uv) store.uv.push(u, v);
+    }
+    cum += len;
+  }
+}
+
 /* --- buildings: walls merged per category (5 meshes) + all roofs merged (1 mesh) --- */
-function buildBuildings(data, scene, wallMat, roofMat) {
+function buildBuildings(data, scene, wallMat, roofMat, whMats) {
   const cats = data.meta.cats;
   const nCats = cats.length;
+  const whIdx = cats.indexOf('whimoon');
   const walls = cats.map(() => ({ pos: [], nor: [], uv: [], col: [] }));
+  const whW = { pos: [], nor: [], uv: [] };
+  const band = { pos: [], nor: [], uv: [] };     // rough granite attic band (rust tile)
+  const trim = { pos: [], nor: [], uv: [] };     // ivory parapet coping / trim
   const roofs = { pos: [], nor: [], col: [] };
 
   const catBase = cats.map(c => new THREE.Color(CAT_TINT[c] || CAT_TINT.default));
@@ -446,11 +527,18 @@ function buildBuildings(data, scene, wallMat, roofMat) {
     const tint = tmp.copy(catBase[ci]).multiplyScalar(0.92 + 0.12 * rTint);
     tint.offsetHSL((hash01(bi * 131 + 5) - 0.5) * 0.014, 0, 0);
 
+    const isWh = ci === whIdx;
     const floors = Math.max(1, Math.round(h / WALL_UV.floorH));
     const realFloor = h / floors;
     const vTop = h / (realFloor * 4); // 4 floor rows per texture tile -> top lands on a floor line
 
-    const W = walls[ci];
+    // Whimoon: world-space UVs (4 bays x 2 floors per tile)
+    const whFloors = isWh ? Math.max(1, Math.round(h / WH.floorH)) : 1;
+    const whFloorH = isWh ? h / whFloors : 1;
+    const uOff = isWh ? hash01(bi * 7919 + 77) * WH.tileW : 0;
+    const vTopWh = isWh ? h / (whFloorH * WH.tileFloors) : 0;
+
+    const W = isWh ? whW : walls[ci];
     const order = ccw ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3];
     let cum = 0;
     for (let i = 0; i < n; i++) {
@@ -460,21 +548,33 @@ function buildBuildings(data, scene, wallMat, roofMat) {
       if (len < 0.05) continue;
       const nx = ccw ? dz / len : -dz / len;
       const nz = ccw ? -dx / len : dx / len;
-      const u0 = cum / WALL_UV.tileW, u1 = (cum + len) / WALL_UV.tileW;
+      const u0 = isWh ? (cum + uOff) / WH.tileW : cum / WALL_UV.tileW;
+      const u1 = isWh ? (cum + len + uOff) / WH.tileW : (cum + len) / WALL_UV.tileW;
       cum += len;
       const px = [p.x, q.x, q.x, p.x];
       const py = [0, 0, h, h];
       const pz = [p.y, q.y, q.y, p.y];
       const pu = [u0, u1, u1, u0];
-      const pv = [0, 0, vTop, vTop];
+      const pv = [0, 0, isWh ? vTopWh : vTop, isWh ? vTopWh : vTop];
       for (let k = 0; k < 6; k++) {
         const o = order[k];
         W.pos.push(px[o], py[o], pz[o]);
         W.nor.push(nx, 0, nz);
         W.uv.push(pu[o], pv[o]);
-        W.col.push(tint.r, tint.g, tint.b);
+        if (!isWh) W.col.push(tint.r, tint.g, tint.b);
       }
       tris += 2;
+    }
+
+    // Whimoon parapet: rough granite attic band + crisp ivory coping ring
+    if (isWh) {
+      const bandTop = h + WH.atticH;
+      const ringBand = offsetRing(contour, ccw, 0.10);
+      addBand(ringBand, ccw, h, bandTop, band);
+      const ringTop = offsetRing(contour, ccw, WH.copingOff);
+      addBand(ringTop, ccw, bandTop, bandTop + WH.copingH, trim);
+      addCapRing(ringBand, ringTop, bandTop + WH.copingH, trim, true);
+      addCapRing(ringBand, ringTop, bandTop, trim, false);
     }
 
     // roof
@@ -505,10 +605,35 @@ function buildBuildings(data, scene, wallMat, roofMat) {
   const group = new THREE.Group();
   group.name = 'buildings';
   for (let ci = 0; ci < nCats; ci++) {
+    if (ci === whIdx) continue; // built separately below (photo-accurate granite material)
     const W = walls[ci];
     if (!W.pos.length) continue;
     const mesh = new THREE.Mesh(toGeometry(W.pos, W.nor, W.col, W.uv), wallMat);
     mesh.name = 'walls-' + cats[ci];
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.matrixAutoUpdate = false;
+    group.add(mesh);
+  }
+  if (whW.pos.length) {
+    const mesh = new THREE.Mesh(toGeometry(whW.pos, whW.nor, null, whW.uv), whMats.wall);
+    mesh.name = 'walls-whimoon';
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.matrixAutoUpdate = false;
+    group.add(mesh);
+  }
+  if (band.pos.length) {
+    const mesh = new THREE.Mesh(toGeometry(band.pos, band.nor, null, band.uv), whMats.rust);
+    mesh.name = 'whimoon-attic-band';
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.matrixAutoUpdate = false;
+    group.add(mesh);
+  }
+  if (trim.pos.length) {
+    const mesh = new THREE.Mesh(toGeometry(trim.pos, trim.nor, null, trim.uv), whMats.trim);
+    mesh.name = 'whimoon-coping';
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.matrixAutoUpdate = false;
@@ -762,6 +887,206 @@ function makePinSprite(label, color) {
 }
 
 /* =========================================================================
+   Whimoon High School (2026) — 2019 Pocheon-granite main gate on 역삼로,
+   granite perimeter wall, guard booth, wrought-iron gates, 즈믄탑 obelisk.
+   Gate-local frame: +X along the campus boundary (viewer's right when seen
+   from the road), +Z towards 역삼로 (outward), origin on the ground.
+   ========================================================================= */
+function meterBox(w, h, d) {
+  const g = new THREE.BoxGeometry(w, h, d);
+  const uv = g.attributes.uv;
+  const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; // +x,-x,+y,-y,+z,-z
+  for (let f = 0; f < 6; f++) {
+    const su = dims[f][0], sv = dims[f][1];
+    for (let k = 0; k < 4; k++) {
+      const i = f * 4 + k;
+      uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv);
+    }
+  }
+  uv.needsUpdate = true;
+  return g;
+}
+
+function makeTextCanvas(w, h, draw) {
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  draw(cv.getContext('2d'), w, h);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+function buildWhimoonGate(scene, data, whMats) {
+  const whMeta = data.whimoon || {};
+  const gate = whMeta.gate;
+  if (!gate) return { meshes: 0, parts: 0 };
+
+  const group = new THREE.Group();
+  group.name = 'whimoon-gate';
+  group.position.set(gate.x, 0, gate.z);
+  group.rotation.y = gate.rot;
+  scene.add(group);
+
+  function box(mat, w, h, d, x, y, z, uvMeters) {
+    const geo = uvMeters ? meterBox(w, h, d) : new THREE.BoxGeometry(w, h, d);
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.castShadow = true; m.receiveShadow = true;
+    group.add(m);
+    return m;
+  }
+
+  // ---- two massive rough-faced granite pillars (계단식 캡) ----
+  for (const s of [-1, 1]) {
+    const px = s * 3.75;
+    box(whMats.rust, 1.95, 0.85, 1.95, px, 0.425, 0, true);          // plinth
+    box(whMats.rust, 1.55, 4.05, 1.55, px, 2.875, 0, true);          // shaft
+    box(whMats.rust, 1.78, 0.34, 1.78, px, 5.07, 0, true);           // step 1
+    box(whMats.rust, 1.30, 0.36, 1.30, px, 5.42, 0, true);           // step 2
+    box(whMats.trim, 1.68, 0.24, 1.68, px, 5.72, 0, false);          // cap slab
+    // small protruding corner blocks
+    box(whMats.rust, 0.52, 0.46, 0.22, px + s * 0.50, 4.50, 0.86, true);
+    box(whMats.rust, 0.52, 0.46, 0.22, px + s * 0.50, 4.50, -0.86, true);
+  }
+
+  // ---- pedestrian arch portals on both outer sides (둥근 아치 + 키스톤) ----
+  const PORTAL_W = 3.4, PORTAL_H = 3.95, PORTAL_D = 0.55;
+  const ARCH_W = 2.05, ARCH_SPRING = 2.45, ARCH_R = ARCH_W / 2;
+  function archPortalGeo() {
+    const shape = new THREE.Shape();
+    shape.moveTo(-PORTAL_W / 2, 0);
+    shape.lineTo(PORTAL_W / 2, 0);
+    shape.lineTo(PORTAL_W / 2, PORTAL_H);
+    shape.lineTo(-PORTAL_W / 2, PORTAL_H);
+    shape.closePath();
+    const hole = new THREE.Path();
+    hole.moveTo(-ARCH_R, 0);
+    hole.lineTo(-ARCH_R, ARCH_SPRING);
+    hole.absarc(0, ARCH_SPRING, ARCH_R, Math.PI, 0, true);
+    hole.lineTo(ARCH_R, 0);
+    hole.closePath();
+    shape.holes.push(hole);
+    const g = new THREE.ExtrudeGeometry(shape, { depth: PORTAL_D, bevelEnabled: false, curveSegments: 18 });
+    g.translate(0, 0, -PORTAL_D / 2);
+    return g;
+  }
+  const portalGeo = archPortalGeo();
+  for (const s of [-1, 1]) {
+    const cx = s * 6.05;
+    const pm = new THREE.Mesh(portalGeo, whMats.panel);
+    pm.position.set(cx, 0, 0);
+    pm.castShadow = true; pm.receiveShadow = true;
+    group.add(pm);
+    box(whMats.trim, 3.58, 0.20, 0.68, cx, 4.05, 0, false);   // stepped cap 1
+    box(whMats.trim, 3.05, 0.16, 0.60, cx, 4.23, 0, false);   // stepped cap 2
+    box(whMats.trim, 0.38, 0.48, 0.66, cx, ARCH_SPRING + ARCH_R + 0.06, 0, false); // keystone ornament
+    // small black iron pedestrian gate inside the arch
+    for (let k = -6; k <= 6; k++) {
+      box(whMats.iron, 0.03, 2.42, 0.03, cx + k * 0.15, 1.26, 0.02, false);
+    }
+    box(whMats.iron, 1.96, 0.07, 0.06, cx, 2.48, 0.02, false);
+    box(whMats.iron, 1.96, 0.07, 0.06, cx, 0.12, 0.02, false);
+    box(whMats.iron, 1.96, 0.06, 0.06, cx, 1.25, 0.02, false);
+  }
+
+  // ---- granite perimeter wall (매끄러운 판넬 + 혹두기 기단 + 덮개돌) ----
+  const WALL_X0 = 7.75, WALL_X1 = 34;
+  const wallLen = WALL_X1 - WALL_X0, wallCx = (WALL_X0 + WALL_X1) / 2;
+  for (const s of [-1, 1]) {
+    box(whMats.rust, wallLen, 0.90, 0.55, s * wallCx, 0.45, 0, true);
+    box(whMats.panel, wallLen, 1.55, 0.45, s * wallCx, 1.675, 0, true);
+    box(whMats.trim, wallLen + 0.08, 0.14, 0.62, s * wallCx, 2.52, 0, false);
+  }
+  // left wall: framed dark vertical plaques (like the real 역삼로 wall)
+  box(whMats.trim, 2.7, 1.35, 0.08, -17, 1.6, 0.265, false);
+  for (const dx of [-0.55, 0, 0.55]) box(whMats.dark, 0.36, 1.02, 0.05, -17 + dx, 1.6, 0.315, false);
+
+  // right wall: dark granite plaque reading 휘문고등학교
+  const plaqueTex = makeTextCanvas(1024, 232, (g, w, h) => {
+    g.fillStyle = '#1c1f24'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#b3934a'; g.lineWidth = 5; g.strokeRect(10, 10, w - 20, h - 20);
+    g.fillStyle = '#e9e0c8';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '800 132px "Noto Serif KR","Nanum Myeongjo","Apple SD Gothic Neo","Malgun Gothic",serif';
+    const chars = '휘문고등학교'.split('');
+    const span = 150, startX = w / 2 - span * (chars.length - 1) / 2;
+    chars.forEach((ch, i) => g.fillText(ch, startX + i * span, h / 2 + 6));
+  });
+  const plaqueMat = new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: 0.55, metalness: 0.15, emissive: 0xffffff, emissiveMap: plaqueTex, emissiveIntensity: 0.12 });
+  box(whMats.trim, 3.24, 0.94, 0.07, 17, 1.72, 0.262, false);
+  const plaque = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 0.68), plaqueMat);
+  plaque.position.set(17, 1.72, 0.302);
+  group.add(plaque);
+
+  // ---- black wrought-iron double vehicle gate between the pillars ----
+  const GL = 2.90; // leaf width
+  for (const s of [-1, 1]) {
+    for (let k = 0; k < 21; k++) {
+      const bx = s * (0.09 + k * 0.133);
+      box(whMats.iron, 0.036, 3.18, 0.036, bx, 1.63, 0.02, false);
+    }
+    for (const ry of [0.10, 1.32, 2.56, 3.18]) box(whMats.iron, GL, 0.085, 0.06, s * (GL / 2 + 0.02), ry, 0.02, false);
+    // ornate top crest band
+    box(whMats.iron, GL * 0.86, 0.06, 0.05, s * (GL / 2 + 0.02), 3.34, 0.02, false);
+    for (let k = 0; k < 6; k++) {
+      box(whMats.iron, 0.05, 0.30, 0.04, s * (0.35 + k * 0.45), 3.42, 0.02, false);
+    }
+  }
+  // golden school crest + vertical golden lettering on the gate
+  const crest = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.045, 28), whMats.gold);
+  crest.rotation.x = Math.PI / 2;
+  crest.position.set(0, 2.12, 0.03);
+  crest.castShadow = true;
+  group.add(crest);
+  const vTextTex = makeTextCanvas(128, 640, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = '#e3bd5c';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '800 92px "Noto Serif KR","Nanum Myeongjo","Apple SD Gothic Neo","Malgun Gothic",serif';
+    '휘문고등학교'.split('').forEach((ch, i) => g.fillText(ch, w / 2, 70 + i * 100));
+  });
+  const vTextMat = new THREE.MeshBasicMaterial({ map: vTextTex, transparent: true, toneMapped: false, side: THREE.DoubleSide });
+  const vText = new THREE.Mesh(new THREE.PlaneGeometry(0.30, 1.5), vTextMat);
+  vText.position.set(0.40, 1.86, 0.052);
+  group.add(vText);
+
+  // ---- granite guard booth behind the left arch ----
+  box(whMats.panel, 3.0, 2.85, 3.0, -6.05, 1.425, -2.45, true);
+  box(whMats.trim, 3.3, 0.16, 3.3, -6.05, 2.93, -2.45, false);
+  box(whMats.glass, 2.3, 1.05, 0.06, -6.05, 1.78, -0.92, false);
+  box(whMats.glass, 0.06, 1.05, 1.6, -7.56, 1.78, -2.3, false);
+
+  // ---- 즈믄탑 (white granite obelisk) on the lawn inside the gate ----
+  let obeliskParts = 0;
+  if (whMeta.obelisk) {
+    const ob = new THREE.Group();
+    ob.name = 'whimoon-joemeuntap';
+    ob.position.set(whMeta.obelisk.x, 0, whMeta.obelisk.z);
+    const add = (geo, mat, y) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.castShadow = true; m.receiveShadow = true; ob.add(m); };
+    add(new THREE.BoxGeometry(1.8, 0.55, 1.8), whMats.white, 0.275);
+    add(new THREE.BoxGeometry(1.3, 0.38, 1.3), whMats.white, 0.74);
+    const shaft = new THREE.CylinderGeometry(0.30, 0.44, 6.1, 4, 1);
+    shaft.rotateY(Math.PI / 4);
+    add(shaft, whMats.white, 0.93 + 3.05);
+    const tip = new THREE.CylinderGeometry(0.03, 0.30, 0.64, 4, 1);
+    tip.rotateY(Math.PI / 4);
+    add(tip, whMats.white, 0.93 + 6.1 + 0.32);
+    // stylised hand sculpture at the foot of the obelisk
+    const hand = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.58, 0.72, 10), whMats.white);
+    hand.position.set(0, 1.28, 0);
+    hand.castShadow = true;
+    ob.add(hand);
+    scene.add(ob);
+    obeliskParts = 5;
+  }
+
+  let meshes = 0;
+  group.traverse(o => { if (o.isMesh) meshes++; });
+  return { meshes, parts: meshes + obeliskParts };
+}
+
+/* =========================================================================
    Main
    ========================================================================= */
 async function main() {
@@ -842,11 +1167,54 @@ async function main() {
     metalness: 0.0,
   });
 
+  // ---------- Whimoon High School (2026 Pocheon granite) textures & materials ----------
+  const texLoader = new THREE.TextureLoader();
+  const anisoWh = Math.min(8, maxAniso);
+  const [whDayTex, whNightTex, whRustTex, whPanelTex] = await Promise.all([
+    texLoader.loadAsync('whimoon_facade_day.jpg'),
+    texLoader.loadAsync('whimoon_facade_night.jpg'),
+    texLoader.loadAsync('whimoon_rust.jpg'),
+    texLoader.loadAsync('whimoon_panel.jpg'),
+  ]);
+  for (const t of [whDayTex, whNightTex]) {
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = anisoWh;
+  }
+  whRustTex.wrapS = whRustTex.wrapT = THREE.RepeatWrapping;
+  whRustTex.colorSpace = THREE.SRGBColorSpace;
+  whRustTex.anisotropy = anisoWh;
+  whRustTex.repeat.set(1 / WH.rustTileW, 1 / WH.rustTileH);
+  whPanelTex.wrapS = whPanelTex.wrapT = THREE.RepeatWrapping;
+  whPanelTex.colorSpace = THREE.SRGBColorSpace;
+  whPanelTex.anisotropy = anisoWh;
+  whPanelTex.repeat.set(1 / WH.panelTileW, 1 / WH.panelTileH);
+
+  const whMats = {
+    wall: new THREE.MeshStandardMaterial({
+      map: whDayTex,
+      emissive: new THREE.Color(0xffffff),
+      emissiveMap: whNightTex,
+      emissiveIntensity: THEMES.day.emis,
+      roughness: 0.74,
+      metalness: 0.0,
+    }),
+    rust: new THREE.MeshStandardMaterial({ map: whRustTex, roughness: 0.9, metalness: 0.0 }),
+    panel: new THREE.MeshStandardMaterial({ map: whPanelTex, roughness: 0.82, metalness: 0.0 }),
+    trim: new THREE.MeshStandardMaterial({ color: 0xe9e9e5, roughness: 0.8, metalness: 0.0 }),
+    white: new THREE.MeshStandardMaterial({ color: 0xe4e5e3, roughness: 0.7, metalness: 0.0 }),
+    iron: new THREE.MeshStandardMaterial({ color: 0x16181c, roughness: 0.5, metalness: 0.6 }),
+    gold: new THREE.MeshStandardMaterial({ color: 0xc9a44b, roughness: 0.34, metalness: 0.85, emissive: 0x2b1f05, emissiveIntensity: 0.5 }),
+    dark: new THREE.MeshStandardMaterial({ color: 0x23262b, roughness: 0.6, metalness: 0.2 }),
+    glass: new THREE.MeshStandardMaterial({ color: 0x1b2830, roughness: 0.22, metalness: 0.35 }),
+  };
+
   // ---------- build city ----------
   const t0 = performance.now();
-  const bInfo = buildBuildings(data, scene, wallMat, roofMat);
+  const bInfo = buildBuildings(data, scene, wallMat, roofMat, whMats);
   const rInfo = buildRoads(data, scene);
   buildGrounds(data, scene);
+  const whInfo = buildWhimoonGate(scene, data, whMats);
   const buildMs = Math.round(performance.now() - t0);
 
   // ---------- pins ----------
@@ -895,6 +1263,14 @@ async function main() {
 
   function focusLandmark(lm) {
     const aspect = window.innerWidth / window.innerHeight;
+    if (lm.id === 'whimoon') {
+      // 3/4 front view from 역삼로: 2019 granite gate in front, 2026 granite classrooms behind
+      const narrow = aspect < 0.75;
+      const cam = narrow ? new THREE.Vector3(528, 25, -528) : new THREE.Vector3(506, 15, -552);
+      const tgt = new THREE.Vector3(456, 6.8, -604);
+      flyTo(tgt, cam, 1100);
+      return;
+    }
     const dist = aspect < 0.75 ? 560 : 430;
     const polar = 0.92;
     const off = camera.position.clone().sub(controls.target);
@@ -1062,6 +1438,7 @@ async function main() {
     sun.intensity = themeCur.sunInt;
     sun.position.copy(themeCur.sunPos);
     wallMat.emissiveIntensity = themeCur.emis;
+    whMats.wall.emissiveIntensity = themeCur.emis;
     roadGlowUniform.value = themeCur.glow;
     renderer.toneMappingExposure = themeCur.exposure;
   }
@@ -1197,17 +1574,26 @@ async function main() {
   setTimeout(() => hint.classList.remove('show'), 7500);
 
   // ---------- verification hook ----------
+  let meshTotal = 0;
+  scene.traverse(o => { if (o.isMesh) meshTotal++; });
   window.__yeoksam = {
     ready: false,
     theme: 'day',
     counts: data.meta.counts,
-    meshes: bInfo.meshes + 2 + 1 + 1, // walls+roofs + parks + schools + roads
+    meshes: meshTotal,
+    whimoonMeshes: whInfo.meshes,
     buildingTris: bInfo.tris,
     roadTris: rInfo.tris,
     buildMs,
     drawCalls: 0,
     triangles: 0,
     frames: 0,
+    view(cx, cy, cz, tx, ty, tz) {
+      tween = null;
+      camera.position.set(cx, cy, cz);
+      controls.target.set(tx, ty, tz);
+      controls.update();
+    },
   };
 
   // ---------- render loop ----------
