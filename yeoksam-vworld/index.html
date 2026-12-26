@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#070d1a">
+<title>역삼 · 대치 · 휘문 VWorld 3D 오픈월드</title>
+<link rel="icon" href="data:,">
+<style>
+  :root{
+    --bg:#070d1a;
+    --ink:#f1f5f9;
+    --ink-2:#94a3b8;
+    --ink-3:#64748b;
+    --glass:rgba(11,18,34,.74);
+    --glass-2:rgba(15,23,42,.88);
+    --line:rgba(255,255,255,.14);
+    --line-2:rgba(148,163,184,.25);
+    --accent:#38bdf8;
+    --accent-2:#8b5cf6;
+    --accent-ink:#e0f2fe;
+    --danger:#fca5a5;
+    --shadow:0 12px 34px rgba(0,0,0,.48);
+    --font:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--bg);font-family:var(--font);color:var(--ink)}
+  button{font-family:inherit}
+  .hidden{display:none !important}
+
+  #vmap{position:absolute;inset:0;z-index:0;background:#060b16}
+  #vmap .cesium-viewer-bottom{display:none !important}
+
+  /* ---------- top ---------- */
+  .top{
+    position:absolute;left:0;right:0;top:0;z-index:20;
+    display:flex;justify-content:space-between;align-items:flex-start;gap:8px;
+    padding:calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 0 calc(10px + env(safe-area-inset-left));
+    pointer-events:none;
+  }
+  .top > *{pointer-events:auto}
+  .brand{
+    background:var(--glass);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);
+    border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);
+    padding:9px 14px 8px;min-width:0;max-width:62vw;
+  }
+  .brand h1{margin:0;font-size:15.5px;font-weight:800;letter-spacing:-.02em;line-height:1.25;white-space:nowrap}
+  .brand h1 b{
+    background:linear-gradient(90deg,#7dd3fc 0%,#a78bfa 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .brand .sub{margin:2px 0 0;font-size:11px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+  .brand .coords{
+    margin:4px 0 0;font-size:10.5px;font-weight:700;color:#7dd3fc;white-space:nowrap;
+    font-variant-numeric:tabular-nums;letter-spacing:.01em;
+  }
+  .brand .attrib{display:block;margin-top:1px;font-size:9.5px;color:var(--ink-3);text-decoration:none}
+  .brand .attrib:hover{text-decoration:underline}
+
+  .top-actions{display:flex;gap:6px;flex:0 0 auto}
+  .chip-btn{
+    appearance:none;display:inline-flex;align-items:center;justify-content:center;
+    height:34px;padding:0 11px;border-radius:999px;border:1px solid var(--line);
+    background:var(--glass);backdrop-filter:blur(14px) saturate(150%);-webkit-backdrop-filter:blur(14px) saturate(150%);
+    color:#e2e8f0;font-size:11.5px;font-weight:700;letter-spacing:-.01em;text-decoration:none;white-space:nowrap;cursor:pointer;
+    box-shadow:var(--shadow);transition:transform .08s ease,background .15s ease;
+  }
+  .chip-btn:active{transform:scale(.94)}
+  .chip-btn:hover{background:var(--glass-2)}
+
+  /* ---------- right tool rail ---------- */
+  .rail{
+    position:absolute;right:calc(10px + env(safe-area-inset-right));
+    top:calc(92px + env(safe-area-inset-top));z-index:20;
+    display:flex;flex-direction:column;gap:7px;
+  }
+  .tool{
+    appearance:none;width:58px;min-height:52px;padding:5px 2px 4px;border-radius:16px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    border:1px solid var(--line);background:var(--glass);
+    backdrop-filter:blur(14px) saturate(150%);-webkit-backdrop-filter:blur(14px) saturate(150%);
+    color:#e2e8f0;box-shadow:var(--shadow);cursor:pointer;
+    transition:transform .08s ease,background .15s ease,border-color .15s ease,color .15s ease;
+  }
+  .tool:active{transform:scale(.93)}
+  .tool .ic{font-size:16px;line-height:1.1}
+  .tool .lb{font-size:10px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+  .tool.on{background:rgba(56,189,248,.2);border-color:rgba(125,211,252,.6);color:var(--accent-ink)}
+  .tool.accent{
+    background:linear-gradient(135deg,#0ea5e9 0%,#6366f1 60%,#8b5cf6 100%);
+    border-color:transparent;color:#fff;
+    box-shadow:0 10px 24px rgba(56,189,248,.35),0 2px 8px rgba(0,0,0,.4);
+  }
+  .tool.accent:active{filter:brightness(1.1)}
+
+  /* ---------- hint ---------- */
+  .hint{
+    position:absolute;left:50%;bottom:calc(66px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(6px);
+    z-index:18;padding:7px 13px;border-radius:999px;
+    background:rgba(8,13,26,.82);border:1px solid var(--line);color:#cbd5e1;
+    font-size:11px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;pointer-events:none;
+    opacity:0;transition:opacity .45s ease,transform .45s ease;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    max-width:92vw;overflow:hidden;text-overflow:ellipsis;
+  }
+  .hint.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* ---------- landmark pills ---------- */
+  .landmarks{
+    position:absolute;left:0;right:0;bottom:0;z-index:19;
+    display:flex;gap:8px;align-items:center;
+    padding:10px calc(14px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+    overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;
+    scrollbar-width:none;-ms-overflow-style:none;scroll-snap-type:x proximity;
+    -webkit-mask-image:linear-gradient(to right,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);
+    mask-image:linear-gradient(to right,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);
+  }
+  .landmarks::-webkit-scrollbar{display:none}
+  .pill{
+    flex:0 0 auto;scroll-snap-align:center;
+    display:inline-flex;align-items:center;gap:6px;
+    min-height:42px;padding:0 15px;border-radius:999px;
+    border:1px solid var(--line);background:rgba(11,18,34,.82);
+    backdrop-filter:blur(14px) saturate(150%);-webkit-backdrop-filter:blur(14px) saturate(150%);
+    box-shadow:var(--shadow);color:#e2e8f0;font-size:13.5px;font-weight:700;letter-spacing:-.01em;
+    white-space:nowrap;cursor:pointer;user-select:none;-webkit-user-select:none;
+    transition:background .18s ease,color .18s ease,transform .08s ease,border-color .18s ease;
+  }
+  .pill:active{transform:scale(.95)}
+  .pill.on{background:linear-gradient(135deg,rgba(56,189,248,.28),rgba(139,92,246,.28));border-color:rgba(125,211,252,.65);color:#fff}
+
+  /* ---------- touch pad ---------- */
+  .pad{
+    position:absolute;right:calc(10px + env(safe-area-inset-right));
+    bottom:calc(72px + env(safe-area-inset-bottom));z-index:21;
+    display:flex;align-items:flex-end;gap:8px;
+  }
+  .dpad{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px);gap:5px}
+  .pad-side{display:grid;grid-template-columns:46px 46px;grid-template-rows:repeat(2,46px);gap:5px}
+  .pb{
+    appearance:none;border:1px solid var(--line);border-radius:14px;
+    background:rgba(11,18,34,.78);color:#e2e8f0;
+    backdrop-filter:blur(12px) saturate(150%);-webkit-backdrop-filter:blur(12px) saturate(150%);
+    box-shadow:var(--shadow);font-size:15px;font-weight:800;line-height:1;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+    user-select:none;-webkit-user-select:none;touch-action:none;
+    transition:transform .06s ease,background .12s ease;
+  }
+  .pb:active,.pb.down{transform:scale(.93);background:rgba(56,189,248,.3);border-color:rgba(125,211,252,.65);color:#fff}
+  .pb.small{font-size:12px;letter-spacing:-.02em}
+  .pb.boost{background:linear-gradient(135deg,#0ea5e9,#8b5cf6);border-color:transparent;color:#fff;font-size:16px}
+  .pb.u{grid-column:2;grid-row:1}
+  .pb.l{grid-column:1;grid-row:2}
+  .pb.c{grid-column:2;grid-row:2}
+  .pb.r{grid-column:3;grid-row:2}
+  .pb.d{grid-column:2;grid-row:3}
+
+  /* ---------- modal (API key setup) ---------- */
+  .modal{
+    position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+    padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+    background:
+      radial-gradient(900px 520px at 15% -10%,rgba(56,189,248,.22),transparent 60%),
+      radial-gradient(800px 520px at 110% 110%,rgba(139,92,246,.24),transparent 60%),
+      linear-gradient(180deg,#0a1224 0%,#070d1a 55%,#050912 100%);
+    overflow-y:auto;
+  }
+  .modal::before{
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+    background-image:linear-gradient(rgba(148,163,184,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.09) 1px,transparent 1px);
+    background-size:44px 44px;
+    -webkit-mask-image:radial-gradient(ellipse at 50% 40%,#000 20%,transparent 78%);
+    mask-image:radial-gradient(ellipse at 50% 40%,#000 20%,transparent 78%);
+  }
+  .card{
+    position:relative;width:100%;max-width:440px;
+    background:rgba(13,21,40,.86);border:1px solid var(--line);border-radius:24px;
+    box-shadow:0 30px 90px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.06);
+    backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);
+    padding:22px 20px 18px;
+  }
+  .badge{
+    display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+    font-size:10.5px;font-weight:800;letter-spacing:.02em;color:#a5f3fc;
+    background:rgba(56,189,248,.13);border:1px solid rgba(125,211,252,.35);
+  }
+  .card h2{margin:12px 0 0;font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1.3}
+  .card .lead{margin:7px 0 0;font-size:12.5px;line-height:1.55;color:var(--ink-2)}
+  .card .lead b{color:#e2e8f0}
+  .steps{list-style:none;counter-reset:s;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+  .steps li{counter-increment:s;position:relative;padding-left:30px;font-size:12.5px;line-height:1.6;color:#cbd5e1;word-break:keep-all}
+  .steps li::before{
+    content:counter(s);position:absolute;left:0;top:1px;width:21px;height:21px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    background:rgba(56,189,248,.16);border:1px solid rgba(125,211,252,.4);
+    color:#7dd3fc;font-size:11px;font-weight:800;
+  }
+  .steps li b{color:#f1f5f9;font-weight:800}
+  .steps li em{font-style:normal;font-weight:700;color:#e2e8f0}
+  .steps code{
+    display:inline-block;max-width:100%;padding:1px 6px;border-radius:7px;
+    background:rgba(148,163,184,.16);color:#93c5fd;font-size:11.5px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    word-break:break-all;
+  }
+  .steps .note{display:block;margin-top:2px;font-size:11px;color:var(--ink-3)}
+  .steps a{color:#7dd3fc;font-weight:700;text-decoration:none}
+  .steps a:hover{text-decoration:underline}
+
+  .field{display:block;margin-top:16px}
+  .field > span{display:block;font-size:11.5px;font-weight:700;color:var(--ink-2);margin-bottom:6px;letter-spacing:-.01em}
+  .input-row{position:relative}
+  #keyInput{
+    width:100%;height:48px;border-radius:14px;padding:0 48px 0 14px;
+    background:rgba(2,6,23,.66);border:1px solid var(--line-2);color:#f8fafc;
+    font-size:14px;font-weight:600;letter-spacing:.02em;outline:none;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    transition:border-color .15s ease,box-shadow .15s ease;
+  }
+  #keyInput::placeholder{color:#475569;font-family:var(--font);letter-spacing:-.01em}
+  #keyInput:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(56,189,248,.22)}
+  .eye{
+    position:absolute;right:6px;top:6px;width:36px;height:36px;border-radius:10px;
+    border:0;background:transparent;color:#94a3b8;font-size:16px;cursor:pointer;
+  }
+  .eye:active{background:rgba(148,163,184,.14)}
+  .form-msg{min-height:17px;margin:8px 2px 0;font-size:11.5px;font-weight:600;color:var(--danger);line-height:1.45}
+  .row{display:flex;gap:8px;margin-top:4px}
+  .primary{
+    flex:1 1 auto;appearance:none;height:50px;border:0;border-radius:15px;cursor:pointer;
+    background:linear-gradient(135deg,#0ea5e9 0%,#6366f1 55%,#8b5cf6 100%);
+    color:#fff;font-size:15px;font-weight:800;letter-spacing:-.01em;
+    box-shadow:0 12px 28px rgba(56,189,248,.35),0 2px 6px rgba(0,0,0,.35);
+    transition:transform .08s ease,filter .15s ease;
+  }
+  .primary:active{transform:scale(.975);filter:brightness(1.08)}
+  .primary[disabled]{filter:grayscale(.5) brightness(.8);cursor:default}
+  .ghost{
+    flex:0 0 auto;appearance:none;height:50px;padding:0 16px;border-radius:15px;cursor:pointer;
+    background:transparent;border:1px solid var(--line-2);color:#cbd5e1;font-size:13px;font-weight:700;
+  }
+  .ghost:active{background:rgba(148,163,184,.14)}
+  .foot{margin:13px 0 0;text-align:center;font-size:10.5px;color:var(--ink-3);line-height:1.5}
+  .foot a{color:#7dd3fc;text-decoration:none;font-weight:700}
+
+  /* ---------- loading ---------- */
+  .loading{
+    position:fixed;inset:0;z-index:55;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+    background:rgba(5,10,20,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    text-align:center;padding:24px;
+  }
+  .spinner{
+    width:38px;height:38px;border-radius:50%;margin-bottom:8px;
+    border:3px solid rgba(255,255,255,.14);border-top-color:#38bdf8;border-right-color:#8b5cf6;
+    animation:spin 1s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .loading p{margin:0;font-size:14px;font-weight:800;color:#f1f5f9}
+  .loading .sub{font-size:11.5px;font-weight:600;color:var(--ink-2)}
+  .loading .ghost{margin-top:12px;height:40px;font-size:12px}
+
+  @media (max-width:380px){
+    .brand{max-width:56vw}
+    .brand h1{font-size:14px}
+    .tool{width:54px;min-height:50px}
+  }
+  @media (min-width:820px) and (pointer:fine){
+    .brand h1{font-size:17px}
+    .rail{top:calc(96px + env(safe-area-inset-top))}
+  }
+</style>
+</head>
+<body>
+
+<!-- VWorld 3D map container -->
+<div id="vmap"></div>
+
+<!-- Top HUD -->
+<header class="top">
+  <div class="brand">
+    <h1>역삼 · 대치 · 휘문 <b>VWorld 3D</b></h1>
+    <p class="sub">브이월드 실사 3D 지도 · 자유 비행 오픈월드</p>
+    <p class="coords" id="coords">—</p>
+    <a class="attrib" href="https://www.vworld.kr" target="_blank" rel="noopener">지도 데이터 © 국토교통부 VWorld</a>
+  </div>
+  <div class="top-actions">
+    <button id="btnKey" class="chip-btn" type="button">키 변경</button>
+    <a class="chip-btn" href="../yeoksam-3d/">↩ yeoksam-3d</a>
+  </div>
+</header>
+
+<!-- Right tool rail -->
+<nav class="rail" aria-label="탐험 도구">
+  <button id="btnMode" class="tool" type="button" title="조감 ↔ 1인칭 거리 전환">
+    <span class="ic" id="modeIc">🛰</span><span class="lb" id="modeLb">조감</span>
+  </button>
+  <button id="btnBldg" class="tool on" type="button" aria-pressed="true" title="실제 건물(facility_build) 켜기/끄기">
+    <span class="ic">🏢</span><span class="lb" id="bldgLb">건물 ON</span>
+  </button>
+  <button id="btnBase" class="tool" type="button" aria-pressed="false" title="기본 지도 영상 ↔ 일반">
+    <span class="ic">🗺</span><span class="lb" id="baseLb">영상</span>
+  </button>
+  <button id="btnStreet" class="tool accent" type="button" title="지금 보고 있는 위치의 구글 로드뷰 열기">
+    <span class="ic">👁</span><span class="lb">로드뷰</span>
+  </button>
+  <button id="btnPad" class="tool" type="button" aria-pressed="false" title="터치 조작 패드 보이기/숨기기">
+    <span class="ic">🎮</span><span class="lb">패드</span>
+  </button>
+</nav>
+
+<!-- Touch pad -->
+<div id="pad" class="pad hidden" aria-label="터치 이동 패드">
+  <div class="pad-side">
+    <button class="pb small" type="button" data-k="up">상승</button>
+    <button class="pb small" type="button" data-k="down">하강</button>
+    <button class="pb small" type="button" data-k="rotl">⟲</button>
+    <button class="pb small" type="button" data-k="rotr">⟳</button>
+  </div>
+  <div class="dpad">
+    <button class="pb u" type="button" data-k="f" aria-label="앞으로">▲</button>
+    <button class="pb l" type="button" data-k="l" aria-label="왼쪽">◀</button>
+    <button class="pb c boost" type="button" data-k="boost" aria-label="부스트">⚡</button>
+    <button class="pb r" type="button" data-k="r" aria-label="오른쪽">▶</button>
+    <button class="pb d" type="button" data-k="b" aria-label="뒤로">▼</button>
+  </div>
+</div>
+
+<!-- Hint / toast -->
+<div id="hint" class="hint" role="status" aria-live="polite"></div>
+
+<!-- Landmark pills -->
+<nav class="landmarks" id="landmarks" aria-label="랜드마크 이동"></nav>
+
+<!-- Loading overlay -->
+<div id="loading" class="loading hidden">
+  <div class="spinner"></div>
+  <p>브이월드 3D 지도를 불러오는 중…</p>
+  <p class="sub">실사 건물과 거리 지형을 준비하고 있어요</p>
+  <button id="btnLoadingCancel" class="ghost" type="button">키 입력으로 돌아가기</button>
+</div>
+
+<!-- API key setup modal -->
+<div id="modal" class="modal">
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <span class="badge">🌏 VWORLD 3D OPEN WORLD</span>
+    <h2 id="modalTitle">브이월드 무료 인증키를 넣어 주세요</h2>
+    <p class="lead">키는 공개 저장소에 올라가지 않고 <b>이 브라우저에만</b> 저장돼요.</p>
+    <ol class="steps">
+      <li><b>브이월드</b> (<a href="https://www.vworld.kr" target="_blank" rel="noopener">vworld.kr</a>) 회원가입 &amp; 로그인</li>
+      <li><b>오픈API → 인증키 발급</b>에서<br>
+        서비스유형 <em>웹사이트</em> · 서비스URL <code>https://bianchi0221-hub.github.io</code> · 활용API <em>3D 지도 API</em> 체크 후 무료 발급
+        <span class="note">2D 지도 API도 함께 체크하면 ‘일반 지도’ 전환까지 돼요</span>
+      </li>
+      <li>아래에 발급받은 키를 붙여넣고 <b>3D 오픈월드 시작</b></li>
+    </ol>
+
+    <label class="field" for="keyInput">
+      <span>브이월드 API 인증키</span>
+      <div class="input-row">
+        <input id="keyInput" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="발급받은 인증키를 붙여넣으세요">
+        <button id="btnEye" class="eye" type="button" aria-label="키 보기">👁</button>
+      </div>
+    </label>
+    <p id="formMsg" class="form-msg" role="alert"></p>
+    <div class="row">
+      <button id="btnStart" class="primary" type="button">3D 오픈월드 시작</button>
+      <button id="btnCancel" class="ghost hidden" type="button">닫기</button>
+    </div>
+    <p class="foot">키가 없어도 <a href="../yeoksam-3d/">yeoksam-3d</a>는 바로 열려요.</p>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- diagnostics (harmless) ---------- */
+  window.__errs = [];
+  window.addEventListener('error', function(e){ try{ window.__errs.push(String(e.message||e)); }catch(_){} });
+
+  /* ---------- constants ---------- */
+  var LS_KEY = 'vworld_api_key';
+  var DOMAIN = 'https://bianchi0221-hub.github.io';
+  var MAP_CONTAINER = 'vmap';
+  var INIT_VIEW = { lon:127.057, lat:37.4995, alt:420, heading:20, pitch:-35 };
+  var START_VIEW = { lon:127.057, lat:37.4995, alt:980, heading:20, pitch:-52 };
+  var LANDMARKS = [
+    { id:'all',       name:'전체 보기',     lon:127.0568, lat:37.4992, alt:1100, pitch:-50, heading:20 },
+    { id:'epyeon',    name:'역삼 e편한세상', lon:127.0499, lat:37.4988, alt:160,  pitch:-25, heading:20 },
+    { id:'whimoon',   name:'휘문고',         lon:127.0622, lat:37.5044, alt:140,  pitch:-20, heading:20 },
+    { id:'hanti',     name:'한티역',         lon:127.0529, lat:37.4963, alt:150,  pitch:-25, heading:20 },
+    { id:'yeoksamj',  name:'역삼중',         lon:127.0504, lat:37.4945, alt:160,  pitch:-25, heading:20 },
+    { id:'eunma',     name:'은마아파트',     lon:127.0650, lat:37.4982, alt:220,  pitch:-28, heading:20 },
+    { id:'daechi',    name:'대치유수지',     lon:127.0630, lat:37.4940, alt:220,  pitch:-30, heading:20 },
+    { id:'sevrance',  name:'강남세브란스',   lon:127.0463, lat:37.4929, alt:200,  pitch:-25, heading:20 }
+  ];
+
+  /* ---------- dom ---------- */
+  function $(id){ return document.getElementById(id); }
+  var modal = $('modal'), keyInput = $('keyInput'), btnEye = $('btnEye'), formMsg = $('formMsg');
+  var btnStart = $('btnStart'), btnCancel = $('btnCancel'), loading = $('loading'), btnLoadingCancel = $('btnLoadingCancel');
+  var coordsEl = $('coords'), hintEl = $('hint'), landmarksEl = $('landmarks');
+  var btnMode = $('btnMode'), modeIc = $('modeIc'), modeLb = $('modeLb');
+  var btnBldg = $('btnBldg'), bldgLb = $('bldgLb');
+  var btnBase = $('btnBase'), baseLb = $('baseLb');
+  var btnStreet = $('btnStreet'), btnPad = $('btnPad'), btnKey = $('btnKey');
+  var padEl = $('pad');
+
+  /* ---------- state ---------- */
+  var state = {
+    key: '', ready: false, map: null, viewer: null, C: null,
+    mode: 'aerial',              // 'aerial' | 'street'
+    buildings: true,
+    basemap: 'sat',              // 'sat' | 'map'
+    baseLayer: null, engineHidden: [],
+    lastGround: null,
+    aerialSaved: null,
+    padVisible: false,
+    activeId: null,
+    initTimer: null,
+    modalCancelable: false
+  };
+
+  var active = { f:false, b:false, l:false, r:false, up:false, down:false, rotl:false, rotr:false, pitchup:false, pitchdown:false, boost:false };
+
+  /* ---------- helpers ---------- */
+  function rad(d){ return d * Math.PI / 180; }
+  function deg(r){ return r * 180 / Math.PI; }
+  function getStoredKey(){ try{ return localStorage.getItem(LS_KEY) || ''; }catch(e){ return ''; } }
+  function setStoredKey(k){ try{ localStorage.setItem(LS_KEY, k); }catch(e){} }
+  function clearStoredKey(){ try{ localStorage.removeItem(LS_KEY); }catch(e){} }
+
+  var hintTimer = null;
+  function showHint(text, ms){
+    hintEl.textContent = text;
+    hintEl.classList.add('show');
+    if(hintTimer) clearTimeout(hintTimer);
+    hintTimer = setTimeout(function(){ hintEl.classList.remove('show'); }, ms || 4200);
+  }
+
+  function setFormMsg(t){ formMsg.textContent = t || ''; }
+
+  function cleanKey(raw){
+    return String(raw || '').replace(/\s+/g, '').trim();
+  }
+
+  /* ---------- modal ---------- */
+  function openModal(opts){
+    opts = opts || {};
+    state.modalCancelable = !!opts.canCancel;
+    modal.classList.remove('hidden');
+    loading.classList.add('hidden');
+    btnCancel.classList.toggle('hidden', !state.modalCancelable);
+    if(!keyInput.value){ keyInput.value = state.key || getStoredKey() || ''; }
+    setFormMsg(opts.msg || '');
+    try{ keyInput.focus(); }catch(e){}
+  }
+  function closeModal(){
+    modal.classList.add('hidden');
+    setFormMsg('');
+  }
+
+  /* ---------- VWorld script loader ---------- */
+  function loadVWorldScript(apiKey){
+    return new Promise(function(resolve, reject){
+      var existing = document.getElementById('vw-script');
+      if(existing){ existing.parentNode.removeChild(existing); }
+      var s = document.createElement('script');
+      s.id = 'vw-script';
+      s.type = 'text/javascript';
+      s.async = true;
+      s.src = 'https://map.vworld.kr/js/webglMapInit.js.do?version=3.0&apiKey=' + encodeURIComponent(apiKey) + '&domain=' + DOMAIN;
+      var settled = false;
+      var timer = setTimeout(function(){
+        if(settled) return; settled = true;
+        reject({ code:'timeout' });
+      }, 20000);
+      s.onload = function(){
+        if(settled) return; clearTimeout(timer); settled = true;
+        if(window.vw && window.vw.Map){ resolve(); }
+        else { reject({ code:'no-vw' }); }
+      };
+      s.onerror = function(){
+        if(settled) return; clearTimeout(timer); settled = true;
+        reject({ code:'script-error' });
+      };
+      document.head.appendChild(s);
+    });
+  }
+
+  function msgForError(code){
+    switch(code){
+      case 'invalid':
+        return '브이월드가 이 인증키를 거부했어요. 키를 다시 확인하거나, 인증키의 서비스URL이 ' + DOMAIN + ' 로 등록됐는지 확인해 주세요.';
+      case 'script-error':
+        return '브이월드 스크립트를 불러오지 못했어요. 키가 정확한지, 그리고 인증키의 서비스URL이 ' + DOMAIN + ' 로 등록됐는지 확인해 주세요.';
+      case 'timeout':
+        return '브이월드 서버 응답이 없어요. 잠시 뒤 다시 시도해 주세요.';
+      case 'no-vw':
+        return '브이월드 3D 엔진을 초기화하지 못했어요. 키를 다시 확인해 주세요.';
+      case 'init-timeout':
+        return '3D 지도가 시간 안에 열리지 않았어요. 인증키와 서비스URL(' + DOMAIN + ')을 확인한 뒤 다시 시도해 주세요.';
+      case 'short':
+        return '키가 너무 짧아요. 발급받은 인증키 전체를 붙여넣어 주세요.';
+      default:
+        return '지도를 불러오지 못했어요. 키를 다시 확인해 주세요.';
+    }
+  }
+
+  function failWith(code){
+    state.ready = false;
+    if(state.initTimer){ clearTimeout(state.initTimer); state.initTimer = null; }
+    loading.classList.add('hidden');
+    openModal({ msg: msgForError(code), canCancel: false });
+  }
+
+  /* ---------- start sequence ---------- */
+  function startWithKey(apiKey){
+    state.key = apiKey;
+    state.startAttempted = true;
+    closeModal();
+    btnCancel.classList.add('hidden');
+    loading.classList.remove('hidden');
+
+    loadVWorldScript(apiKey).then(function(){
+      try{
+        if(String(window.vworldIsValid) === 'false'){
+          var em = window.vworldErrMsg ? (' (' + String(window.vworldErrMsg) + ')') : '';
+          console.warn('VWorld key rejected', em);
+          throw { code:'invalid' };
+        }
+      }catch(e){
+        if(e && e.code) throw e;
+      }
+
+      var vw = window.vw;
+      var map = new vw.Map();
+      state.map = map;
+      state.C = window.Cesium;
+
+      var options = {
+        mapId: MAP_CONTAINER,
+        initPosition: new vw.CameraPosition(
+          new vw.CoordZ(START_VIEW.lon, START_VIEW.lat, START_VIEW.alt),
+          new vw.Direction(START_VIEW.heading, START_VIEW.pitch, 0)
+        ),
+        logo: false,
+        navigation: false
+      };
+      map.setOption(options);
+
+      vw.ws3dInitCallBack = function(){
+        try{ onViewerReady(); }catch(err){ console.error(err); window.__errs.push(String(err && err.message || err)); failWith('init-timeout'); }
+      };
+
+      map.start();
+
+      state.initTimer = setTimeout(function(){
+        if(!state.ready){ failWith('init-timeout'); }
+      }, 30000);
+    }).catch(function(err){
+      console.warn('VWorld load failed', err);
+      failWith((err && err.code) || 'unknown');
+    });
+  }
+
+  /* ---------- viewer ready ---------- */
+  function onViewerReady(){
+    if(state.ready) return;
+    state.ready = true;
+    if(state.initTimer){ clearTimeout(state.initTimer); state.initTimer = null; }
+
+    state.viewer = window.ws3d.viewer;
+    var C = state.C || window.Cesium;
+    state.C = C;
+
+    loading.classList.add('hidden');
+
+    try{
+      var ctrl = state.viewer.scene.screenSpaceCameraController;
+      ctrl.minimumZoomDistance = 1.5;
+      ctrl.maximumZoomDistance = 20000;
+      ctrl.enableCollisionDetection = true;
+    }catch(e){}
+
+    // make sure 3D buildings are on
+    try{
+      var el = state.map.getLayerElement('facility_build');
+      if(el){ el.show(); state.buildings = true; }
+      else{ state.buildings = false; }
+    }catch(e){ state.buildings = false; }
+    updateBldgUI();
+
+    // auto-fly to Yeoksam / Daechi / Whimoon
+    try{
+      state.viewer.camera.flyTo({
+        destination: C.Cartesian3.fromDegrees(INIT_VIEW.lon, INIT_VIEW.lat, INIT_VIEW.alt),
+        orientation: { heading: rad(INIT_VIEW.heading), pitch: rad(INIT_VIEW.pitch), roll: 0 },
+        duration: 2.8,
+        easingFunction: C.EasingFunction && C.EasingFunction.QUADRATIC_IN_OUT
+      });
+    }catch(e){}
+
+    state.mode = 'aerial';
+    updateModeUI();
+    updateBaseUI();
+
+    // default touch pad on coarse pointers / narrow screens
+    var coarse = false;
+    try{ coarse = window.matchMedia('(pointer: coarse)').matches; }catch(e){}
+    if(coarse || window.innerWidth < 820){ setPadVisible(true); }
+
+    startLoop();
+    setInterval(updateCoords, 160);
+    updateCoords();
+
+    if(state.padVisible){
+      showHint('패드 ▲▼◀▶ 이동 · ⚡ 부스트 · 상승/하강 · ⟲⟳ 회전 · 드래그/핀치도 돼요', 5200);
+    } else {
+      showHint('WASD 이동 · Q 상승 / E 하강 · Shift 부스트 · ←→ 회전 · 드래그/휠도 돼요', 5200);
+    }
+  }
+
+  /* ---------- landmarks ---------- */
+  function buildLandmarks(){
+    LANDMARKS.forEach(function(lm){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pill';
+      b.dataset.id = lm.id;
+      b.textContent = lm.name;
+      b.addEventListener('click', function(){ flyToLandmark(lm); });
+      landmarksEl.appendChild(b);
+    });
+  }
+  function setActivePill(id){
+    state.activeId = id;
+    var pills = landmarksEl.querySelectorAll('.pill');
+    for(var i=0;i<pills.length;i++){
+      pills[i].classList.toggle('on', pills[i].dataset.id === id);
+    }
+  }
+  function flyToLandmark(lm){
+    if(!state.ready || !state.viewer) return;
+    var C = state.C;
+    // any landmark view returns to aerial mode
+    state.mode = 'aerial';
+    updateModeUI();
+    try{
+      state.viewer.camera.flyTo({
+        destination: C.Cartesian3.fromDegrees(lm.lon, lm.lat, lm.alt),
+        orientation: { heading: rad(lm.heading), pitch: rad(lm.pitch), roll: 0 },
+        duration: 2.0
+      });
+    }catch(e){}
+    setActivePill(lm.id);
+    showHint('📸 ' + lm.name + ' 로 이동 중…', 1800);
+  }
+
+  /* ---------- mode toggle: aerial / street ---------- */
+  function getGround(latR, lonR){
+    var C = state.C;
+    try{
+      var g = state.viewer.scene.globe.getHeight(new C.Cartographic(lonR, latR));
+      if(typeof g === 'number' && isFinite(g)){ state.lastGround = g; return g; }
+    }catch(e){}
+    return (typeof state.lastGround === 'number') ? state.lastGround : 0;
+  }
+
+  function setMode(next){
+    if(!state.ready || !state.viewer || next === state.mode) return;
+    var C = state.C, cam = state.viewer.camera;
+    var pc = cam.positionCartographic;
+    var lonD = deg(pc.longitude), latD = deg(pc.latitude);
+
+    if(next === 'street'){
+      state.aerialSaved = { lon: lonD, lat: latD, alt: Math.max(pc.height, 300), heading: cam.heading, pitch: cam.pitch };
+      var gh = getGround(pc.latitude, pc.longitude);
+      var eye = gh + 10;
+      try{
+        cam.flyTo({
+          destination: C.Cartesian3.fromDegrees(lonD, latD, eye),
+          orientation: { heading: cam.heading, pitch: rad(-5), roll: 0 },
+          duration: 1.9
+        });
+      }catch(e){}
+      state.mode = 'street';
+      showHint('🚶 1인칭 거리 시점 — WASD/패드로 걷고 Q·E로 높이 조절 (지면 +2~45m)', 4600);
+    } else {
+      var s = state.aerialSaved || { lon: lonD, lat: latD, alt: 420, heading: cam.heading, pitch: rad(-35) };
+      try{
+        cam.flyTo({
+          destination: C.Cartesian3.fromDegrees(s.lon, s.lat, Math.max(s.alt, 300)),
+          orientation: { heading: s.heading, pitch: s.pitch, roll: 0 },
+          duration: 1.9
+        });
+      }catch(e){}
+      state.mode = 'aerial';
+      showHint('🛰 조감 시점으로 — 하늘 높이에서 자유롭게 비행', 3000);
+    }
+    updateModeUI();
+  }
+
+  function updateModeUI(){
+    var street = state.mode === 'street';
+    modeIc.textContent = street ? '🚶' : '🛰';
+    modeLb.textContent = street ? '거리' : '조감';
+    btnMode.classList.toggle('accent', false);
+    btnMode.classList.toggle('on', street);
+    btnMode.setAttribute('aria-pressed', street ? 'true' : 'false');
+  }
+
+  /* ---------- buildings toggle ---------- */
+  function toggleBuildings(){
+    if(!state.ready || !state.map) return;
+    var el = null;
+    try{ el = state.map.getLayerElement('facility_build'); }catch(e){}
+    if(!el){ showHint('이 지도에서는 건물 레이어를 찾지 못했어요', 2600); return; }
+    state.buildings = !state.buildings;
+    try{ if(state.buildings) el.show(); else el.hide(); }catch(e){}
+    updateBldgUI();
+    showHint(state.buildings ? '🏢 실제 3D 건물 ON' : '🏢 실제 3D 건물 OFF', 1600);
+  }
+  function updateBldgUI(){
+    bldgLb.textContent = state.buildings ? '건물 ON' : '건물 OFF';
+    btnBldg.classList.toggle('on', state.buildings);
+    btnBldg.setAttribute('aria-pressed', state.buildings ? 'true' : 'false');
+  }
+
+  /* ---------- basemap toggle: satellite (engine) <-> general map (VWorld WMTS Base) ---------- */
+  function layerUrl(l){
+    try{
+      var p = l.imageryProvider;
+      if(!p) return '';
+      return String(p.url || p._url || (p._resource && p._resource.url) || '');
+    }catch(e){ return ''; }
+  }
+
+  function buildBaseProvider(){
+    var C = state.C;
+    return new C.UrlTemplateImageryProvider({
+      url: 'https://api.vworld.kr/req/wmts/1.0.0/' + encodeURIComponent(state.key) + '/Base/{z}/{y}/{x}.png',
+      tilingScheme: new C.WebMercatorTilingScheme(),
+      minimumLevel: 6,
+      maximumLevel: 19,
+      tileWidth: 256,
+      tileHeight: 256,
+      credit: '© VWorld'
+    });
+  }
+
+  function removeBaseLayer(){
+    if(state.viewer){
+      try{
+        var im = state.viewer.scene.imageryLayers;
+        if(state.baseLayer){ im.remove(state.baseLayer); }
+      }catch(e){}
+      (state.engineHidden || []).forEach(function(o){
+        try{ o.layer.show = o.show; }catch(e){}
+      });
+    }
+    state.baseLayer = null;
+    state.engineHidden = [];
+    state.basemap = 'sat';
+    updateBaseUI();
+  }
+
+  function setBasemap(mode){
+    if(!state.ready || !state.viewer) return;
+    if(mode === state.basemap) return;
+
+    if(mode === 'map'){
+      var provider;
+      try{ provider = buildBaseProvider(); }
+      catch(e){ showHint('일반 지도 레이어를 만들지 못했어요', 2600); return; }
+
+      var im = state.viewer.scene.imageryLayers;
+      var errored = false;
+      try{
+        provider.errorEvent.addEventListener(function(){
+          if(errored) return;
+          errored = true;
+          setTimeout(function(){
+            if(state.basemap === 'map'){
+              removeBaseLayer();
+              showHint('일반 지도 타일이 열리지 않아 영상 지도로 되돌렸어요 (키에 2D 지도 API 권한이 있는지 확인)', 5200);
+            }
+          }, 1800);
+        });
+      }catch(e){}
+
+      try{
+        state.baseLayer = im.addImageryProvider(provider); // add on top of all imagery layers
+      }catch(e){
+        state.baseLayer = null;
+        showHint('일반 지도 레이어를 추가하지 못했어요', 2600);
+        return;
+      }
+
+      // hide the engine's imagery ('tile' = 영상, 'hybrid_bound' = 경계·명칭) while Base map is on top
+      state.engineHidden = [];
+      try{
+        for(var i = im.length - 1; i >= 0; i--){
+          var l = im.get(i);
+          if(l === state.baseLayer) continue;
+          var u = layerUrl(l);
+          if(/XDServer/.test(u) && /Layer=(tile|hybrid_bound)(&|$)/.test(u)){
+            state.engineHidden.push({ layer: l, show: l.show });
+            l.show = false;
+          }
+        }
+      }catch(e){}
+
+      state.basemap = 'map';
+      updateBaseUI();
+      showHint('🗺 일반 지도(브이월드 Base)로 전환', 2200);
+    } else {
+      removeBaseLayer();
+      showHint('🛰 영상 지도로 전환', 1800);
+    }
+  }
+
+  function updateBaseUI(){
+    var mapMode = state.basemap === 'map';
+    baseLb.textContent = mapMode ? '일반' : '영상';
+    btnBase.classList.toggle('on', mapMode);
+    btnBase.setAttribute('aria-pressed', mapMode ? 'true' : 'false');
+  }
+
+  /* ---------- street view ---------- */
+  function openStreetView(){
+    if(!state.ready || !state.viewer) return;
+    var C = state.C, v = state.viewer;
+    var lat = null, lng = null;
+    try{
+      var canvas = v.scene.canvas;
+      var center = new C.Cartesian2(canvas.clientWidth / 2, canvas.clientHeight / 2);
+      var p = v.camera.pickEllipsoid(center, v.scene.globe.ellipsoid);
+      if(p){
+        var carto = C.Cartographic.fromCartesian(p);
+        lat = deg(carto.latitude); lng = deg(carto.longitude);
+      }
+    }catch(e){}
+    if(lat === null || !isFinite(lat) || !isFinite(lng)){
+      var pc = v.camera.positionCartographic;
+      lat = deg(pc.latitude); lng = deg(pc.longitude);
+    }
+    var url = 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + lat.toFixed(6) + ',' + lng.toFixed(6);
+    try{ window.open(url, '_blank', 'noopener'); }catch(e){}
+    showHint('👁 이 위치 로드뷰를 새 탭에서 열었어요 (' + lat.toFixed(5) + ', ' + lng.toFixed(5) + ')', 3200);
+  }
+
+  /* ---------- touch pad ---------- */
+  function setPadVisible(v){
+    state.padVisible = !!v;
+    padEl.classList.toggle('hidden', !state.padVisible);
+    btnPad.classList.toggle('on', state.padVisible);
+    btnPad.setAttribute('aria-pressed', state.padVisible ? 'true' : 'false');
+    if(state.padVisible){
+      showHint('패드: ▲▼◀▶ 이동 · ⚡ 부스트(길게) · 상승/하강 · ⟲⟳ 회전', 3800);
+    }
+  }
+
+  function bindPad(){
+    var btns = padEl.querySelectorAll('.pb');
+    for(var i=0;i<btns.length;i++){
+      (function(btn){
+        var k = btn.dataset.k;
+        function on(e){ e.preventDefault(); active[k] = true; btn.classList.add('down'); try{ btn.setPointerCapture(e.pointerId); }catch(_){} }
+        function off(e){ active[k] = false; btn.classList.remove('down'); }
+        btn.addEventListener('pointerdown', on);
+        btn.addEventListener('pointerup', off);
+        btn.addEventListener('pointercancel', off);
+        btn.addEventListener('pointerleave', off);
+        btn.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+      })(btns[i]);
+    }
+  }
+
+  /* ---------- keyboard ---------- */
+  var KEYMAP = {
+    KeyW:'f', KeyS:'b', KeyA:'l', KeyD:'r',
+    KeyQ:'up', KeyE:'down',
+    ArrowLeft:'rotl', ArrowRight:'rotr', ArrowUp:'pitchup', ArrowDown:'pitchdown',
+    ShiftLeft:'boost', ShiftRight:'boost'
+  };
+  function bindKeys(){
+    window.addEventListener('keydown', function(e){
+      if(e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      var k = KEYMAP[e.code];
+      if(!k) return;
+      if(e.code.indexOf('Arrow') === 0) e.preventDefault();
+      active[k] = true;
+    });
+    window.addEventListener('keyup', function(e){
+      var k = KEYMAP[e.code];
+      if(k) active[k] = false;
+    });
+    window.addEventListener('blur', function(){
+      for(var k in active) active[k] = false;
+    });
+  }
+
+  /* ---------- main loop ---------- */
+  var lastTs = 0;
+  function startLoop(){
+    if(state.loopStarted) return;
+    state.loopStarted = true;
+    requestAnimationFrame(tick);
+  }
+
+  function tick(ts){
+    var dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+    lastTs = ts;
+
+    if(state.ready && state.viewer){
+      var C = state.C, cam = state.viewer.camera;
+      try{
+        var street = state.mode === 'street';
+        var pc = cam.positionCartographic;
+        var gh = getGround(pc.latitude, pc.longitude);
+        var moving = active.f || active.b || active.l || active.r || active.up || active.down || active.rotl || active.rotr || active.pitchup || active.pitchdown;
+
+        if(moving){
+          var hBefore = pc.height;
+          var baseSpeed = street ? 7 : Math.max(18, Math.min(260, hBefore * 0.55));
+          var sp = baseSpeed * (active.boost ? 3 : 1) * dt;
+
+          if(active.f) cam.moveForward(sp);
+          if(active.b) cam.moveBackward(sp);
+          if(active.l) cam.moveLeft(sp);
+          if(active.r) cam.moveRight(sp);
+
+          // aerial: keep a steady altitude while cruising (pure horizontal flight)
+          if(!street){
+            var hAfter = cam.positionCartographic.height;
+            if(Math.abs(hAfter - hBefore) > 0.01){ cam.moveUp(hBefore - hAfter); }
+          }
+
+          var vSpeed = (street ? 9 : Math.max(14, Math.min(220, hBefore * 0.5))) * (active.boost ? 2.5 : 1) * dt;
+          if(active.up) cam.moveUp(vSpeed);
+          if(active.down) cam.moveDown(vSpeed);
+
+          var rot = (street ? 1.15 : 0.9) * (active.boost ? 2 : 1) * dt;
+          if(active.rotl) cam.lookLeft(rot);
+          if(active.rotr) cam.lookRight(rot);
+          if(active.pitchup) cam.lookUp(rot * 0.6);
+          if(active.pitchdown) cam.lookDown(rot * 0.6);
+        }
+
+        // keep pitch / altitude inside the mode's bounds
+        var minP = rad(street ? -35 : -85);
+        var maxP = rad(street ? 8 : -3);
+        if(cam.pitch < minP) cam.lookUp(minP - cam.pitch);
+        if(cam.pitch > maxP) cam.lookDown(cam.pitch - maxP);
+
+        var h2 = cam.positionCartographic.height;
+        var minH = street ? (gh + 2) : (gh + 25);
+        var maxH = street ? (gh + 45) : 9000;
+        if(h2 < minH) cam.moveUp(minH - h2);
+        if(h2 > maxH) cam.moveDown(h2 - maxH);
+      }catch(e){}
+    }
+
+    requestAnimationFrame(tick);
+  }
+
+  function updateCoords(){
+    if(!state.ready || !state.viewer) return;
+    try{
+      var C = state.C;
+      var pc = state.viewer.camera.positionCartographic;
+      var lat = deg(pc.latitude).toFixed(5);
+      var lon = deg(pc.longitude).toFixed(5);
+      coordsEl.textContent = lat + '°N  ' + lon + '°E · ' + Math.round(pc.height) + 'm · ' + (state.mode === 'street' ? '1인칭 거리' : '조감');
+    }catch(e){}
+  }
+
+  /* ---------- events ---------- */
+  btnEye.addEventListener('click', function(){
+    keyInput.type = keyInput.type === 'password' ? 'text' : 'password';
+  });
+  keyInput.addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){ e.preventDefault(); btnStart.click(); }
+  });
+
+  btnStart.addEventListener('click', function(){
+    var k = cleanKey(keyInput.value);
+    if(k.length < 16){ setFormMsg(msgForError('short')); return; }
+    setStoredKey(k);
+
+    // if the map is already running (or a start was attempted), reload cleanly with the new key
+    if(state.ready || state.startAttempted){ location.reload(); return; }
+
+    state.key = k;
+    setFormMsg('');
+    startWithKey(k);
+  });
+
+  btnCancel.addEventListener('click', function(){
+    if(state.modalCancelable){ closeModal(); }
+  });
+
+  btnLoadingCancel.addEventListener('click', function(){
+    // stop: reload without auto-start by clearing? keep key, just reopen modal for editing
+    loading.classList.add('hidden');
+    openModal({ canCancel: false, msg: '키를 확인한 뒤 다시 시작해 주세요.' });
+  });
+
+  btnKey.addEventListener('click', function(){
+    keyInput.value = state.key || getStoredKey() || '';
+    openModal({ canCancel: state.ready });
+  });
+
+  btnMode.addEventListener('click', function(){ setMode(state.mode === 'aerial' ? 'street' : 'aerial'); });
+  btnBldg.addEventListener('click', toggleBuildings);
+  btnBase.addEventListener('click', function(){ setBasemap(state.basemap === 'sat' ? 'map' : 'sat'); });
+  btnStreet.addEventListener('click', openStreetView);
+  btnPad.addEventListener('click', function(){ setPadVisible(!state.padVisible); });
+
+  /* ---------- boot ---------- */
+  function boot(){
+    buildLandmarks();
+    bindPad();
+    bindKeys();
+
+    var qk = '';
+    try{
+      var u = new URL(location.href);
+      qk = cleanKey(u.searchParams.get('key') || '');
+      if(qk){
+        setStoredKey(qk);
+        u.searchParams.delete('key');
+        try{ history.replaceState(null, '', u.pathname + (u.search || '') + u.hash); }catch(e){}
+      }
+    }catch(e){}
+
+    var stored = qk || cleanKey(getStoredKey());
+    if(stored){
+      keyInput.value = stored;
+      startWithKey(stored);
+    } else {
+      openModal({ canCancel: false });
+    }
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
