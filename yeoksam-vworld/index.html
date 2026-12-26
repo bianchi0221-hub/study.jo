@@ -1626,6 +1626,9 @@
       fs.pitch += (guidePitch - fs.pitch) * Math.min(1, dt * 2.4);
     } else if(pitchIn !== 0 && !fs.paused){
       fs.pitch += pitchIn * rad(42) * dt;
+    } else if(!fs.paused && agl > 70){
+      // gentle arcade auto-level: settle to cruise altitude after a climb or waypoint pass
+      fs.pitch += (0 - fs.pitch) * Math.min(1, dt * 1.2);
     }
     fs.pitch = Math.max(rad(-55), Math.min(rad(55), fs.pitch));
 
