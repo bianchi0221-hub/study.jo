@@ -4,8 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#070d1a">
+<meta name="theme-color" content="#0b1020">
+<meta name="mobile-web-app-capable" content="yes">
 <title>역삼 · 대치 · 휘문 VWorld 3D 오픈월드</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="icon" href="data:,">
 <style>
   :root{
@@ -2648,6 +2651,24 @@
 
   boot();
 })();
+</script>
+<script>
+  /* PWA service worker registration (pass-through SW for installability) */
+  if ('serviceWorker' in navigator) {
+    try {
+      window.addEventListener('load', function () {
+        try {
+          navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function (err) {
+            console.warn('SW register failed', err);
+          });
+        } catch (err) {
+          console.warn('SW registration error', err);
+        }
+      });
+    } catch (err) {
+      console.warn('SW setup error', err);
+    }
+  }
 </script>
 </body>
 </html>

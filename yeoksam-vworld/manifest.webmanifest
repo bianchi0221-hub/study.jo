@@ -1,0 +1,15 @@
+{
+  "name": "역삼·대치·휘문 3D 비행",
+  "short_name": "서울 3D 비행",
+  "description": "브이월드 실사 3D 서울 위를 360° 비행하는 오픈월드",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
