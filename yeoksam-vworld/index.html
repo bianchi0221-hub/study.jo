@@ -156,6 +156,118 @@
   .pb.r{grid-column:3;grid-row:2}
   .pb.d{grid-column:2;grid-row:3}
 
+  /* ---------- flight mode button ---------- */
+  .tool.on-flight{
+    background:linear-gradient(135deg,#06b6d4 0%,#3b82f6 55%,#8b5cf6 100%);
+    border-color:transparent;color:#fff;
+    box-shadow:0 8px 22px rgba(56,189,248,.42),0 2px 8px rgba(0,0,0,.4);
+  }
+
+  /* ---------- fighter jet HUD ---------- */
+  #flightHud{position:absolute;inset:0;z-index:23;pointer-events:none;visibility:hidden;opacity:0;transition:opacity .32s ease;font-variant-numeric:tabular-nums;color:#b8f6ff}
+  body.flight-on #flightHud{visibility:visible;opacity:1}
+  body.flight-on #flightHud::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .25s ease;background:radial-gradient(ellipse at center,transparent 42%,rgba(56,189,248,.13) 76%,rgba(139,92,246,.24) 100%)}
+  body.flight-on.boost-on #flightHud::after{opacity:1}
+  .fhud-glass{
+    background:rgba(5,14,28,.62);
+    border:1px solid rgba(56,225,255,.32);
+    box-shadow:0 0 0 1px rgba(0,0,0,.22),0 10px 28px rgba(0,0,0,.42),inset 0 1px 0 rgba(160,245,255,.12);
+    backdrop-filter:blur(10px) saturate(140%);-webkit-backdrop-filter:blur(10px) saturate(140%);
+    border-radius:14px;
+  }
+  .f-speedlines{
+    position:absolute;inset:-18%;z-index:-2;pointer-events:none;opacity:0;transition:opacity .22s ease;
+    background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(190,245,255,0) 0deg,rgba(190,245,255,.5) .5deg,rgba(190,245,255,0) 1.15deg);
+    -webkit-mask-image:radial-gradient(circle at 50% 50%,transparent 0,transparent 36%,rgba(0,0,0,.92) 100%);
+    mask-image:radial-gradient(circle at 50% 50%,transparent 0,transparent 36%,rgba(0,0,0,.92) 100%);
+    animation:speedSpin 14s linear infinite;
+  }
+  body.flight-on.boost-on .f-speedlines{opacity:.42}
+  @keyframes speedSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+  #fCompass{position:absolute;left:50%;top:calc(84px + env(safe-area-inset-top));transform:translateX(-50%);width:min(430px,56vw);height:56px;overflow:hidden}
+  #fCompass .compass-win{position:absolute;inset:0;overflow:hidden;border-radius:14px}
+  #fCompass .compass-fade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(5,14,28,.92) 0,rgba(5,14,28,0) 12%,rgba(5,14,28,0) 88%,rgba(5,14,28,.92) 100%);z-index:2}
+  #fCompassInner{position:absolute;left:50%;top:0;height:100%;width:0;will-change:transform}
+  .ctick{position:absolute;top:8px;width:1px;height:7px;background:rgba(125,211,252,.5);transform:translateX(-.5px)}
+  .ctick.major{top:6px;width:2px;height:12px;background:rgba(160,247,255,.95)}
+  .clabel{position:absolute;top:21px;transform:translateX(-50%);font-size:10.5px;font-weight:800;color:rgba(200,247,255,.86);letter-spacing:.02em;white-space:nowrap}
+  .clabel.card{top:19px;font-size:13.5px;color:#fff;text-shadow:0 0 10px rgba(56,225,255,.55)}
+  .clabel.num{top:22px;font-size:9px;opacity:.62}
+  .compass-caret{position:absolute;left:50%;top:1px;transform:translateX(-50%);width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid #67e8f9;filter:drop-shadow(0 0 4px rgba(56,189,248,.9));z-index:3}
+  .compass-deg{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);z-index:3;font-size:11px;font-weight:800;color:#e8fdff;letter-spacing:.06em;background:rgba(4,12,24,.72);padding:1px 8px;border-radius:999px;border:1px solid rgba(56,225,255,.28)}
+
+  #fHorizonWrap{
+    position:absolute;left:50%;top:50%;width:min(540px,66vw);height:min(440px,50vh);transform:translate(-50%,-50%);overflow:hidden;border-radius:26px;
+    -webkit-mask-image:radial-gradient(ellipse at center,rgba(0,0,0,.96) 0,rgba(0,0,0,.62) 52%,transparent 78%);
+    mask-image:radial-gradient(ellipse at center,rgba(0,0,0,.96) 0,rgba(0,0,0,.62) 52%,transparent 78%);
+  }
+  #fHorizon{position:absolute;left:50%;top:50%;width:920px;height:920px;margin:-460px 0 0 -460px;will-change:transform}
+  #fReticle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);filter:drop-shadow(0 0 8px rgba(56,225,255,.55))}
+  #fReticle svg{display:block}
+
+  .fhud-stack{position:absolute;left:calc(12px + env(safe-area-inset-left));top:44%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px}
+  .fhud-gauge{padding:7px 12px 7px 11px;min-width:106px;transition:border-color .2s ease,box-shadow .2s ease}
+  .fhud-gauge .k{font-size:9px;font-weight:800;letter-spacing:.14em;color:rgba(125,227,255,.72)}
+  .fhud-gauge .v{display:flex;align-items:baseline;gap:4px;line-height:1.05;margin-top:1px}
+  .fhud-gauge .v b{font-size:23px;font-weight:800;color:#d2fcff;letter-spacing:-.01em;text-shadow:0 0 12px rgba(56,225,255,.35);font-variant-numeric:tabular-nums}
+  .fhud-gauge .v span{font-size:9.5px;font-weight:800;color:#67e8f9}
+  .fhud-gauge .sub{font-size:9.5px;font-weight:700;color:rgba(170,232,248,.72);margin-top:1px;white-space:nowrap}
+  .fhud-bar{height:4px;border-radius:999px;background:rgba(125,211,252,.16);overflow:hidden;margin-top:5px}
+  .fhud-bar i{display:block;height:100%;width:30%;border-radius:999px;background:linear-gradient(90deg,#22d3ee,#a78bfa);transition:width .12s linear}
+  .fhud-gauge.boost{border-color:rgba(251,146,60,.8);box-shadow:0 0 22px rgba(249,115,22,.4),inset 0 1px 0 rgba(255,220,180,.2)}
+  .fhud-gauge.boost .fhud-bar i{background:linear-gradient(90deg,#fb923c,#f43f5e)}
+
+  #fPullUp{position:absolute;left:50%;top:24%;transform:translate(-50%,-50%);padding:8px 20px;border-radius:12px;background:rgba(127,29,29,.78);border:1.5px solid rgba(252,165,165,.95);color:#fff;font-size:15px;font-weight:900;letter-spacing:.14em;text-shadow:0 0 12px rgba(248,113,113,.95);box-shadow:0 0 28px rgba(239,68,68,.55);opacity:0;visibility:hidden;white-space:nowrap}
+  #fPullUp.on{opacity:1;visibility:visible;animation:pullPulse .5s ease-in-out infinite alternate}
+  @keyframes pullPulse{from{transform:translate(-50%,-50%) scale(.95);opacity:.7}to{transform:translate(-50%,-50%) scale(1.07);opacity:1}}
+  #fPaused{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);padding:5px 14px;border-radius:999px;background:rgba(8,20,38,.82);border:1px solid rgba(125,211,252,.5);color:#d8f6ff;font-size:12px;font-weight:800;letter-spacing:.04em;opacity:0;visibility:hidden;white-space:nowrap}
+  #fPaused.on{opacity:1;visibility:visible}
+
+  #fJet{position:absolute;left:50%;bottom:calc(152px + env(safe-area-inset-bottom));width:min(440px,48vw);transform:translateX(-50%);will-change:transform;transform-origin:50% 46%;filter:drop-shadow(0 0 14px rgba(56,225,255,.32));opacity:.94}
+  #fJet .jet-glow{opacity:.35;transition:opacity .2s ease}
+  #fJet.boost{filter:drop-shadow(0 0 22px rgba(251,146,60,.6))}
+  #fJet.boost .jet-glow{opacity:1}
+
+  #fThrottle{position:absolute;left:50%;bottom:calc(74px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:5px;align-items:center;padding:5px 6px;border-radius:999px;pointer-events:auto}
+  #fThrottle button{appearance:none;border:1px solid rgba(125,211,252,.28);background:rgba(8,18,34,.72);color:#bdefff;font-size:11px;font-weight:800;padding:6px 10px;border-radius:999px;cursor:pointer;white-space:nowrap;letter-spacing:-.01em;transition:background .14s ease,border-color .14s ease,color .14s ease,box-shadow .14s ease}
+  #fThrottle button:active{transform:scale(.95)}
+  #fThrottle button.on{background:linear-gradient(135deg,rgba(34,211,238,.36),rgba(139,92,246,.36));border-color:rgba(103,232,249,.85);color:#fff;box-shadow:0 0 14px rgba(56,189,248,.35)}
+  #fThrottle button.boost.on{background:linear-gradient(135deg,#f97316,#ef4444);border-color:transparent;color:#fff;box-shadow:0 0 18px rgba(249,115,22,.6)}
+  #fHint{position:absolute;left:50%;bottom:calc(122px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:5px 12px;border-radius:999px;background:rgba(6,14,28,.68);border:1px solid rgba(56,225,255,.22);color:#a9e9f8;font-size:10.5px;font-weight:700;white-space:nowrap;letter-spacing:-.01em;max-width:94vw;overflow:hidden;text-overflow:ellipsis;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+
+  body.flight-on .hint{bottom:calc(164px + env(safe-area-inset-bottom))}
+
+  /* ---------- flight touch pad ---------- */
+  #flightPad{position:absolute;left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right));bottom:calc(72px + env(safe-area-inset-bottom));z-index:22;display:none;justify-content:space-between;align-items:flex-end;pointer-events:none}
+  #flightPad.show{display:flex}
+  #flightPad .fp-move{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);gap:5px;pointer-events:auto}
+  #flightPad .fp-right{display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:auto}
+  #flightPad .fp-thr{display:flex;gap:5px}
+  #flightPad .pb{flex-direction:column;gap:1px}
+  #flightPad .pb b{font-size:15px;line-height:1}
+  #flightPad .pb span{font-size:9px;font-weight:800;line-height:1}
+  #flightPad .pb.u{grid-column:2;grid-row:1}
+  #flightPad .pb.l{grid-column:1;grid-row:2}
+  #flightPad .pb.c{grid-column:2;grid-row:2}
+  #flightPad .pb.r{grid-column:3;grid-row:2}
+  #flightPad .pb.d{grid-column:2;grid-row:3}
+  #flightPad .boost-big{width:70px;height:70px;border-radius:50%;font-size:22px;background:linear-gradient(135deg,#f97316,#ef4444);border-color:transparent;color:#fff;box-shadow:0 0 20px rgba(249,115,22,.5)}
+  #flightPad .boost-big.down{transform:scale(.92);filter:brightness(1.15)}
+
+  @media (max-width:760px){
+    #fCompass{width:min(340px,64vw);top:calc(76px + env(safe-area-inset-top))}
+    .fhud-stack{top:40%;left:calc(8px + env(safe-area-inset-left))}
+    .fhud-gauge{min-width:88px;padding:5px 9px}
+    .fhud-gauge .v b{font-size:19px}
+    #fThrottle{display:none}
+    #fHint{top:calc(140px + env(safe-area-inset-top));bottom:auto;font-size:9.5px;max-width:92vw}
+    body.flight-on .hint{bottom:auto;top:calc(170px + env(safe-area-inset-top))}
+    #fJet{width:min(300px,64vw);bottom:calc(250px + env(safe-area-inset-bottom))}
+    #fHorizonWrap{width:min(380px,86vw);height:min(320px,42vh)}
+    #fPullUp{top:27%;font-size:13px}
+  }
+
   /* ---------- modal (API key setup) ---------- */
   .modal{
     position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
@@ -314,6 +426,9 @@
   <button id="btnMode" class="tool" type="button" title="조감 ↔ 1인칭 거리 전환">
     <span class="ic" id="modeIc">🛰</span><span class="lb" id="modeLb">조감</span>
   </button>
+  <button id="btnFlight" class="tool" type="button" aria-pressed="false" title="✈️ 비행기 조종 모드 켜기/끄기">
+    <span class="ic">✈️</span><span class="lb" id="flightLb">비행</span>
+  </button>
   <button id="btnBldg" class="tool on" type="button" aria-pressed="true" title="실제 건물(facility_build) 켜기/끄기">
     <span class="ic">🏢</span><span class="lb" id="bldgLb">건물 ON</span>
   </button>
@@ -343,6 +458,110 @@
     <button class="pb r" type="button" data-k="r" aria-label="오른쪽">▶</button>
     <button class="pb d" type="button" data-k="b" aria-label="뒤로">▼</button>
   </div>
+</div>
+
+<!-- Flight touch pad (shown in Flight Mode with pad enabled) -->
+<div id="flightPad" aria-label="비행 터치 조작">
+  <div class="fp-move">
+    <button class="pb small u" type="button" data-fk="up" aria-label="상승"><b>▲</b><span>상승</span></button>
+    <button class="pb small l" type="button" data-fk="left" aria-label="좌선회"><b>◀</b><span>좌선회</span></button>
+    <button class="pb small c" type="button" data-fk="pause" aria-label="일시정지"><b id="fpPauseIc">⏸</b></button>
+    <button class="pb small r" type="button" data-fk="right" aria-label="우선회"><b>▶</b><span>우선회</span></button>
+    <button class="pb small d" type="button" data-fk="down" aria-label="하강"><b>▼</b><span>하강</span></button>
+  </div>
+  <div class="fp-right">
+    <button class="pb boost-big" type="button" data-fk="boost" aria-label="부스터">⚡</button>
+    <div class="fp-thr">
+      <button class="pb small" type="button" data-fk="thrdown" aria-label="스로틀 내리기"><b>−</b><span>속도</span></button>
+      <button class="pb small" type="button" data-fk="thrup" aria-label="스로틀 올리기"><b>+</b><span>속도</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- Fighter-Jet HUD (visible only in Flight Mode) -->
+<div id="flightHud" aria-hidden="true">
+  <div id="fSpeedLines" class="f-speedlines"></div>
+
+  <div id="fCompass" class="fhud-glass">
+    <div class="compass-win">
+      <div id="fCompassInner"></div>
+      <div class="compass-fade"></div>
+      <div class="compass-caret"></div>
+      <div class="compass-deg" id="fHeadingDeg">000°</div>
+    </div>
+  </div>
+
+  <div id="fHorizonWrap"><div id="fHorizon"></div></div>
+  <div id="fReticle">
+    <svg viewBox="0 0 200 80" width="200" height="80" aria-hidden="true">
+      <g fill="none" stroke="rgba(160,247,255,.92)" stroke-width="2.2" stroke-linecap="round">
+        <circle cx="100" cy="40" r="7"/>
+        <line x1="100" y1="33" x2="100" y2="24"/>
+        <line x1="58" y1="40" x2="88" y2="40"/>
+        <line x1="112" y1="40" x2="142" y2="40"/>
+        <line x1="58" y1="40" x2="58" y2="46"/>
+        <line x1="142" y1="40" x2="142" y2="46"/>
+        <line x1="100" y1="47" x2="100" y2="54"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="fhud-stack">
+    <div class="fhud-gauge fhud-glass" id="fSpeedGauge">
+      <div class="k">AIRSPEED</div>
+      <div class="v"><b id="fKts">0</b><span>KTS</span></div>
+      <div class="sub" id="fKmh">0 km/h</div>
+      <div class="fhud-bar"><i id="fSpeedBar"></i></div>
+    </div>
+    <div class="fhud-gauge fhud-glass" id="fAltGauge">
+      <div class="k">ALT AGL</div>
+      <div class="v"><b id="fAlt">0</b><span>M</span></div>
+      <div class="sub" id="fPitchRoll">P +0° · R 0°</div>
+    </div>
+  </div>
+
+  <div id="fPullUp" role="alert">⚠ PULL UP</div>
+  <div id="fPaused">⏸ 일시정지</div>
+
+  <svg id="fJet" viewBox="0 0 460 160" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="fJetBody" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="rgba(56,189,248,.30)"/>
+        <stop offset="1" stop-color="rgba(8,18,36,.82)"/>
+      </linearGradient>
+      <radialGradient id="fJetFlame" cx="50%" cy="50%" r="50%">
+        <stop offset="0" stop-color="#fff7ed"/>
+        <stop offset=".35" stop-color="#fdba74"/>
+        <stop offset=".7" stop-color="#f97316" stop-opacity=".75"/>
+        <stop offset="1" stop-color="#ef4444" stop-opacity="0"/>
+      </radialGradient>
+      <filter id="fJetBlur" x="-60%" y="-60%" width="220%" height="220%">
+        <feGaussianBlur stdDeviation="5"/>
+      </filter>
+    </defs>
+    <g class="jet-glow" filter="url(#fJetBlur)">
+      <ellipse cx="222" cy="154" rx="13" ry="22" fill="url(#fJetFlame)"/>
+      <ellipse cx="238" cy="154" rx="13" ry="22" fill="url(#fJetFlame)"/>
+      <path d="M230 150 L214 160 L246 160 Z" fill="#fb923c" opacity=".8"/>
+    </g>
+    <g fill="url(#fJetBody)" stroke="rgba(125,247,255,.88)" stroke-width="2" stroke-linejoin="round">
+      <path d="M218 56 L74 124 L82 138 L214 108 Z"/>
+      <path d="M242 56 L386 124 L378 138 L246 108 Z"/>
+      <path d="M214 124 L158 154 L170 158 L218 140 Z"/>
+      <path d="M246 124 L302 154 L290 158 L242 140 Z"/>
+      <path d="M230 6 L244 54 L250 104 L246 152 L214 152 L210 104 L216 54 Z"/>
+      <ellipse cx="230" cy="56" rx="8.5" ry="17" fill="rgba(125,247,255,.22)" stroke="rgba(160,247,255,.75)" stroke-width="1.6"/>
+      <line x1="230" y1="74" x2="230" y2="148" stroke="rgba(125,247,255,.35)" stroke-width="1.4"/>
+    </g>
+  </svg>
+
+  <div id="fThrottle" class="fhud-glass">
+    <button type="button" data-thr="0">저속</button>
+    <button type="button" data-thr="1">순항</button>
+    <button type="button" data-thr="2">고속</button>
+    <button type="button" id="fBoostBtn" class="boost">⚡ 부스터</button>
+  </div>
+  <div id="fHint">W/S 상승·하강 · A/D 선회 · Q/E 속도 · Shift 부스터 · Space 일시정지</div>
 </div>
 
 <!-- Hint / toast -->
@@ -425,6 +644,12 @@
   var btnBase = $('btnBase'), baseLb = $('baseLb');
   var btnStreet = $('btnStreet'), btnPad = $('btnPad'), btnKey = $('btnKey');
   var padEl = $('pad');
+  var btnFlight = $('btnFlight'), flightPadEl = $('flightPad'), fpPauseIc = $('fpPauseIc');
+  var fCompassInner = $('fCompassInner'), fHeadingDeg = $('fHeadingDeg'), fHorizon = $('fHorizon');
+  var fJet = $('fJet'), fPullUp = $('fPullUp'), fPaused = $('fPaused');
+  var fKts = $('fKts'), fKmh = $('fKmh'), fSpeedBar = $('fSpeedBar'), fSpeedGauge = $('fSpeedGauge');
+  var fAlt = $('fAlt'), fPitchRoll = $('fPitchRoll');
+  var fThrottle = $('fThrottle'), fBoostBtn = $('fBoostBtn');
 
   /* ---------- state ---------- */
   var state = {
@@ -442,6 +667,31 @@
   };
 
   var active = { f:false, b:false, l:false, r:false, up:false, down:false, rotl:false, rotr:false, pitchup:false, pitchdown:false, boost:false };
+
+  /* ---------- flight mode state ---------- */
+  var THROTTLES = [
+    { id:'slow',   name:'저속', kmh:130 },
+    { id:'cruise', name:'순항', kmh:200 },
+    { id:'fast',   name:'고속', kmh:310 }
+  ];
+  var BOOST_MULT = 2.2;
+  var fstate = {
+    on: false,
+    heading: 0, pitch: 0, roll: 0,
+    speed: 0,                 // m/s
+    throttle: 1,              // 0 slow / 1 cruise / 2 fast
+    boostLock: false,
+    paused: false,
+    autoClimb: false,
+    waypoint: null,
+    baseFov: null,
+    savedCtrl: null,
+    agl: 0,
+    hudTs: 0,
+    last: {},
+    boostNow: false
+  };
+  var fpad = { up:false, down:false, left:false, right:false, boost:false };
 
   /* ---------- helpers ---------- */
   function rad(d){ return d * Math.PI / 180; }
@@ -822,6 +1072,7 @@
   }
   function flyToLandmark(lm){
     if(!state.ready || !state.viewer) return;
+    if(fstate.on){ setFlightWaypoint(lm); return; }
     var C = state.C;
     // any landmark view returns to aerial mode
     state.mode = 'aerial';
@@ -1036,10 +1287,11 @@
   /* ---------- touch pad ---------- */
   function setPadVisible(v){
     state.padVisible = !!v;
-    padEl.classList.toggle('hidden', !state.padVisible);
+    padEl.classList.toggle('hidden', !state.padVisible || fstate.on);
+    flightPadEl.classList.toggle('show', state.padVisible && fstate.on);
     btnPad.classList.toggle('on', state.padVisible);
     btnPad.setAttribute('aria-pressed', state.padVisible ? 'true' : 'false');
-    if(state.padVisible){
+    if(state.padVisible && !fstate.on){
       showHint('패드: ▲▼◀▶ 이동 · ⚡ 부스트(길게) · 상승/하강 · ⟲⟳ 회전', 3800);
     }
   }
@@ -1070,6 +1322,11 @@
   function bindKeys(){
     window.addEventListener('keydown', function(e){
       if(e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if(fstate.on){
+        if(e.code === 'Space'){ e.preventDefault(); if(!e.repeat) togglePause(); return; }
+        if(e.code === 'KeyQ'){ e.preventDefault(); if(!e.repeat) stepThrottle(-1); return; }
+        if(e.code === 'KeyE'){ e.preventDefault(); if(!e.repeat) stepThrottle(1); return; }
+      }
       var k = KEYMAP[e.code];
       if(!k) return;
       if(e.code.indexOf('Arrow') === 0) e.preventDefault();
@@ -1081,7 +1338,407 @@
     });
     window.addEventListener('blur', function(){
       for(var k in active) active[k] = false;
+      for(var fk in fpad) fpad[fk] = false;
     });
+  }
+
+  /* ============================================================
+     ✈️  FIGHTER JET FLIGHT MODE
+     ============================================================ */
+  var COMPASS_PPD = 3.2;                  // px per degree
+  var COMPASS_CYCLE = 360 * COMPASS_PPD;  // 1152 px
+  var CARDINALS = ['N','NE','E','SE','S','SW','W','NW'];
+  var HORIZON_PPD = 6.5;                  // px per degree of pitch
+
+  function normAng(a){
+    while(a > Math.PI) a -= Math.PI * 2;
+    while(a < -Math.PI) a += Math.PI * 2;
+    return a;
+  }
+  function resetInputs(){
+    for(var k in active) active[k] = false;
+    for(var fk in fpad) fpad[fk] = false;
+  }
+
+  function buildFlightHud(){
+    // compass tape (3 cycles of 360°)
+    var html = '';
+    for(var c = 0; c < 3; c++){
+      for(var d = 0; d < 360; d += 15){
+        var x = (c * COMPASS_CYCLE + d * COMPASS_PPD).toFixed(1);
+        var major = (d % 45 === 0);
+        html += '<i class="ctick' + (major ? ' major' : '') + '" style="left:' + x + 'px"></i>';
+        if(major){
+          var card = (d % 90 === 0);
+          html += '<span class="clabel' + (card ? ' card' : '') + '" style="left:' + x + 'px">' + CARDINALS[(d / 45) % 8] + '</span>';
+        } else if(d % 30 === 0){
+          html += '<span class="clabel num" style="left:' + x + 'px">' + d + '</span>';
+        }
+      }
+    }
+    fCompassInner.innerHTML = html;
+
+    // artificial horizon + pitch ladder SVG
+    var W = 920, H = 920, cx = 460, cy = 460;
+    var svg = '';
+    svg += '<line x1="' + (cx - 340) + '" y1="' + cy + '" x2="' + (cx - 46) + '" y2="' + cy + '" stroke="rgba(160,247,255,.95)" stroke-width="2.4"/>';
+    svg += '<line x1="' + (cx + 46) + '" y1="' + cy + '" x2="' + (cx + 340) + '" y2="' + cy + '" stroke="rgba(160,247,255,.95)" stroke-width="2.4"/>';
+    for(var pd = -50; pd <= 50; pd += 5){
+      if(pd === 0) continue;
+      var y = cy - pd * HORIZON_PPD;
+      var isMajor = (pd % 10 === 0);
+      var half = isMajor ? 78 : 34;
+      var gap = 28;
+      var col = isMajor ? 'rgba(125,240,255,.72)' : 'rgba(125,240,255,.3)';
+      var sw = isMajor ? 1.8 : 1.2;
+      svg += '<line x1="' + (cx - gap - half) + '" y1="' + y + '" x2="' + (cx - gap) + '" y2="' + y + '" stroke="' + col + '" stroke-width="' + sw + '"/>';
+      svg += '<line x1="' + (cx + gap) + '" y1="' + y + '" x2="' + (cx + gap + half) + '" y2="' + y + '" stroke="' + col + '" stroke-width="' + sw + '"/>';
+      if(isMajor){
+        svg += '<text x="' + (cx - gap - half - 8) + '" y="' + (y + 4) + '" text-anchor="end" fill="rgba(170,244,255,.8)" font-size="12" font-weight="800">' + Math.abs(pd) + '</text>';
+        svg += '<text x="' + (cx + gap + half + 8) + '" y="' + (y + 4) + '" text-anchor="start" fill="rgba(170,244,255,.8)" font-size="12" font-weight="800">' + Math.abs(pd) + '</text>';
+      }
+    }
+    fHorizon.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" xmlns="http://www.w3.org/2000/svg">' + svg + '</svg>';
+
+    // throttle buttons
+    var tbtns = fThrottle.querySelectorAll('button[data-thr]');
+    for(var i = 0; i < tbtns.length; i++){
+      (function(btn){
+        btn.addEventListener('click', function(){ setThrottle(parseInt(btn.dataset.thr, 10)); });
+      })(tbtns[i]);
+    }
+    fBoostBtn.addEventListener('click', function(){
+      fstate.boostLock = !fstate.boostLock;
+      updateThrottleUI();
+    });
+  }
+
+  function bindFlightPad(){
+    var btns = flightPadEl.querySelectorAll('.pb');
+    for(var i = 0; i < btns.length; i++){
+      (function(btn){
+        var k = btn.dataset.fk;
+        function press(e){
+          e.preventDefault();
+          if(k === 'pause'){ togglePause(); return; }
+          if(k === 'thrup'){ stepThrottle(1); return; }
+          if(k === 'thrdown'){ stepThrottle(-1); return; }
+          fpad[k] = true;
+          btn.classList.add('down');
+          try{ btn.setPointerCapture(e.pointerId); }catch(_){}
+        }
+        function release(e){
+          if(k === 'pause' || k === 'thrup' || k === 'thrdown') return;
+          fpad[k] = false;
+          btn.classList.remove('down');
+        }
+        btn.addEventListener('pointerdown', press);
+        btn.addEventListener('pointerup', release);
+        btn.addEventListener('pointercancel', release);
+        btn.addEventListener('pointerleave', release);
+        btn.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+      })(btns[i]);
+    }
+  }
+
+  function updateThrottleUI(){
+    var tbtns = fThrottle.querySelectorAll('button[data-thr]');
+    for(var i = 0; i < tbtns.length; i++){
+      tbtns[i].classList.toggle('on', parseInt(tbtns[i].dataset.thr, 10) === fstate.throttle);
+    }
+    fBoostBtn.classList.toggle('on', !!fstate.boostLock);
+  }
+  function setThrottle(i){
+    fstate.throttle = Math.max(0, Math.min(THROTTLES.length - 1, i));
+    updateThrottleUI();
+  }
+  function stepThrottle(dir){
+    setThrottle(fstate.throttle + dir);
+  }
+  function togglePause(){
+    if(!fstate.on) return;
+    fstate.paused = !fstate.paused;
+    fPaused.classList.toggle('on', fstate.paused);
+    if(fpPauseIc) fpPauseIc.textContent = fstate.paused ? '▶' : '⏸';
+  }
+
+  function setFlightWaypoint(lm){
+    var C = state.C;
+    var gh = 0;
+    try{
+      var g = state.viewer.scene.globe.getHeight(new C.Cartographic(rad(lm.lon), rad(lm.lat)));
+      if(typeof g === 'number' && isFinite(g)) gh = g;
+    }catch(e){}
+    var targetAlt = Math.max(lm.alt, gh + 160);
+    fstate.waypoint = { lon: lm.lon, lat: lm.lat, alt: targetAlt, targetAlt: targetAlt, name: lm.name };
+    fstate.autoClimb = false;
+    if(fstate.paused){ togglePause(); }
+    setActivePill(lm.id);
+    showHint('✈️ ' + lm.name + ' 방향으로 선회 중…', 2200);
+  }
+
+  function setFlight(on){
+    if(!state.ready || !state.viewer){
+      if(on) showHint('3D 지도가 준비된 뒤 비행 모드를 켤 수 있어요', 2400);
+      return;
+    }
+    if(!!on === fstate.on) return;
+    var C = state.C, cam = state.viewer.camera;
+
+    if(on){
+      // leave 1인칭 거리 cleanly
+      if(state.mode === 'street'){
+        state.mode = 'aerial';
+        state.aerialSaved = null;
+        updateModeUI();
+      }
+      state.flyingUntil = 0;
+      try{ if(cam.cancelFlight) cam.cancelFlight(); }catch(e){}
+      try{
+        var ctrl = state.viewer.scene.screenSpaceCameraController;
+        fstate.savedCtrl = { enableInputs: ctrl.enableInputs };
+        ctrl.enableInputs = false;
+      }catch(e){ fstate.savedCtrl = null; }
+      if(fstate.baseFov == null){
+        try{ fstate.baseFov = cam.frustum.fov; }catch(e){ fstate.baseFov = rad(60); }
+      }
+      fstate.on = true;
+      fstate.paused = false;
+      fstate.boostLock = false;
+      fstate.waypoint = null;
+      fstate.throttle = 1;
+      fstate.roll = 0;
+      fstate.heading = normAng(cam.heading);
+      fstate.pitch = Math.max(rad(-15), Math.min(rad(25), cam.pitch));
+      var pc = cam.positionCartographic;
+      var gh = getGround(pc.latitude, pc.longitude);
+      var agl = pc.height - gh;
+      fstate.autoClimb = agl < 160;
+      if(fstate.autoClimb) fstate.pitch = Math.max(fstate.pitch, rad(22));
+      else fstate.pitch = Math.min(Math.max(fstate.pitch, rad(-10)), rad(12));
+      fstate.speed = Math.max((THROTTLES[1].kmh / 3.6) * 0.8, 32);
+      fstate.last = {};
+      fstate.boostNow = false;
+      document.body.classList.add('flight-on');
+      document.body.classList.remove('boost-on');
+      btnFlight.classList.add('on-flight');
+      btnFlight.setAttribute('aria-pressed', 'true');
+      fPaused.classList.remove('on');
+      if(fpPauseIc) fpPauseIc.textContent = '⏸';
+      resetInputs();
+      updateThrottleUI();
+      setPadVisible(state.padVisible);
+      document.getElementById('flightHud').setAttribute('aria-hidden', 'false');
+      showHint('✈️ 비행 모드 ON — W/S 상승·하강 · A/D 선회 · Q/E 속도 · Shift 부스터 · Space 일시정지', 4600);
+    } else {
+      fstate.on = false;
+      fstate.paused = false;
+      fstate.boostLock = false;
+      fstate.waypoint = null;
+      document.body.classList.remove('flight-on');
+      document.body.classList.remove('boost-on');
+      btnFlight.classList.remove('on-flight');
+      btnFlight.setAttribute('aria-pressed', 'false');
+      document.getElementById('flightHud').setAttribute('aria-hidden', 'true');
+      fPaused.classList.remove('on');
+      fPullUp.classList.remove('on');
+      try{ if(fstate.baseFov != null) cam.frustum.fov = fstate.baseFov; }catch(e){}
+      try{
+        if(fstate.savedCtrl){
+          var ctrl2 = state.viewer.scene.screenSpaceCameraController;
+          ctrl2.enableInputs = fstate.savedCtrl.enableInputs;
+        }
+      }catch(e){}
+      fstate.savedCtrl = null;
+      resetInputs();
+      try{
+        cam.setView({ orientation: { heading: cam.heading, pitch: rad(-25), roll: 0 } });
+      }catch(e){}
+      state.flyingUntil = performance.now() + 400;
+      setPadVisible(state.padVisible);
+      showHint('🛰 비행 모드 종료 — 조감 시점으로', 2400);
+    }
+    updateCoords();
+  }
+
+  function updateFlight(dt, ts){
+    var C = state.C, cam = state.viewer.camera;
+    if(!C || !cam) return;
+    var fs = fstate;
+
+    // --- inputs ---
+    var turnIn = 0;
+    if(active.l || active.rotl || fpad.left) turnIn -= 1;
+    if(active.r || active.rotr || fpad.right) turnIn += 1;
+    var pitchIn = 0;
+    if(active.f || active.pitchup || fpad.up) pitchIn += 1;
+    if(active.b || active.pitchdown || fpad.down) pitchIn -= 1;
+    var boost = !fs.paused && !!(active.boost || fpad.boost || fs.boostLock);
+
+    var pc = cam.positionCartographic;
+    var lonR = pc.longitude, latR = pc.latitude;
+    var gh = getGround(latR, lonR);
+    var agl = pc.height - gh;
+    var latD = deg(latR), lonD = deg(lonR);
+
+    // --- waypoint guidance ---
+    var guideTurn = 0, guidePitch = null;
+    var wp = fs.waypoint;
+    if(wp && !fs.paused){
+      var dNorth = (wp.lat - latD) * 111320;
+      var dEast = (wp.lon - lonD) * 111320 * Math.cos(latR);
+      var hdist = Math.sqrt(dNorth * dNorth + dEast * dEast);
+      if(hdist < 110){
+        var reached = wp.name;
+        fs.waypoint = null;
+        wp = null;
+        showHint('📍 ' + reached + ' 상공 통과 — 계속 비행', 2000);
+      } else {
+        var bearing = Math.atan2(dEast, dNorth);
+        var diff = normAng(bearing - fs.heading);
+        guideTurn = Math.max(-1, Math.min(1, diff * 2.4));
+        var diffAlt = wp.targetAlt - pc.height;
+        var lookDist = Math.max(hdist, 260);
+        guidePitch = Math.max(rad(-26), Math.min(rad(28), Math.atan2(diffAlt, lookDist) * 1.15));
+        if(agl < 70) guidePitch = Math.max(guidePitch, rad(10));
+      }
+    }
+
+    // --- bank / roll ---
+    var rollTarget = 0;
+    if(!fs.paused){
+      if(turnIn !== 0) rollTarget = turnIn * rad(35);
+      else if(guideTurn !== 0) rollTarget = guideTurn * rad(35);
+    }
+    fs.roll += (rollTarget - fs.roll) * (1 - Math.exp(-dt * 6.5));
+    fs.roll = Math.max(rad(-35), Math.min(rad(35), fs.roll));
+
+    // --- heading turns proportionally to bank ---
+    if(!fs.paused){
+      fs.heading = normAng(fs.heading + (fs.roll / rad(35)) * rad(42) * dt);
+    }
+
+    // --- pitch ---
+    if(fs.autoClimb && !fs.paused){
+      fs.pitch += (rad(22) - fs.pitch) * Math.min(1, dt * 2.6);
+      if(agl >= 158) fs.autoClimb = false;
+    } else if(guidePitch !== null && !fs.paused){
+      fs.pitch += (guidePitch - fs.pitch) * Math.min(1, dt * 2.4);
+    } else if(pitchIn !== 0 && !fs.paused){
+      fs.pitch += pitchIn * rad(42) * dt;
+    }
+    fs.pitch = Math.max(rad(-55), Math.min(rad(55), fs.pitch));
+
+    // --- throttle / speed ---
+    var baseKmh = THROTTLES[fs.throttle].kmh;
+    var targetSpeed = fs.paused ? 0 : (baseKmh * (boost ? BOOST_MULT : 1)) / 3.6;
+    if(fs.speed < targetSpeed) fs.speed = Math.min(targetSpeed, fs.speed + (boost ? 95 : 55) * dt);
+    else fs.speed = Math.max(targetSpeed, fs.speed - (fs.paused ? 130 : 48) * dt);
+
+    // --- afterburner FOV ---
+    try{
+      var baseFov = fs.baseFov != null ? fs.baseFov : rad(60);
+      var fovTarget = baseFov + (boost ? rad(9) : 0);
+      var curFov = cam.frustum.fov;
+      cam.frustum.fov = curFov + (fovTarget - curFov) * Math.min(1, dt * 5);
+    }catch(e){}
+
+    // --- move along flight vector ---
+    if(fs.speed > 0.01){
+      var dist = fs.speed * dt;
+      var ce = Math.cos(fs.pitch) * Math.sin(fs.heading);
+      var cn = Math.cos(fs.pitch) * Math.cos(fs.heading);
+      var cu = Math.sin(fs.pitch);
+      var dir = null;
+      try{
+        var enu = C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromRadians(lonR, latR, 0));
+        dir = C.Matrix4.multiplyByPointAsVector(enu, new C.Cartesian3(ce, cn, cu), new C.Cartesian3());
+      }catch(e){ dir = null; }
+      if(!dir){
+        cam.setView({ orientation: { heading: fs.heading, pitch: fs.pitch, roll: fs.roll } });
+        dir = cam.directionWC;
+      }
+      var cur = cam.positionWC;
+      var next = new C.Cartesian3(cur.x + dir.x * dist, cur.y + dir.y * dist, cur.z + dir.z * dist);
+      cam.setView({ destination: next, orientation: { heading: fs.heading, pitch: fs.pitch, roll: fs.roll } });
+    } else {
+      cam.setView({ orientation: { heading: fs.heading, pitch: fs.pitch, roll: fs.roll } });
+    }
+
+    // --- ground clearance & ceiling safety ---
+    var pc2 = cam.positionCartographic;
+    var gh2 = getGround(pc2.latitude, pc2.longitude);
+    var agl2 = pc2.height - gh2;
+    if(pc2.height > 4500){
+      fs.pitch = Math.min(fs.pitch, rad(-4));
+      cam.setView({
+        destination: C.Cartesian3.fromRadians(pc2.longitude, pc2.latitude, 4500),
+        orientation: { heading: fs.heading, pitch: fs.pitch, roll: fs.roll }
+      });
+      pc2 = cam.positionCartographic;
+      gh2 = getGround(pc2.latitude, pc2.longitude);
+      agl2 = pc2.height - gh2;
+    }
+    if(agl2 < 25 && !fs.paused){
+      // gentle auto pull-up so the player never clips underground
+      fs.pitch = Math.min(rad(55), fs.pitch + rad(38) * dt);
+      if(agl2 < 15){
+        fs.pitch = Math.max(fs.pitch, rad(14));
+        cam.setView({
+          destination: C.Cartesian3.fromRadians(pc2.longitude, pc2.latitude, gh2 + 15),
+          orientation: { heading: fs.heading, pitch: fs.pitch, roll: fs.roll }
+        });
+        pc2 = cam.positionCartographic;
+        gh2 = getGround(pc2.latitude, pc2.longitude);
+        agl2 = pc2.height - gh2;
+      }
+    }
+    fs.agl = agl2;
+
+    // --- HUD ---
+    updateFlightHud(ts, boost);
+  }
+
+  function updateFlightHud(ts, boost){
+    var fs = fstate;
+    var kmh = fs.speed * 3.6;
+    var kts = kmh / 1.852;
+    var hdeg = ((deg(fs.heading) % 360) + 360) % 360;
+    var pdeg = deg(fs.pitch);
+    var rdeg = deg(fs.roll);
+    var agl = Math.max(0, Math.round(fs.agl || 0));
+
+    // smooth transforms every frame
+    fCompassInner.style.transform = 'translateX(' + (-(COMPASS_CYCLE + hdeg * COMPASS_PPD)).toFixed(1) + 'px)';
+    fHorizon.style.transform = 'rotate(' + (-rdeg).toFixed(2) + 'deg) translateY(' + (pdeg * HORIZON_PPD).toFixed(1) + 'px)';
+    fJet.style.transform = 'translateX(-50%) rotate(' + (rdeg * 0.9).toFixed(2) + 'deg) translateY(' + (pdeg * 0.55).toFixed(1) + 'px)';
+
+    var changedBoost = (boost !== fs.boostNow);
+    if(changedBoost){
+      fs.boostNow = boost;
+      document.body.classList.toggle('boost-on', boost);
+      fSpeedGauge.classList.toggle('boost', boost);
+      fJet.classList.toggle('boost', boost);
+    }
+
+    // text readouts at ~15 Hz
+    if(ts - fs.hudTs < 66) return;
+    fs.hudTs = ts;
+    var L = fs.last;
+    var ktsStr = String(Math.round(kts));
+    if(L.kts !== ktsStr){ L.kts = ktsStr; fKts.textContent = ktsStr; }
+    var kmhStr = Math.round(kmh) + ' km/h';
+    if(L.kmh !== kmhStr){ L.kmh = kmhStr; fKmh.textContent = kmhStr; }
+    var altStr = String(agl);
+    if(L.alt !== altStr){ L.alt = altStr; fAlt.textContent = altStr; }
+    var hdgStr = ('00' + Math.round(hdeg) % 360).slice(-3) + '°';
+    if(L.hdg !== hdgStr){ L.hdg = hdgStr; fHeadingDeg.textContent = hdgStr; }
+    var prStr = 'P ' + (pdeg >= 0 ? '+' : '') + Math.round(pdeg) + '° · R ' + (rdeg >= 0 ? '+' : '') + Math.round(rdeg) + '°';
+    if(L.pr !== prStr){ L.pr = prStr; fPitchRoll.textContent = prStr; }
+    var barW = Math.max(4, Math.min(100, Math.round((kmh / 700) * 100)));
+    if(L.bar !== barW){ L.bar = barW; fSpeedBar.style.width = barW + '%'; }
+    var pull = (fs.agl < 65 && !fs.paused);
+    if(L.pull !== pull){ L.pull = pull; fPullUp.classList.toggle('on', pull); }
   }
 
   /* ---------- main loop ---------- */
@@ -1098,6 +1755,11 @@
 
     if(state.ready && state.viewer){
       var C = state.C, cam = state.viewer.camera;
+      if(fstate.on){
+        try{ updateFlight(dt, ts); }catch(e){}
+        requestAnimationFrame(tick);
+        return;
+      }
       try{
         var street = state.mode === 'street';
         var pc = cam.positionCartographic;
@@ -1158,7 +1820,7 @@
       var pc = state.viewer.camera.positionCartographic;
       var lat = deg(pc.latitude).toFixed(5);
       var lon = deg(pc.longitude).toFixed(5);
-      coordsEl.textContent = deg(pc.latitude).toFixed(4) + ', ' + deg(pc.longitude).toFixed(4) + ' · ' + Math.round(pc.height) + 'm · ' + (state.mode === 'street' ? '1인칭 거리' : '조감');
+      coordsEl.textContent = deg(pc.latitude).toFixed(4) + ', ' + deg(pc.longitude).toFixed(4) + ' · ' + Math.round(pc.height) + 'm · ' + (fstate.on ? '비행 모드' : (state.mode === 'street' ? '1인칭 거리' : '조감'));
     }catch(e){}
   }
 
@@ -1213,7 +1875,11 @@
     formMsg.textContent = text;
   }
 
-  btnMode.addEventListener('click', function(){ setMode(state.mode === 'aerial' ? 'street' : 'aerial'); });
+  btnMode.addEventListener('click', function(){
+    if(fstate.on){ setFlight(false); setMode('street'); return; }
+    setMode(state.mode === 'aerial' ? 'street' : 'aerial');
+  });
+  btnFlight.addEventListener('click', function(){ setFlight(!fstate.on); });
   btnBldg.addEventListener('click', toggleBuildings);
   btnBase.addEventListener('click', function(){ setBasemap(state.basemap === 'sat' ? 'map' : 'sat'); });
   btnStreet.addEventListener('click', openStreetView);
@@ -1224,6 +1890,8 @@
     buildLandmarks();
     bindPad();
     bindKeys();
+    buildFlightHud();
+    bindFlightPad();
 
     var qk = '';
     try{
