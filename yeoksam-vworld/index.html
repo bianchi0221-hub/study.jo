@@ -591,6 +591,7 @@
     updateBldgUI();
 
     // auto-fly to Yeoksam / Daechi / Whimoon
+    state.flyingUntil = performance.now() + 3200;
     try{
       state.viewer.camera.flyTo({
         destination: C.Cartesian3.fromDegrees(INIT_VIEW.lon, INIT_VIEW.lat, INIT_VIEW.alt),
@@ -645,6 +646,7 @@
     // any landmark view returns to aerial mode
     state.mode = 'aerial';
     updateModeUI();
+    state.flyingUntil = performance.now() + 2400;
     try{
       state.viewer.camera.flyTo({
         destination: C.Cartesian3.fromDegrees(lm.lon, lm.lat, lm.alt),
@@ -676,6 +678,7 @@
       state.aerialSaved = { lon: lonD, lat: latD, alt: Math.max(pc.height, 300), heading: cam.heading, pitch: cam.pitch };
       var gh = getGround(pc.latitude, pc.longitude);
       var eye = gh + 10;
+      state.flyingUntil = performance.now() + 2300;
       try{
         cam.flyTo({
           destination: C.Cartesian3.fromDegrees(lonD, latD, eye),
@@ -687,6 +690,7 @@
       showHint('🚶 1인칭 거리 시점 — WASD/패드로 걷고 Q·E로 높이 조절 (지면 +2~45m)', 4600);
     } else {
       var s = state.aerialSaved || { lon: lonD, lat: latD, alt: 420, heading: cam.heading, pitch: rad(-35) };
+      state.flyingUntil = performance.now() + 2300;
       try{
         cam.flyTo({
           destination: C.Cartesian3.fromDegrees(s.lon, s.lat, Math.max(s.alt, 300)),
@@ -919,8 +923,9 @@
         var pc = cam.positionCartographic;
         var gh = getGround(pc.latitude, pc.longitude);
         var moving = active.f || active.b || active.l || active.r || active.up || active.down || active.rotl || active.rotr || active.pitchup || active.pitchdown;
+        var flying = performance.now() < (state.flyingUntil || 0);
 
-        if(moving){
+        if(moving && !flying){
           var hBefore = pc.height;
           var baseSpeed = street ? 7 : Math.max(18, Math.min(260, hBefore * 0.55));
           var sp = baseSpeed * (active.boost ? 3 : 1) * dt;
@@ -947,17 +952,19 @@
           if(active.pitchdown) cam.lookDown(rot * 0.6);
         }
 
-        // keep pitch / altitude inside the mode's bounds
-        var minP = rad(street ? -35 : -85);
-        var maxP = rad(street ? 8 : -3);
-        if(cam.pitch < minP) cam.lookUp(minP - cam.pitch);
-        if(cam.pitch > maxP) cam.lookDown(cam.pitch - maxP);
+        // keep pitch / altitude inside the mode's bounds (not while a flyTo animation is running)
+        if(!flying){
+          var minP = rad(street ? -35 : -85);
+          var maxP = rad(street ? 8 : -3);
+          if(cam.pitch < minP) cam.lookUp(minP - cam.pitch);
+          if(cam.pitch > maxP) cam.lookDown(cam.pitch - maxP);
 
-        var h2 = cam.positionCartographic.height;
-        var minH = street ? (gh + 2) : (gh + 25);
-        var maxH = street ? (gh + 45) : 9000;
-        if(h2 < minH) cam.moveUp(minH - h2);
-        if(h2 > maxH) cam.moveDown(h2 - maxH);
+          var h2 = cam.positionCartographic.height;
+          var minH = street ? (gh + 2) : (gh + 25);
+          var maxH = street ? (gh + 45) : 9000;
+          if(h2 < minH) cam.moveUp(minH - h2);
+          if(h2 > maxH) cam.moveDown(h2 - maxH);
+        }
       }catch(e){}
     }
 
