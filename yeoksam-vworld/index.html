@@ -483,29 +483,174 @@
     setFormMsg('');
   }
 
-  /* ---------- VWorld script loader ---------- */
+  /* ---------- VWorld script loader ----------
+   * webglMapInit.js.do is an async-injected script that expects to run during
+   * HTML parsing and emits its real engine <script> tags via document.write().
+   * Browsers silently ignore document.write() from async scripts, so window.vw
+   * never appeared. We temporarily intercept document.write/document.writeln,
+   * buffer the emitted HTML, then load the emitted <script>/<link> tags in
+   * order ourselves (and keep intercepting while they run, draining any nested
+   * document.write output). */
   function loadVWorldScript(apiKey){
     return new Promise(function(resolve, reject){
       var existing = document.getElementById('vw-script');
       if(existing){ existing.parentNode.removeChild(existing); }
+
+      var origWrite = document.write, origWriteln = document.writeln;
+      var buffer = [];
+      var queue = [];
+      var loadErrors = [];
+      var restored = false, settled = false, timeoutId = null;
+      window.__vwWrites = [];
+
+      function restoreDocWrite(){
+        if(restored) return; restored = true;
+        try{ document.write = origWrite; document.writeln = origWriteln; }catch(e){}
+      }
+      function finish(err){
+        if(settled) return; settled = true;
+        if(timeoutId){ clearTimeout(timeoutId); timeoutId = null; }
+        restoreDocWrite();
+        if(err) reject(err); else resolve();
+      }
+
+      document.write = function(){
+        var out = '';
+        for(var i = 0; i < arguments.length; i++){ out += String(arguments[i]); }
+        buffer.push(out);
+        try{ window.__vwWrites.push(out); }catch(e){}
+        return undefined;
+      };
+      document.writeln = function(){
+        var out = '';
+        for(var i = 0; i < arguments.length; i++){ out += String(arguments[i]); }
+        buffer.push(out + '\n');
+        try{ window.__vwWrites.push(out + '\n'); }catch(e){}
+        return undefined;
+      };
+
+      // Turn buffered HTML strings into an ordered list of things to load.
+      function harvest(){
+        if(!buffer.length) return;
+        var html = buffer.join('');
+        buffer.length = 0;
+        // the API's script is served with escaped quotes in its JS string literals
+        html = html.replace(/\\'/g, "'").replace(/\\"/g, '"');
+        var nodes = [];
+        try{
+          if(window.DOMParser){
+            var doc = new DOMParser().parseFromString('<!doctype html><html><head></head><body>' + html + '</body></html>', 'text/html');
+            if(doc && doc.body){
+              for(var i = 0; i < doc.body.childNodes.length; i++){ nodes.push(doc.body.childNodes[i]); }
+            }
+          } else {
+            var tmp = document.createElement('div');
+            tmp.innerHTML = html;
+            for(var j = 0; j < tmp.childNodes.length; j++){ nodes.push(tmp.childNodes[j]); }
+          }
+        }catch(e){}
+        for(var n = 0; n < nodes.length; n++){
+          var node = nodes[n];
+          if(!node || node.nodeType !== 1) continue;
+          var tag = String(node.tagName || '').toLowerCase();
+          if(tag === 'script'){
+            var src = node.getAttribute('src') || '';
+            if(src){
+              queue.push({ type:'script', src: src, id: node.getAttribute('id') || '' });
+            } else {
+              var code = node.textContent || '';
+              if(code.replace(/\s+/g, '')) queue.push({ type:'inline', code: code });
+            }
+          } else if(tag === 'link'){
+            var href = node.getAttribute('href') || '';
+            var rel = String(node.getAttribute('rel') || '').toLowerCase();
+            if(href && rel === 'stylesheet') queue.push({ type:'css-link', href: href });
+          } else if(tag === 'style'){
+            var css = node.textContent || '';
+            if(css.trim()) queue.push({ type:'css-text', code: css });
+          }
+        }
+      }
+
+      function pump(){
+        if(settled) return;
+        harvest();
+        if(!queue.length){
+          // nothing left. verify the engine actually arrived
+          if(window.vw && window.vw.Map){ finish(null); }
+          else if(loadErrors.length){ finish({ code:'script-error' }); }
+          else { finish({ code:'no-vw' }); }
+          return;
+        }
+        var item = queue.shift();
+        if(item.type === 'inline'){
+          try{
+            var si = document.createElement('script');
+            si.type = 'text/javascript';
+            si.text = item.code;
+            document.head.appendChild(si);
+          }catch(e){}
+          setTimeout(pump, 0);
+          return;
+        }
+        if(item.type === 'css-text'){
+          try{
+            var st = document.createElement('style');
+            st.textContent = item.code;
+            document.head.appendChild(st);
+          }catch(e){}
+          setTimeout(pump, 0);
+          return;
+        }
+        if(item.type === 'css-link'){
+          var ln = document.createElement('link');
+          ln.rel = 'stylesheet';
+          ln.href = item.href;
+          var cssDone = false;
+          var cssNext = function(){ if(cssDone) return; cssDone = true; setTimeout(pump, 0); };
+          ln.onload = cssNext;
+          ln.onerror = cssNext;
+          document.head.appendChild(ln);
+          setTimeout(cssNext, 8000);
+          return;
+        }
+        // external script, sequential (async=false keeps execution order)
+        var sc = document.createElement('script');
+        sc.type = 'text/javascript';
+        sc.async = false;
+        sc.src = item.src;
+        if(item.id) sc.id = item.id;
+        var done = false;
+        var next = function(ok){
+          if(done) return; done = true;
+          if(!ok){ loadErrors.push(item.src); }
+          setTimeout(pump, 0);
+        };
+        sc.onload = function(){ next(true); };
+        sc.onerror = function(){ next(false); };
+        document.head.appendChild(sc);
+      }
+
+      timeoutId = setTimeout(function(){
+        if(settled) return;
+        finish({ code:'timeout' });
+      }, 45000);
+
       var s = document.createElement('script');
       s.id = 'vw-script';
       s.type = 'text/javascript';
       s.async = true;
       s.src = 'https://map.vworld.kr/js/webglMapInit.js.do?version=3.0&apiKey=' + encodeURIComponent(apiKey) + '&domain=' + DOMAIN;
-      var settled = false;
-      var timer = setTimeout(function(){
-        if(settled) return; settled = true;
-        reject({ code:'timeout' });
-      }, 20000);
       s.onload = function(){
-        if(settled) return; clearTimeout(timer); settled = true;
-        if(window.vw && window.vw.Map){ resolve(); }
-        else { reject({ code:'no-vw' }); }
+        if(settled) return;
+        if(String(window.vworldIsValid) === 'false'){
+          finish({ code:'invalid', msg: window.vworldErrMsg || '' });
+          return;
+        }
+        pump();
       };
       s.onerror = function(){
-        if(settled) return; clearTimeout(timer); settled = true;
-        reject({ code:'script-error' });
+        finish({ code:'script-error' });
       };
       document.head.appendChild(s);
     });
