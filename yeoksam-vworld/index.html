@@ -2330,10 +2330,12 @@
       fs.dir = vrot(fs.dir, fs.right, lp);
       fs.up  = vrot(fs.up,  fs.right, lp);
       syncAttitudeReadout(latR, lonR);
-      if(Math.abs(fs.pitch) < rad(0.6) && Math.abs(fs.roll) < rad(0.6)){
+      if(Math.abs(fs.pitch) < rad(1.0) && Math.abs(fs.roll) < rad(1.0)){
         fs.leveling = false;
-        fs.pitch = 0; fs.roll = 0;
         btnLevel.classList.remove('on');
+        var attL = attitudeFromHPR(latR, lonR, fs.heading, 0, 0);
+        fs.dir = attL.dir; fs.up = attL.up; fs.right = attL.right;
+        fs.pitch = 0; fs.roll = 0;
       }
     } else if(!fs.paused){
       // --- arcobatic controls: local body-frame rotations, nothing clamped (full 360°) ---
@@ -2682,7 +2684,18 @@
         return this.st();
       },
       land: function(on){ document.body.classList.toggle('land-view', !!on); },
-      boomState: function(){ return { active: boom.active, t: +((performance.now() - boom.t0) / 1000).toFixed(2) }; }
+      boomState: function(){ return { active: boom.active, t: +((performance.now() - boom.t0) / 1000).toFixed(2) }; },
+      boomHold: function(t){
+        if(!boomCtx) return { err: 'no ctx' };
+        if(!boom.parts.length) startBoomCanvas();
+        if(boom.raf){ try{ cancelAnimationFrame(boom.raf); }catch(e){} boom.raf = 0; }
+        boom.active = true;
+        boomCanvas.classList.add('on');
+        boom.t0 = performance.now() - t * 1000;
+        drawBoom();
+        if(boom.raf){ try{ cancelAnimationFrame(boom.raf); }catch(e){} boom.raf = 0; }
+        return { heldT: t, active: boom.active };
+      }
     };
   }
 
