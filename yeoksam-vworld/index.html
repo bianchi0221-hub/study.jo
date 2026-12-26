@@ -704,7 +704,6 @@
       var vw = window.vw;
       var map = new vw.Map();
       state.map = map;
-      window.__vwMapDebug = map;
       state.C = window.Cesium;
 
       var options = {
@@ -757,7 +756,6 @@
       var el = state.map.getLayerElement('facility_build');
       if(el){ el.show(); state.buildings = true; }
       else{ state.buildings = false; }
-      window.__vwBuildDebug = { el: el, all: (function(){ try{ return state.map.getLayerAllElement(); }catch(e){ return null; } })() };
     }catch(e){ state.buildings = false; }
     updateBldgUI();
 
@@ -781,8 +779,7 @@
         });
       }catch(e){}
     };
-    // TEMP-DEBUG: intro fly disabled to test facility_build loading
-    // setTimeout(function(){ flyIntro(0); }, 900);
+    setTimeout(function(){ flyIntro(0); }, 900);
 
     state.mode = 'aerial';
     updateModeUI();
