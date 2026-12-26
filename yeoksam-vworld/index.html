@@ -1729,10 +1729,10 @@
         r: 0, kind: kk < 0.46 ? 'core' : kk < 0.72 ? 'fire' : kk < 0.88 ? 'smoke' : 'spark',
         born: Math.random() * 0.14, life: 0, drag: 1
       };
-      if(p.kind === 'core'){ p.r = (6 + Math.random()*16) * scale; p.life = 0.7 + Math.random()*0.9; p.drag = 2.6; }
-      else if(p.kind === 'fire'){ p.r = (10 + Math.random()*26) * scale; p.life = 0.8 + Math.random()*1.1; p.drag = 2.2; p.vx *= 0.8; p.vy *= 0.8; }
-      else if(p.kind === 'smoke'){ p.r = (26 + Math.random()*46) * scale; p.life = 1.6 + Math.random()*1.6; p.drag = 1.6; p.vx *= 0.42; p.vy = p.vy * 0.42 - 30 * scale; }
-      else { p.r = (1.2 + Math.random()*2.2) * scale; p.life = 0.7 + Math.random()*1.2; p.drag = 0.35; p.vx *= 1.45; p.vy *= 1.45; }
+      if(p.kind === 'core'){ p.r = (6 + Math.random()*16) * scale; p.life = 0.95 + Math.random()*0.9; p.drag = 2.6; }
+      else if(p.kind === 'fire'){ p.r = (10 + Math.random()*26) * scale; p.life = 1.1 + Math.random()*1.2; p.drag = 2.2; p.vx *= 0.8; p.vy *= 0.8; }
+      else if(p.kind === 'smoke'){ p.r = (26 + Math.random()*46) * scale; p.life = 2.0 + Math.random()*1.6; p.drag = 1.6; p.vx *= 0.42; p.vy = p.vy * 0.42 - 30 * scale; }
+      else { p.r = (1.2 + Math.random()*2.2) * scale; p.life = 1.0 + Math.random()*1.3; p.drag = 0.35; p.vx *= 1.45; p.vy *= 1.45; }
       boom.parts.push(p);
     }
   }
@@ -1756,8 +1756,8 @@
     ctx.clearRect(0, 0, w, h);
 
     // expanding shockwave ring
-    if(t < 1.4){
-      var k = Math.min(1, t / 1.3);
+    if(t < 1.8){
+      var k = Math.min(1, t / 1.7);
       var ease = 1 - Math.pow(1 - k, 3);
       var R = ease * Math.max(w, h) * 0.56;
       var alpha = (1 - k) * 0.95;
@@ -1773,8 +1773,8 @@
     }
 
     // white-orange core flash
-    if(t < 0.85){
-      var fk = t / 0.85;
+    if(t < 1.05){
+      var fk = t / 1.05;
       var fa = Math.pow(1 - fk, 1.5);
       var fr = (0.10 + fk * 0.5) * Math.max(w, h) * 0.6;
       var grd = ctx.createRadialGradient(cx, cy, 0, cx, cy, fr);
@@ -1843,15 +1843,15 @@
     ctx.restore();
 
     // lingering ember glow
-    if(t < 2.8){
-      var ea = Math.max(0, 0.34 * (1 - t / 2.8));
+    if(t < 3.6){
+      var ea = Math.max(0, 0.34 * (1 - t / 3.6));
       var eg = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.45);
       eg.addColorStop(0, 'rgba(255,120,30,' + (ea * 0.5).toFixed(3) + ')');
       eg.addColorStop(1, 'rgba(255,60,0,0)');
       ctx.fillStyle = eg; ctx.fillRect(0, 0, w, h);
     }
 
-    if(t < 3.6){
+    if(t < 4.8){
       boom.raf = requestAnimationFrame(drawBoom);
     } else {
       stopBoomCanvas();
@@ -2642,6 +2642,48 @@
     } else {
       openModal({ canCancel: false });
     }
+  }
+
+  /* ==== TEMP-TEST-HOOK (only when ?ft=1) — REMOVED BEFORE FINAL ==== */
+  if(/[?&]ft=1/.test(location.search)){
+    window.__ft = {
+      in: function(k, on){ if(k in fpad) fpad[k] = !!on; if(k in active) active[k] = !!on; },
+      sim: function(seconds){
+        var n = Math.max(1, Math.round(seconds / 0.05));
+        var t = performance.now();
+        for(var i = 0; i < n; i++){
+          try{ updateFlight(0.05, t + i * 50); }catch(e){ window.__ftErr = String(e); }
+          if(fstate.crashed) break;
+        }
+        fstate.hudTs = 0;
+        try{ updateFlightHud(performance.now(), !fstate.paused && !!(active.boost || fpad.boost || fstate.boostLock)); }catch(e){}
+        return this.st();
+      },
+      st: function(){
+        var cam = state.viewer ? state.viewer.camera : null;
+        var pc = cam ? cam.positionCartographic : null;
+        return {
+          on: fstate.on, crashed: fstate.crashed, crashReason: fstate.crashReason,
+          heading: +deg(fstate.heading).toFixed(1), pitch: +deg(fstate.pitch).toFixed(1), roll: +deg(fstate.roll).toFixed(1),
+          agl: Math.round(fstate.agl || 0), kmh: Math.round(fstate.speed * 3.6),
+          lat: pc ? +deg(pc.latitude).toFixed(5) : null, lon: pc ? +deg(pc.longitude).toFixed(5) : null, alt: pc ? Math.round(pc.height) : null,
+          leveling: fstate.leveling, paused: fstate.paused
+        };
+      },
+      tp: function(lat, lon, alt, hdg, pitch, speedKmh){
+        var C = state.C, cam = state.viewer.camera;
+        var att = attitudeFromHPR(rad(lat), rad(lon), rad(hdg), rad(pitch || 0), 0);
+        fstate.dir = att.dir; fstate.up = att.up; fstate.right = att.right;
+        fstate.heading = rad(hdg); fstate.pitch = rad(pitch || 0); fstate.roll = 0;
+        fstate.speed = (speedKmh || 200) / 3.6;
+        fstate.crashed = false; fstate.paused = false; fstate.leveling = false; fstate.waypoint = null; fstate.autoClimb = false;
+        fstate.graceUntil = 0; fstate.colFrame = 0;
+        try{ cam.setView({ destination: C.Cartesian3.fromRadians(rad(lon), rad(lat), alt), orientation: { direction: toC3(att.dir), up: toC3(att.up) } }); }catch(e){}
+        return this.st();
+      },
+      land: function(on){ document.body.classList.toggle('land-view', !!on); },
+      boomState: function(){ return { active: boom.active, t: +((performance.now() - boom.t0) / 1000).toFixed(2) }; }
+    };
   }
 
   boot();
