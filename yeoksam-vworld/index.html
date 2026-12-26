@@ -192,7 +192,7 @@
   .ctick{position:absolute;top:8px;width:1px;height:7px;background:rgba(125,211,252,.5);transform:translateX(-.5px)}
   .ctick.major{top:6px;width:2px;height:12px;background:rgba(160,247,255,.95)}
   .clabel{position:absolute;top:21px;transform:translateX(-50%);font-size:10.5px;font-weight:800;color:rgba(200,247,255,.86);letter-spacing:.02em;white-space:nowrap}
-  .clabel.card{top:19px;font-size:13.5px;color:#fff;text-shadow:0 0 10px rgba(56,225,255,.55)}
+  .clabel.ctr{top:19px;font-size:13.5px;color:#fff;text-shadow:0 0 10px rgba(56,225,255,.55)}
   .clabel.num{top:22px;font-size:9px;opacity:.62}
   .compass-caret{position:absolute;left:50%;top:1px;transform:translateX(-50%);width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid #67e8f9;filter:drop-shadow(0 0 4px rgba(56,189,248,.9));z-index:3}
   .compass-deg{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);z-index:3;font-size:11px;font-weight:800;color:#e8fdff;letter-spacing:.06em;background:rgba(4,12,24,.72);padding:1px 8px;border-radius:999px;border:1px solid rgba(56,225,255,.28)}
@@ -1370,7 +1370,7 @@
         html += '<i class="ctick' + (major ? ' major' : '') + '" style="left:' + x + 'px"></i>';
         if(major){
           var card = (d % 90 === 0);
-          html += '<span class="clabel' + (card ? ' card' : '') + '" style="left:' + x + 'px">' + CARDINALS[(d / 45) % 8] + '</span>';
+          html += '<span class="clabel' + (card ? ' ctr' : '') + '" style="left:' + x + 'px">' + CARDINALS[(d / 45) % 8] + '</span>';
         } else if(d % 30 === 0){
           html += '<span class="clabel num" style="left:' + x + 'px">' + d + '</span>';
         }
@@ -1515,7 +1515,7 @@
       var agl = pc.height - gh;
       fstate.autoClimb = agl < 160;
       if(fstate.autoClimb) fstate.pitch = Math.max(fstate.pitch, rad(22));
-      else fstate.pitch = Math.min(Math.max(fstate.pitch, rad(-10)), rad(12));
+      else fstate.pitch = Math.min(Math.max(fstate.pitch, rad(-3)), rad(8));
       fstate.speed = Math.max((THROTTLES[1].kmh / 3.6) * 0.8, 32);
       fstate.last = {};
       fstate.boostNow = false;
