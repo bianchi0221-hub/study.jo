@@ -1942,47 +1942,67 @@
     updateCoords();
   }
 
-  /* ---------- 3D building collision (forward ray look-ahead) ---------- */
-  function checkBuildingCollision(cam, dt){
-    var C = state.C, scene = state.viewer.scene, fs = fstate;
-    var look = Math.max(12, fs.speed * dt * 2.4);
-    var pos = cam.positionWC;
-    var dirC = toC3(fs.dir);
+  /* ---------- 3D building collision ----------
+   * VWorld 3D 건물(facility_build)은 Cesium3DTileset(TG9ENA)으로 그려지고
+   * scene.pickFromRay/drillPickFromRay는 이 타일셋을 보지 못한다(실측).
+   * 대신 진행 방향인 화면 중앙의 scene.pick으로 건물 타일셋을 확인하고,
+   * pickPosition(깊이 버퍼)으로 충돌 거리를 잽니다.                               */
+  function isBuildingTileset(p){
     try{
-      if(typeof scene.drillPickFromRay === 'function' || typeof scene.pickFromRay === 'function'){
-        var ray = new C.Ray(pos, dirC);
-        var hits = null;
-        if(typeof scene.drillPickFromRay === 'function'){
-          hits = scene.drillPickFromRay(ray, 4, [], 1, 1);
-        } else {
-          var one = scene.pickFromRay(ray, [], 1, 1);
-          hits = one ? [one] : [];
+      if(!p) return false;
+      if(!(p instanceof state.C.Cesium3DTileset)) return false;
+      var u = String(p._url || '');
+      if(/POI/i.test(u)) return false;
+      return true;
+    }catch(e){ return false; }
+  }
+  function checkBuildingCollision(cam, lookDist){
+    var C = state.C, scene = state.viewer.scene, fs = fstate;
+    try{
+      var cv = scene.canvas;
+      var win = new C.Cartesian2(Math.floor(cv.clientWidth / 2), Math.floor(cv.clientHeight / 2));
+      var pk = scene.pick(win);
+      if(pk){
+        var prim = pk.primitive || pk.object;
+        if(isBuildingTileset(prim)){
+          var d = null;
+          if(scene.pickPositionSupported){
+            try{
+              var pp = scene.pickPosition(win);
+              if(pp) d = C.Cartesian3.distance(cam.positionWC, pp);
+            }catch(e){}
+          }
+          if(d !== null && d <= lookDist) return { dist: d, what: 'building-tileset' };
         }
+      }
+      return null;
+    }catch(e){}
+    // fallback 1: ray pick (works on builds where the building tileset is ray-pickable)
+    try{
+      var pos = cam.positionWC;
+      var dirC = toC3(fs.dir);
+      if(typeof scene.drillPickFromRay === 'function'){
+        var hits = scene.drillPickFromRay(new C.Ray(pos, dirC), 4, [], 1);
         if(hits && hits.length){
           for(var i = 0; i < hits.length; i++){
             var h = hits[i];
-            if(!h) continue;
+            if(!h || !h.position) continue;
             var obj = h.object || h.primitive || null;
             if(!obj || obj === scene.globe) continue;
-            var p = h.position || h.positionGlobe;
-            if(!p) continue;
-            var d = C.Cartesian3.distance(pos, p);
-            if(d <= look) return { dist: d, what: obj };
+            var dd = C.Cartesian3.distance(pos, h.position);
+            if(dd <= lookDist) return { dist: dd, what: 'ray' };
           }
         }
-        return null;
       }
-    }catch(e){}
-    // fallback: sampleHeight ahead (includes 3D tiles on builds that support it)
-    try{
+      // fallback 2: sampleHeight ahead
       if(typeof scene.sampleHeight === 'function'){
-        var ahead = new C.Cartesian3(pos.x + dirC.x * look, pos.y + dirC.y * look, pos.z + dirC.z * look);
+        var ahead = new C.Cartesian3(pos.x + dirC.x * lookDist, pos.y + dirC.y * lookDist, pos.z + dirC.z * lookDist);
         var carto = C.Cartographic.fromCartesian(ahead);
         if(carto){
           var sh = scene.sampleHeight(carto);
           if(typeof sh === 'number' && isFinite(sh)){
             var gh = getGround(carto.latitude, carto.longitude);
-            if(sh > gh + 6 && carto.height <= sh + 1.0) return { dist: look, what: 'sampleHeight' };
+            if(sh > gh + 6 && carto.height <= sh + 1.0) return { dist: lookDist, what: 'sampleHeight' };
           }
         }
       }
@@ -2381,8 +2401,10 @@
     if(!fs.paused && ts > fs.graceUntil){
       if(agl2 <= CRASH_AGL){ triggerExplosion('ground'); return; }
       fs.colFrame = (fs.colFrame || 0) + 1;
-      if((fs.colFrame & 1) === 0){
-        var hit = checkBuildingCollision(cam, dt);
+      if(fs.colFrame % 4 === 0){
+        // 4프레임 간격 검사 → 그 사이 비행 거리의 2.4배 + 최소 14m 룩어헤드
+        var look = Math.max(14, fs.speed * dt * 4 * 2.4);
+        var hit = checkBuildingCollision(cam, look);
         if(hit){ triggerExplosion('building'); return; }
       }
     }
