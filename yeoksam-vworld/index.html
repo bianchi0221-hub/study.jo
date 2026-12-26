@@ -238,6 +238,66 @@
 
   body.flight-on .hint{bottom:calc(164px + env(safe-area-inset-bottom))}
 
+  /* ---------- flight tool pills (수평 / 가로 전체화면) ---------- */
+  #fTools{position:absolute;left:50%;top:calc(146px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:6px;z-index:4;align-items:center}
+  .ftool{
+    pointer-events:auto;appearance:none;cursor:pointer;
+    display:inline-flex;align-items:center;gap:4px;white-space:nowrap;
+    padding:5px 11px;border-radius:999px;
+    background:rgba(5,14,28,.62);border:1px solid rgba(56,225,255,.36);
+    color:#d6f8ff;font-size:10.5px;font-weight:800;letter-spacing:-.01em;
+    backdrop-filter:blur(10px) saturate(140%);-webkit-backdrop-filter:blur(10px) saturate(140%);
+    box-shadow:0 6px 18px rgba(0,0,0,.35);
+    transition:transform .08s ease,background .15s ease,border-color .15s ease,color .15s ease;
+  }
+  .ftool:active{transform:scale(.94)}
+  .ftool.on{background:linear-gradient(135deg,rgba(34,211,238,.42),rgba(139,92,246,.42));border-color:rgba(125,211,252,.9);color:#fff}
+  #fRotateHint{
+    position:absolute;left:50%;top:calc(180px + env(safe-area-inset-top));transform:translateX(-50%);
+    display:flex;align-items:center;gap:6px;white-space:nowrap;pointer-events:auto;
+    padding:4px 6px 4px 12px;border-radius:999px;
+    background:rgba(5,14,28,.66);border:1px solid rgba(125,211,252,.3);
+    color:#bfefff;font-size:10px;font-weight:700;
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    animation:rotNudge 2.6s ease-in-out infinite;
+  }
+  #fRotateHint button{appearance:none;border:0;background:rgba(125,211,252,.18);color:#e0f7ff;font-size:10px;font-weight:800;border-radius:999px;padding:3px 8px;cursor:pointer}
+  #fRotateHint button:last-child{background:transparent;padding:3px 5px;opacity:.7}
+  @keyframes rotNudge{0%,100%{transform:translateX(-50%) rotate(0deg)}50%{transform:translateX(-50%) rotate(-2.5deg)}}
+
+  /* ---------- crash explosion overlay ---------- */
+  #boomCanvas{position:absolute;inset:0;z-index:31;pointer-events:none;display:none;width:100%;height:100%}
+  #boomCanvas.on{display:block}
+  body.crash-shake #vmap{animation:crashShake .6s linear both}
+  body.crash-shake #flightHud{animation:crashShakeHud .6s linear both}
+  @keyframes crashShake{0%{transform:translate3d(0,0,0)}10%{transform:translate3d(-16px,10px,0) rotate(-.5deg)}22%{transform:translate3d(13px,-11px,0) rotate(.5deg)}36%{transform:translate3d(-11px,-7px,0)}52%{transform:translate3d(9px,8px,0)}68%{transform:translate3d(-6px,3px,0)}84%{transform:translate3d(4px,-4px,0)}100%{transform:translate3d(0,0,0)}}
+  @keyframes crashShakeHud{0%{transform:translate3d(0,0,0)}12%{transform:translate3d(-11px,7px,0)}30%{transform:translate3d(9px,-8px,0)}55%{transform:translate3d(-5px,-3px,0)}100%{transform:translate3d(0,0,0)}}
+  #crashCard{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);
+    z-index:33;display:flex;flex-direction:column;align-items:center;gap:5px;
+    padding:18px 26px 15px;min-width:min(300px,86vw);max-width:92vw;
+    border-radius:22px;border:1px solid rgba(255,170,90,.55);
+    background:radial-gradient(120% 100% at 50% 0%,rgba(120,40,10,.84),rgba(12,6,4,.92));
+    box-shadow:0 0 0 1px rgba(0,0,0,.4),0 24px 70px rgba(0,0,0,.6),0 0 46px rgba(249,115,22,.35);
+    color:#fff5eb;text-align:center;opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .22s ease,transform .26s cubic-bezier(.2,1.4,.4,1),visibility 0s linear .22s;
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  }
+  #crashCard.show{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,-50%) scale(1);transition:opacity .22s ease,transform .26s cubic-bezier(.2,1.4,.4,1),visibility 0s}
+  #crashCard .cc-title{font-size:30px;font-weight:900;letter-spacing:-.01em;line-height:1.05;text-shadow:0 0 22px rgba(255,140,40,.9)}
+  #crashCard .cc-reason{font-size:14px;font-weight:800;color:#ffd7a8;letter-spacing:.02em}
+  #crashCard .cc-stats{margin-top:2px;font-size:11.5px;font-weight:700;color:#fbd9b4;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;font-variant-numeric:tabular-nums}
+  #crashCard .cc-stats .dot{opacity:.5}
+  #crashCard #btnRespawn{
+    margin-top:10px;appearance:none;border:0;border-radius:999px;cursor:pointer;
+    padding:12px 28px;font-size:15px;font-weight:900;letter-spacing:-.01em;color:#1a0d02;
+    background:linear-gradient(135deg,#fde68a,#fb923c 55%,#f97316);
+    box-shadow:0 10px 26px rgba(249,115,22,.5),inset 0 1px 0 rgba(255,255,255,.5);
+    transition:transform .08s ease,filter .12s ease;
+  }
+  #crashCard #btnRespawn:active{transform:scale(.95);filter:brightness(1.08)}
+  #crashCard .cc-hint{font-size:9.5px;font-weight:700;color:#e8b98a;letter-spacing:.08em;opacity:.8}
+
   /* ---------- flight touch pad ---------- */
   #flightPad{position:absolute;left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right));bottom:calc(72px + env(safe-area-inset-bottom));z-index:22;display:none;justify-content:space-between;align-items:flex-end;pointer-events:none}
   #flightPad.show{display:flex}
@@ -266,7 +326,63 @@
     #fJet{width:min(300px,64vw);bottom:calc(250px + env(safe-area-inset-bottom))}
     #fHorizonWrap{width:min(380px,86vw);height:min(320px,42vh)}
     #fPullUp{top:27%;font-size:13px}
+    #fTools{top:calc(136px + env(safe-area-inset-top))}
+    #fRotateHint{top:calc(178px + env(safe-area-inset-top))}
+    #fHint{top:calc(210px + env(safe-area-inset-top))}
+    body.flight-on .hint{top:calc(238px + env(safe-area-inset-top))}
+    #crashCard .cc-title{font-size:26px}
   }
+
+  /* ---------- landscape compact flight HUD (body.land-view set by JS matchMedia) ---------- */
+  body.land-view .top{padding-top:calc(4px + env(safe-area-inset-top))}
+  body.land-view .brand{padding:4px 9px 3px;border-radius:12px}
+  body.land-view .brand h1{font-size:12px}
+  body.land-view .brand .sub,body.land-view .brand .attrib{display:none}
+  body.land-view .brand .coords{margin-top:1px;font-size:9px}
+  body.land-view .chip-btn{height:26px;padding:0 8px;font-size:10px}
+  body.land-view .rail{top:calc(40px + env(safe-area-inset-top));gap:4px}
+  body.land-view .tool{width:44px;min-height:36px;padding:3px 1px;border-radius:11px}
+  body.land-view .tool .ic{font-size:12.5px}
+  body.land-view .tool .lb{font-size:8px}
+  body.land-view #fCompass{top:calc(4px + env(safe-area-inset-top));height:38px;width:min(300px,36vw)}
+  body.land-view .ctick{top:4px;height:5px}
+  body.land-view .ctick.major{top:3px;height:9px}
+  body.land-view .clabel{top:13px;font-size:8.5px}
+  body.land-view .clabel.ctr{top:11px;font-size:11px}
+  body.land-view .clabel.num{top:14px;font-size:7.5px}
+  body.land-view .compass-deg{bottom:1px;font-size:9px;padding:0 6px}
+  body.land-view #fTools{top:calc(45px + env(safe-area-inset-top));gap:4px}
+  body.land-view .ftool{padding:3px 8px;font-size:9px}
+  body.land-view #fRotateHint{display:none !important}
+  body.land-view .fhud-stack{left:calc(6px + env(safe-area-inset-left));top:48%;gap:4px}
+  body.land-view .fhud-gauge{min-width:72px;padding:3px 7px;border-radius:10px}
+  body.land-view .fhud-gauge .k{font-size:7.5px;letter-spacing:.08em}
+  body.land-view .fhud-gauge .v{margin-top:0}
+  body.land-view .fhud-gauge .v b{font-size:15px}
+  body.land-view .fhud-gauge .v span{font-size:7.5px}
+  body.land-view .fhud-gauge .sub{font-size:7.5px;margin-top:0}
+  body.land-view .fhud-bar{height:2px;margin-top:3px}
+  body.land-view #fHorizonWrap{width:min(420px,48vw);height:min(300px,82vh);border-radius:18px}
+  body.land-view #fReticle svg{width:130px;height:52px}
+  body.land-view #fJet{width:min(190px,23vw);bottom:calc(44px + env(safe-area-inset-bottom))}
+  body.land-view #fThrottle{display:flex;bottom:calc(5px + env(safe-area-inset-bottom));padding:3px 4px;gap:3px;left:50%}
+  body.land-view #fThrottle button{padding:4px 7px;font-size:9.5px}
+  body.land-view #fHint{display:none}
+  body.land-view .hint{display:none}
+  body.land-view #fPullUp{top:34%;font-size:11px;padding:5px 14px;letter-spacing:.1em}
+  body.land-view #fPaused{top:34%;font-size:10px}
+  body.land-view #flightPad{bottom:calc(34px + env(safe-area-inset-bottom));left:calc(6px + env(safe-area-inset-left));right:calc(6px + env(safe-area-inset-right))}
+  body.land-view #flightPad .fp-move{grid-template-columns:repeat(3,40px);grid-template-rows:repeat(3,40px);gap:3px}
+  body.land-view #flightPad .pb b{font-size:12px}
+  body.land-view #flightPad .pb span{font-size:7px}
+  body.land-view #flightPad .boost-big{width:54px;height:54px;font-size:16px}
+  body.land-view #flightPad .fp-right{gap:3px}
+  body.land-view #flightPad .fp-thr .pb{flex-direction:row;gap:3px;min-height:30px;padding:0 6px}
+  body.land-view .landmarks{padding:4px 10px calc(4px + env(safe-area-inset-bottom))}
+  body.land-view .pill{min-height:30px;font-size:11px;padding:0 10px}
+  body.land-view #crashCard{padding:12px 20px 10px;min-width:min(260px,70vw)}
+  body.land-view #crashCard .cc-title{font-size:23px}
+  body.land-view #crashCard #btnRespawn{padding:9px 22px;font-size:13.5px;margin-top:6px}
 
   /* ---------- modal (API key setup) ---------- */
   .modal{
@@ -464,9 +580,9 @@
 <div id="flightPad" aria-label="비행 터치 조작">
   <div class="fp-move">
     <button class="pb small u" type="button" data-fk="up" aria-label="상승"><b>▲</b><span>상승</span></button>
-    <button class="pb small l" type="button" data-fk="left" aria-label="좌선회"><b>◀</b><span>좌선회</span></button>
+    <button class="pb small l" type="button" data-fk="left" aria-label="좌롤"><b>◀</b><span>좌롤</span></button>
     <button class="pb small c" type="button" data-fk="pause" aria-label="일시정지"><b id="fpPauseIc">⏸</b></button>
-    <button class="pb small r" type="button" data-fk="right" aria-label="우선회"><b>▶</b><span>우선회</span></button>
+    <button class="pb small r" type="button" data-fk="right" aria-label="우롤"><b>▶</b><span>우롤</span></button>
     <button class="pb small d" type="button" data-fk="down" aria-label="하강"><b>▼</b><span>하강</span></button>
   </div>
   <div class="fp-right">
@@ -555,13 +671,29 @@
     </g>
   </svg>
 
+  <div id="fTools">
+    <button id="btnLevel" class="ftool" type="button" title="기수를 수평으로 (R)">↺ 수평</button>
+    <button id="btnFs" class="ftool" type="button" title="가로 전체화면">⛶ <span class="fs-lg">가로 전체화면</span></button>
+  </div>
+  <div id="fRotateHint" class="hidden" role="status">🔄 가로로 돌리면 더 넓어요 <button id="btnFs2" type="button">⛶ 가로</button><button id="btnRotateClose" type="button" aria-label="닫기">✕</button></div>
+
   <div id="fThrottle" class="fhud-glass">
     <button type="button" data-thr="0">저속</button>
     <button type="button" data-thr="1">순항</button>
     <button type="button" data-thr="2">고속</button>
     <button type="button" id="fBoostBtn" class="boost">⚡ 부스터</button>
   </div>
-  <div id="fHint">W/S 상승·하강 · A/D 선회 · Q/E 속도 · Shift 부스터 · Space 일시정지</div>
+  <div id="fHint">W/S 루프 · A/D 롤 · R 수평 · Q/E 속도 · Shift 부스터 · Space 일시정지</div>
+</div>
+
+<!-- Crash explosion overlay -->
+<canvas id="boomCanvas" aria-hidden="true"></canvas>
+<div id="crashCard" role="alertdialog" aria-live="assertive" aria-hidden="true">
+  <div class="cc-title">💥 충돌!</div>
+  <div class="cc-reason" id="crashReason">지면 충돌</div>
+  <div class="cc-stats"><span id="crashSpeed">0 km/h</span><span class="dot">·</span><span id="crashCoords">0, 0</span></div>
+  <button id="btnRespawn" type="button">🛫 다시 이륙</button>
+  <div class="cc-hint">Space / Enter</div>
 </div>
 
 <!-- Hint / toast -->
@@ -650,6 +782,8 @@
   var fKts = $('fKts'), fKmh = $('fKmh'), fSpeedBar = $('fSpeedBar'), fSpeedGauge = $('fSpeedGauge');
   var fAlt = $('fAlt'), fPitchRoll = $('fPitchRoll');
   var fThrottle = $('fThrottle'), fBoostBtn = $('fBoostBtn');
+  var btnLevel = $('btnLevel'), btnFs = $('btnFs'), btnFs2 = $('btnFs2'), fRotateHint = $('fRotateHint'), btnRotateClose = $('btnRotateClose');
+  var boomCanvas = $('boomCanvas'), crashCard = $('crashCard'), crashReasonEl = $('crashReason'), crashSpeedEl = $('crashSpeed'), crashCoordsEl = $('crashCoords'), btnRespawn = $('btnRespawn');
 
   /* ---------- state ---------- */
   var state = {
@@ -677,12 +811,20 @@
   var BOOST_MULT = 2.2;
   var fstate = {
     on: false,
-    heading: 0, pitch: 0, roll: 0,
+    heading: 0, pitch: 0, roll: 0,      // live readout (computed from the triad every frame)
+    dir: null, up: null, right: null,    // world-space orthonormal attitude triad (zero gimbal lock)
     speed: 0,                 // m/s
     throttle: 1,              // 0 slow / 1 cruise / 2 fast
     boostLock: false,
     paused: false,
     autoClimb: false,
+    leveling: false,          // 수평 quick-level in progress
+    crashed: false,
+    crashReason: '',
+    graceUntil: 0,            // performance.now() ms — no crash right after takeoff/respawn
+    cardTimer: null,
+    colFrame: 0,
+    rotHintClosed: false,
     waypoint: null,
     baseFov: null,
     savedCtrl: null,
@@ -1323,7 +1465,12 @@
     window.addEventListener('keydown', function(e){
       if(e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
       if(fstate.on){
+        if(fstate.crashed){
+          if((e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat){ e.preventDefault(); respawnFlight(); }
+          return;
+        }
         if(e.code === 'Space'){ e.preventDefault(); if(!e.repeat) togglePause(); return; }
+        if(e.code === 'KeyR'){ e.preventDefault(); if(!e.repeat) startLevel(); return; }
         if(e.code === 'KeyQ'){ e.preventDefault(); if(!e.repeat) stepThrottle(-1); return; }
         if(e.code === 'KeyE'){ e.preventDefault(); if(!e.repeat) stepThrottle(1); return; }
       }
@@ -1348,7 +1495,11 @@
   var COMPASS_PPD = 3.2;                  // px per degree
   var COMPASS_CYCLE = 360 * COMPASS_PPD;  // 1152 px
   var CARDINALS = ['N','NE','E','SE','S','SW','W','NW'];
-  var HORIZON_PPD = 6.5;                  // px per degree of pitch
+  var HORIZON_PPD = 5.2;                  // px per degree of pitch (ladder covers -85..+85)
+  var PITCH_RATE = rad(55);               // nose up/down rad/s → full loop in ~6.5s
+  var ROLL_RATE  = rad(150);              // aileron roll rad/s → 360° in 2.4s
+  var LEVEL_RATE = 5.5;                   // 수평 quick-level responsiveness
+  var CRASH_AGL  = 4;                     // ground collision altitude (m AGL)
 
   function normAng(a){
     while(a > Math.PI) a -= Math.PI * 2;
@@ -1358,6 +1509,485 @@
   function resetInputs(){
     for(var k in active) active[k] = false;
     for(var fk in fpad) fpad[fk] = false;
+  }
+
+  /* ---------- 3D attitude math (orthonormal triad: dir / up / right, world ECEF) ----------
+   * No Euler heading/pitch/roll state and no pitch/roll clamps → loops and rolls pass
+   * cleanly through ±90° / ±180° with zero gimbal lock.                                */
+  function V(x, y, z){ return { x:x, y:y, z:z }; }
+  function vdot(a, b){ return a.x*b.x + a.y*b.y + a.z*b.z; }
+  function vcross(a, b){ return V(a.y*b.z - a.z*b.y, a.z*b.x - a.x*b.z, a.x*b.y - a.y*b.x); }
+  function vlen(a){ return Math.sqrt(a.x*a.x + a.y*a.y + a.z*a.z); }
+  function vnorm(a){ var l = vlen(a); if(!(l > 1e-12)) return V(0, 0, 1); return V(a.x/l, a.y/l, a.z/l); }
+  function vrot(v, axis, ang){            // Rodrigues rotation around unit axis
+    var c = Math.cos(ang), s = Math.sin(ang);
+    var cr = vcross(axis, v);
+    var d = vdot(axis, v) * (1 - c);
+    return V(v.x*c + cr.x*s + axis.x*d, v.y*c + cr.y*s + axis.y*d, v.z*c + cr.z*s + axis.z*d);
+  }
+  function toC3(v){ return new state.C.Cartesian3(v.x, v.y, v.z); }
+  function enuBasis(latR, lonR){
+    var sl = Math.sin(latR), cl = Math.cos(latR), so = Math.sin(lonR), co = Math.cos(lonR);
+    return {
+      east:  V(-so, co, 0),
+      north: V(-sl*co, -sl*so, cl),
+      up:    V(cl*co, cl*so, sl)
+    };
+  }
+  function attitudeFromHPR(latR, lonR, heading, pitch, roll){
+    var b = enuBasis(latR, lonR);
+    var ch = Math.cos(heading), sh = Math.sin(heading);
+    var fwdH = vnorm(V(b.north.x*ch + b.east.x*sh, b.north.y*ch + b.east.y*sh, b.north.z*ch + b.east.z*sh));
+    var cp = Math.cos(pitch), sp = Math.sin(pitch);
+    var dir = vnorm(V(fwdH.x*cp + b.up.x*sp, fwdH.y*cp + b.up.y*sp, fwdH.z*cp + b.up.z*sp));
+    var r0 = vcross(dir, b.up);
+    var right;
+    if(vlen(r0) < 1e-4){                  // straight up/down: right comes from heading
+      right = vnorm(V(b.east.x*ch - b.north.x*sh, b.east.y*ch - b.north.y*sh, b.east.z*ch - b.north.z*sh));
+    } else {
+      right = vnorm(r0);
+    }
+    var up = vcross(right, dir);
+    if(roll){
+      right = vrot(right, dir, roll);
+      up = vrot(up, dir, roll);
+    }
+    return { dir: dir, up: up, right: vnorm(vcross(dir, up)) };
+  }
+  function normalizeTriad(){
+    var fs = fstate;
+    if(!fs.dir || !fs.up) return;
+    fs.dir = vnorm(fs.dir);
+    var r = vcross(fs.dir, fs.up);
+    if(vlen(r) < 1e-8) return;
+    fs.right = vnorm(r);
+    fs.up = vnorm(vcross(fs.right, fs.dir));
+  }
+  function syncAttitudeReadout(latR, lonR){
+    var fs = fstate;
+    if(!fs.dir || !fs.up) return;
+    var b = enuBasis(latR, lonR);
+    var e = vdot(fs.dir, b.east), n = vdot(fs.dir, b.north), u = vdot(fs.dir, b.up);
+    var hlen = Math.sqrt(e*e + n*n);
+    if(hlen > 0.02){ fs.heading = normAng(Math.atan2(e, n)); }
+    fs.pitch = Math.asin(Math.max(-1, Math.min(1, u)));
+    if(hlen > 0.05){
+      var rightLevel = vnorm(vcross(fs.dir, b.up));
+      var upLevel = vcross(rightLevel, fs.dir);
+      fs.roll = Math.atan2(vdot(fs.up, rightLevel), vdot(fs.up, upLevel));
+    }
+  }
+  function startLevel(){
+    var fs = fstate;
+    if(!fs.on || fs.crashed) return;
+    fs.autoClimb = false;
+    fs.waypoint = null;
+    if(Math.abs(fs.pitch) < rad(0.6) && Math.abs(fs.roll) < rad(0.6)){
+      fs.leveling = false;
+      fs.pitch = 0; fs.roll = 0;
+      btnLevel.classList.remove('on');
+      return;
+    }
+    fs.leveling = true;
+    btnLevel.classList.add('on');
+    showHint('↺ 수평 자세로 복귀 중…', 1400);
+  }
+
+  /* ---------- landscape fullscreen ---------- */
+  function fsApi(){
+    var el = document.documentElement;
+    return el.requestFullscreen || el.webkitRequestFullscreen || null;
+  }
+  function isFullscreen(){
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+  function updateFsUI(){
+    var supported = !!fsApi();
+    btnFs.classList.toggle('hidden', !supported);
+    if(btnFs2) btnFs2.classList.toggle('hidden', !supported);
+    var on = isFullscreen();
+    btnFs.classList.toggle('on', on);
+    btnFs.innerHTML = on ? '⤢ <span class="fs-lg">전체화면 해제</span>' : '⛶ <span class="fs-lg">가로 전체화면</span>';
+  }
+  function toggleLandscapeFullscreen(){
+    if(isFullscreen()){
+      try{ if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); }catch(e){}
+      var ex = document.exitFullscreen || document.webkitExitFullscreen;
+      if(ex){ try{ var pe = ex.call(document); if(pe && pe.catch) pe.catch(function(){}); }catch(e){} }
+      return;
+    }
+    var req = fsApi();
+    if(!req){ showHint('이 브라우저는 전체화면을 지원하지 않아요', 2200); return; }
+    var p = null;
+    try{ p = req.call(document.documentElement, { navigationUI:'hide' }); }
+    catch(e){ try{ p = req.call(document.documentElement); }catch(e2){ p = null; } }
+    var after = function(){
+      try{
+        if(screen.orientation && screen.orientation.lock){
+          var q = screen.orientation.lock('landscape');
+          if(q && q.catch) q.catch(function(){});
+        }
+      }catch(e){}
+    };
+    if(p && p.then){
+      p.then(after).catch(function(){ showHint('전체화면 전환을 허용하지 않았어요', 2000); });
+    } else {
+      after();
+    }
+  }
+  function isNarrowPortrait(){
+    try{ return window.innerHeight > window.innerWidth && window.innerWidth <= 760; }catch(e){ return false; }
+  }
+  function updateFlightToolsUI(){
+    updateFsUI();
+    var showRot = fstate.on && isNarrowPortrait() && !fstate.rotHintClosed && !document.body.classList.contains('land-view');
+    fRotateHint.classList.toggle('hidden', !showRot);
+  }
+  function syncLandViewClass(){
+    var land = false;
+    try{ land = window.matchMedia('(orientation: landscape) and (max-height: 560px)').matches; }catch(e){}
+    document.body.classList.toggle('land-view', land);
+    updateFlightToolsUI();
+  }
+
+  /* ---------- crash explosion: Web Audio boom ---------- */
+  var boomAudioCtx = null;
+  function playBoomAudio(){
+    try{
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return;
+      if(!boomAudioCtx) boomAudioCtx = new AC();
+      var ctx = boomAudioCtx;
+      if(ctx.state === 'suspended'){ try{ ctx.resume(); }catch(e){} }
+      var t0 = ctx.currentTime + 0.01;
+      var sr = ctx.sampleRate;
+      // 1) filtered noise burst
+      var dur = 1.5, len = Math.floor(sr * dur);
+      var buf = ctx.createBuffer(1, len, sr);
+      var data = buf.getChannelData(0);
+      for(var i = 0; i < len; i++){
+        var k = i / len;
+        data[i] = (Math.random()*2 - 1) * Math.pow(1 - k, 1.8);
+      }
+      var src = ctx.createBufferSource(); src.buffer = buf;
+      var lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(2400, t0);
+      lp.frequency.exponentialRampToValueAtTime(70, t0 + 1.2);
+      var g1 = ctx.createGain();
+      g1.gain.setValueAtTime(0.0001, t0);
+      g1.gain.exponentialRampToValueAtTime(0.85, t0 + 0.025);
+      g1.gain.exponentialRampToValueAtTime(0.0008, t0 + 1.35);
+      src.connect(lp); lp.connect(g1); g1.connect(ctx.destination);
+      src.start(t0); src.stop(t0 + dur);
+      // 2) sub-bass drop oscillator
+      var osc = ctx.createOscillator(); osc.type = 'sine';
+      osc.frequency.setValueAtTime(120, t0);
+      osc.frequency.exponentialRampToValueAtTime(26, t0 + 0.95);
+      var g2 = ctx.createGain();
+      g2.gain.setValueAtTime(0.0001, t0);
+      g2.gain.exponentialRampToValueAtTime(0.95, t0 + 0.03);
+      g2.gain.exponentialRampToValueAtTime(0.0008, t0 + 1.25);
+      osc.connect(g2); g2.connect(ctx.destination);
+      osc.start(t0); osc.stop(t0 + 1.3);
+      // 3) short metallic crack
+      var len2 = Math.floor(sr * 0.22);
+      var buf2 = ctx.createBuffer(1, len2, sr);
+      var d2 = buf2.getChannelData(0);
+      for(var j = 0; j < len2; j++){ d2[j] = (Math.random()*2 - 1) * Math.pow(1 - j/len2, 3); }
+      var s2 = ctx.createBufferSource(); s2.buffer = buf2;
+      var hp = ctx.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = 2600; hp.Q.value = 0.8;
+      var g3 = ctx.createGain(); g3.gain.setValueAtTime(0.5, t0); g3.gain.exponentialRampToValueAtTime(0.001, t0 + 0.2);
+      s2.connect(hp); hp.connect(g3); g3.connect(ctx.destination); s2.start(t0); s2.stop(t0 + 0.22);
+    }catch(e){}
+  }
+
+  /* ---------- crash explosion: full-screen 2D canvas particles ---------- */
+  var boom = { raf: 0, active: false, t0: 0, w: 0, h: 0, cx: 0, cy: 0, parts: [] };
+  var boomCtx = null;
+  try{ boomCtx = boomCanvas.getContext('2d'); }catch(e){ boomCtx = null; }
+
+  function startBoomCanvas(){
+    if(!boomCtx) return;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var w = window.innerWidth || 800, h = window.innerHeight || 600;
+    boom.w = w; boom.h = h;
+    boomCanvas.width = Math.round(w * dpr);
+    boomCanvas.height = Math.round(h * dpr);
+    boomCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    boom.cx = w * 0.5; boom.cy = h * 0.5;
+    boom.active = true;
+    boom.t0 = performance.now();
+    boom.parts = [];
+    var scale = Math.min(w, h) / 700; if(scale < 0.55) scale = 0.55;
+    for(var i = 0; i < 180; i++){
+      var a = Math.random() * Math.PI * 2;
+      var sp = (Math.random() * Math.random() * 0.9 + 0.08) * 780 * scale;
+      var kk = Math.random();
+      var p = {
+        x: boom.cx + Math.cos(a) * 8, y: boom.cy + Math.sin(a) * 8,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.9 - 40 * scale,
+        r: 0, kind: kk < 0.46 ? 'core' : kk < 0.72 ? 'fire' : kk < 0.88 ? 'smoke' : 'spark',
+        born: Math.random() * 0.14, life: 0, drag: 1
+      };
+      if(p.kind === 'core'){ p.r = (6 + Math.random()*16) * scale; p.life = 0.7 + Math.random()*0.9; p.drag = 2.6; }
+      else if(p.kind === 'fire'){ p.r = (10 + Math.random()*26) * scale; p.life = 0.8 + Math.random()*1.1; p.drag = 2.2; p.vx *= 0.8; p.vy *= 0.8; }
+      else if(p.kind === 'smoke'){ p.r = (26 + Math.random()*46) * scale; p.life = 1.6 + Math.random()*1.6; p.drag = 1.6; p.vx *= 0.42; p.vy = p.vy * 0.42 - 30 * scale; }
+      else { p.r = (1.2 + Math.random()*2.2) * scale; p.life = 0.7 + Math.random()*1.2; p.drag = 0.35; p.vx *= 1.45; p.vy *= 1.45; }
+      boom.parts.push(p);
+    }
+  }
+
+  function stopBoomCanvas(){
+    boom.active = false;
+    if(boom.raf){ try{ cancelAnimationFrame(boom.raf); }catch(e){} boom.raf = 0; }
+    try{
+      boomCtx.setTransform(1, 0, 0, 1, 0, 0);
+      boomCtx.clearRect(0, 0, boomCanvas.width, boomCanvas.height);
+    }catch(e){}
+    boomCanvas.classList.remove('on');
+    boom.parts = [];
+  }
+
+  function drawBoom(){
+    if(!boom.active || !boomCtx) return;
+    var t = (performance.now() - boom.t0) / 1000;
+    var ctx = boomCtx, w = boom.w, h = boom.h, cx = boom.cx, cy = boom.cy;
+    var scale = Math.min(w, h) / 700; if(scale < 0.55) scale = 0.55;
+    ctx.clearRect(0, 0, w, h);
+
+    // expanding shockwave ring
+    if(t < 1.4){
+      var k = Math.min(1, t / 1.3);
+      var ease = 1 - Math.pow(1 - k, 3);
+      var R = ease * Math.max(w, h) * 0.56;
+      var alpha = (1 - k) * 0.95;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.lineWidth = (1 - k) * 24 * scale + 2;
+      ctx.strokeStyle = 'rgba(255,180,80,' + alpha.toFixed(3) + ')';
+      ctx.shadowColor = 'rgba(255,140,40,0.9)';
+      ctx.shadowBlur = 30 * scale;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // white-orange core flash
+    if(t < 0.85){
+      var fk = t / 0.85;
+      var fa = Math.pow(1 - fk, 1.5);
+      var fr = (0.10 + fk * 0.5) * Math.max(w, h) * 0.6;
+      var grd = ctx.createRadialGradient(cx, cy, 0, cx, cy, fr);
+      grd.addColorStop(0, 'rgba(255,255,255,' + (0.98 * fa).toFixed(3) + ')');
+      grd.addColorStop(0.28, 'rgba(255,236,170,' + (0.92 * fa).toFixed(3) + ')');
+      grd.addColorStop(0.55, 'rgba(255,140,40,' + (0.75 * fa).toFixed(3) + ')');
+      grd.addColorStop(1, 'rgba(255,60,0,0)');
+      ctx.fillStyle = grd;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // particles
+    var parts = boom.parts;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for(var i = 0; i < parts.length; i++){
+      var p = parts[i];
+      var pt = t - p.born;
+      if(pt < 0 || pt > p.life) continue;
+      var drag = p.drag || 1;
+      var f = (1 - Math.exp(-drag * pt)) / drag;
+      var grav = p.kind === 'spark' ? 560 : p.kind === 'smoke' ? -14 : 220;
+      var x = p.x + p.vx * f;
+      var y = p.y + p.vy * f + 0.5 * grav * scale * pt * pt;
+      var lifeK = pt / p.life;
+      var a = Math.pow(1 - lifeK, 1.4);
+      if(p.kind === 'core'){
+        var rad = p.r * (0.5 + 1.3 * (1 - Math.pow(1 - Math.min(1, lifeK * 2.2), 2)));
+        var g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+        g.addColorStop(0, 'rgba(255,250,220,' + (0.95 * a).toFixed(3) + ')');
+        g.addColorStop(0.45, 'rgba(255,170,60,' + (0.8 * a).toFixed(3) + ')');
+        g.addColorStop(1, 'rgba(220,40,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
+      } else if(p.kind === 'fire'){
+        var rad2 = p.r * (0.7 + lifeK * 1.4);
+        var g2 = ctx.createRadialGradient(x, y, 0, x, y, rad2);
+        g2.addColorStop(0, 'rgba(255,225,140,' + (0.85 * a).toFixed(3) + ')');
+        g2.addColorStop(0.4, 'rgba(255,130,30,' + (0.65 * a).toFixed(3) + ')');
+        g2.addColorStop(1, 'rgba(120,20,0,0)');
+        ctx.fillStyle = g2;
+        ctx.beginPath(); ctx.arc(x, y, rad2, 0, Math.PI * 2); ctx.fill();
+      } else if(p.kind === 'smoke'){
+        var rad3 = p.r * (0.8 + lifeK * 1.9);
+        ctx.globalCompositeOperation = 'source-over';
+        var g3 = ctx.createRadialGradient(x, y, 0, x, y, rad3);
+        g3.addColorStop(0, 'rgba(52,46,44,' + (0.42 * a).toFixed(3) + ')');
+        g3.addColorStop(0.65, 'rgba(34,30,28,' + (0.3 * a).toFixed(3) + ')');
+        g3.addColorStop(1, 'rgba(20,18,18,0)');
+        ctx.fillStyle = g3;
+        ctx.beginPath(); ctx.arc(x, y, rad3, 0, Math.PI * 2); ctx.fill();
+        ctx.globalCompositeOperation = 'lighter';
+      } else {
+        var spd = Math.sqrt(p.vx * p.vx + p.vy * p.vy) * Math.exp(-drag * pt);
+        var dirx = p.vx, diry = p.vy + grav * scale * pt;
+        var dl = Math.sqrt(dirx * dirx + diry * diry) || 1;
+        var tail = Math.min(34 * scale, spd * 0.045 + 3);
+        ctx.strokeStyle = 'rgba(255,214,120,' + (0.95 * a).toFixed(3) + ')';
+        ctx.lineWidth = Math.max(1, p.r);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - dirx / dl * tail, y - diry / dl * tail);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // lingering ember glow
+    if(t < 2.8){
+      var ea = Math.max(0, 0.34 * (1 - t / 2.8));
+      var eg = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.45);
+      eg.addColorStop(0, 'rgba(255,120,30,' + (ea * 0.5).toFixed(3) + ')');
+      eg.addColorStop(1, 'rgba(255,60,0,0)');
+      ctx.fillStyle = eg; ctx.fillRect(0, 0, w, h);
+    }
+
+    if(t < 3.6){
+      boom.raf = requestAnimationFrame(drawBoom);
+    } else {
+      stopBoomCanvas();
+    }
+  }
+
+  function triggerExplosion(reason){
+    var fs = fstate;
+    if(fs.crashed || !fs.on) return;
+    var cam = state.viewer.camera;
+    var pc = cam.positionCartographic;
+    var kmh = Math.round(fs.speed * 3.6);
+    var lat = deg(pc.latitude), lon = deg(pc.longitude);
+    fs.crashed = true;
+    fs.crashReason = reason;
+    fs.leveling = false;
+    fs.waypoint = null;
+    fs.boostLock = false;
+    fs.boostNow = false;
+    btnLevel.classList.remove('on');
+    document.body.classList.remove('boost-on');
+    fSpeedGauge.classList.remove('boost');
+    fJet.classList.remove('boost');
+    fPullUp.classList.remove('on');
+    fPaused.classList.remove('on');
+    resetInputs();
+
+    playBoomAudio();
+    startBoomCanvas();
+    boomCanvas.classList.add('on');
+    if(boom.raf){ try{ cancelAnimationFrame(boom.raf); }catch(e){} }
+    boom.raf = requestAnimationFrame(drawBoom);
+
+    document.body.classList.remove('crash-shake');
+    void document.body.offsetWidth;
+    document.body.classList.add('crash-shake');
+    setTimeout(function(){ document.body.classList.remove('crash-shake'); }, 650);
+
+    crashReasonEl.textContent = (reason === 'building' ? '건물 충돌' : '지면 충돌');
+    crashSpeedEl.textContent = kmh + ' km/h';
+    crashCoordsEl.textContent = lat.toFixed(5) + ', ' + lon.toFixed(5);
+    crashCard.classList.remove('show');
+    crashCard.setAttribute('aria-hidden', 'false');
+    if(fs.cardTimer){ clearTimeout(fs.cardTimer); fs.cardTimer = null; }
+    fs.cardTimer = setTimeout(function(){
+      fs.cardTimer = null;
+      if(fstate.crashed && fstate.on) crashCard.classList.add('show');
+    }, 520);
+  }
+
+  function respawnFlight(){
+    var fs = fstate;
+    if(!fs.on || !fs.crashed) return;
+    var C = state.C, cam = state.viewer.camera;
+    var pc = cam.positionCartographic;
+    var latR = pc.latitude, lonR = pc.longitude;
+    var gh = getGround(latR, lonR);
+    var alt = gh + 220;                   // respawn 220m above the crash spot
+    var hdg = isFinite(fs.heading) ? fs.heading : 0;
+    var att = attitudeFromHPR(latR, lonR, hdg, 0, 0);
+    fs.dir = att.dir; fs.up = att.up; fs.right = att.right;
+    fs.heading = hdg; fs.pitch = 0; fs.roll = 0;
+    fs.crashed = false;
+    fs.crashReason = '';
+    fs.leveling = false;
+    fs.autoClimb = false;
+    fs.paused = false;
+    fs.boostLock = false;
+    fs.waypoint = null;
+    fs.throttle = 1;
+    fs.speed = (THROTTLES[1].kmh / 3.6) * 0.8;
+    fs.agl = 220;
+    fs.graceUntil = performance.now() + 1800;
+    fs.last = {};
+    if(fs.cardTimer){ clearTimeout(fs.cardTimer); fs.cardTimer = null; }
+    crashCard.classList.remove('show');
+    crashCard.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('crash-shake');
+    stopBoomCanvas();
+    updateThrottleUI();
+    try{
+      cam.setView({
+        destination: C.Cartesian3.fromRadians(lonR, latR, alt),
+        orientation: { heading: hdg, pitch: 0, roll: 0 }
+      });
+    }catch(e){}
+    showHint('🛫 다시 이륙 — 고도 220m · 수평 비행', 2200);
+    updateCoords();
+  }
+
+  /* ---------- 3D building collision (forward ray look-ahead) ---------- */
+  function checkBuildingCollision(cam, dt){
+    var C = state.C, scene = state.viewer.scene, fs = fstate;
+    var look = Math.max(12, fs.speed * dt * 2.4);
+    var pos = cam.positionWC;
+    var dirC = toC3(fs.dir);
+    try{
+      if(typeof scene.drillPickFromRay === 'function' || typeof scene.pickFromRay === 'function'){
+        var ray = new C.Ray(pos, dirC);
+        var hits = null;
+        if(typeof scene.drillPickFromRay === 'function'){
+          hits = scene.drillPickFromRay(ray, 4, [], 1, 1);
+        } else {
+          var one = scene.pickFromRay(ray, [], 1, 1);
+          hits = one ? [one] : [];
+        }
+        if(hits && hits.length){
+          for(var i = 0; i < hits.length; i++){
+            var h = hits[i];
+            if(!h) continue;
+            var obj = h.object || h.primitive || null;
+            if(!obj || obj === scene.globe) continue;
+            var p = h.position || h.positionGlobe;
+            if(!p) continue;
+            var d = C.Cartesian3.distance(pos, p);
+            if(d <= look) return { dist: d, what: obj };
+          }
+        }
+        return null;
+      }
+    }catch(e){}
+    // fallback: sampleHeight ahead (includes 3D tiles on builds that support it)
+    try{
+      if(typeof scene.sampleHeight === 'function'){
+        var ahead = new C.Cartesian3(pos.x + dirC.x * look, pos.y + dirC.y * look, pos.z + dirC.z * look);
+        var carto = C.Cartographic.fromCartesian(ahead);
+        if(carto){
+          var sh = scene.sampleHeight(carto);
+          if(typeof sh === 'number' && isFinite(sh)){
+            var gh = getGround(carto.latitude, carto.longitude);
+            if(sh > gh + 6 && carto.height <= sh + 1.0) return { dist: look, what: 'sampleHeight' };
+          }
+        }
+      }
+    }catch(e){}
+    return null;
   }
 
   function buildFlightHud(){
@@ -1383,7 +2013,7 @@
     var svg = '';
     svg += '<line x1="' + (cx - 340) + '" y1="' + cy + '" x2="' + (cx - 46) + '" y2="' + cy + '" stroke="rgba(160,247,255,.95)" stroke-width="2.4"/>';
     svg += '<line x1="' + (cx + 46) + '" y1="' + cy + '" x2="' + (cx + 340) + '" y2="' + cy + '" stroke="rgba(160,247,255,.95)" stroke-width="2.4"/>';
-    for(var pd = -50; pd <= 50; pd += 5){
+    for(var pd = -85; pd <= 85; pd += 5){
       if(pd === 0) continue;
       var y = cy - pd * HORIZON_PPD;
       var isMajor = (pd % 10 === 0);
@@ -1507,34 +2137,62 @@
       fstate.boostLock = false;
       fstate.waypoint = null;
       fstate.throttle = 1;
-      fstate.roll = 0;
-      fstate.heading = normAng(cam.heading);
-      fstate.pitch = Math.max(rad(-15), Math.min(rad(25), cam.pitch));
+      fstate.crashed = false;
+      fstate.crashReason = '';
+      fstate.leveling = false;
       var pc = cam.positionCartographic;
       var gh = getGround(pc.latitude, pc.longitude);
       var agl = pc.height - gh;
+      // start level on the camera's current heading (triad attitude, full 360° aerobatics)
+      var cdir = cam.directionWC;
+      var b0 = enuBasis(pc.latitude, pc.longitude);
+      var cdirD = { x: cdir.x, y: cdir.y, z: cdir.z };
+      var he = vdot(cdirD, b0.east), hn = vdot(cdirD, b0.north);
+      var startHeading = (Math.sqrt(he*he + hn*hn) > 0.02) ? Math.atan2(he, hn) : normAng(cam.heading);
       fstate.autoClimb = agl < 160;
-      if(fstate.autoClimb) fstate.pitch = Math.max(fstate.pitch, rad(22));
-      else fstate.pitch = Math.min(Math.max(fstate.pitch, rad(-3)), rad(8));
+      var startPitch = fstate.autoClimb ? rad(18) : 0;
+      var att0 = attitudeFromHPR(pc.latitude, pc.longitude, startHeading, startPitch, 0);
+      fstate.dir = att0.dir; fstate.up = att0.up; fstate.right = att0.right;
+      fstate.heading = startHeading; fstate.pitch = startPitch; fstate.roll = 0;
+      try{ cam.setView({ orientation: { heading: startHeading, pitch: startPitch, roll: 0 } }); }catch(e){}
       fstate.speed = Math.max((THROTTLES[1].kmh / 3.6) * 0.8, 32);
       fstate.last = {};
       fstate.boostNow = false;
+      fstate.graceUntil = performance.now() + 1600;
+      fstate.colFrame = 0;
       document.body.classList.add('flight-on');
       document.body.classList.remove('boost-on');
+      document.body.classList.remove('crash-shake');
       btnFlight.classList.add('on-flight');
       btnFlight.setAttribute('aria-pressed', 'true');
       fPaused.classList.remove('on');
+      fPullUp.classList.remove('on');
+      btnLevel.classList.remove('on');
+      crashCard.classList.remove('show');
+      crashCard.setAttribute('aria-hidden', 'true');
+      stopBoomCanvas();
       if(fpPauseIc) fpPauseIc.textContent = '⏸';
       resetInputs();
       updateThrottleUI();
       setPadVisible(state.padVisible);
+      updateFlightToolsUI();
       document.getElementById('flightHud').setAttribute('aria-hidden', 'false');
-      showHint('✈️ 비행 모드 ON — W/S 상승·하강 · A/D 선회 · Q/E 속도 · Shift 부스터 · Space 일시정지', 4600);
+      showHint('✈️ 비행 모드 ON — W/S 루프 · A/D 롤 · R 수평 · Q/E 속도 · Shift 부스터 · Space 일시정지 · 부딪히면 💥', 5000);
     } else {
       fstate.on = false;
       fstate.paused = false;
       fstate.boostLock = false;
       fstate.waypoint = null;
+      fstate.crashed = false;
+      fstate.crashReason = '';
+      fstate.leveling = false;
+      if(fstate.cardTimer){ clearTimeout(fstate.cardTimer); fstate.cardTimer = null; }
+      crashCard.classList.remove('show');
+      crashCard.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('crash-shake');
+      stopBoomCanvas();
+      btnLevel.classList.remove('on');
+      fRotateHint.classList.add('hidden');
       document.body.classList.remove('flight-on');
       document.body.classList.remove('boost-on');
       btnFlight.classList.remove('on-flight');
@@ -1565,11 +2223,12 @@
     var C = state.C, cam = state.viewer.camera;
     if(!C || !cam) return;
     var fs = fstate;
+    if(fs.crashed || !fs.dir) return;
 
     // --- inputs ---
-    var turnIn = 0;
-    if(active.l || active.rotl || fpad.left) turnIn -= 1;
-    if(active.r || active.rotr || fpad.right) turnIn += 1;
+    var rollIn = 0;
+    if(active.l || active.rotl || fpad.left) rollIn -= 1;
+    if(active.r || active.rotr || fpad.right) rollIn += 1;
     var pitchIn = 0;
     if(active.f || active.pitchup || fpad.up) pitchIn += 1;
     if(active.b || active.pitchdown || fpad.down) pitchIn -= 1;
@@ -1580,11 +2239,20 @@
     var gh = getGround(latR, lonR);
     var agl = pc.height - gh;
     var latD = deg(latR), lonD = deg(lonR);
+    var basis = enuBasis(latR, lonR);
 
-    // --- waypoint guidance ---
-    var guideTurn = 0, guidePitch = null;
+    // current attitude readout from the triad
+    syncAttitudeReadout(latR, lonR);
+
+    // manual control cancels 수평 auto-level
+    if((pitchIn !== 0 || rollIn !== 0) && fs.leveling){
+      fs.leveling = false;
+      btnLevel.classList.remove('on');
+    }
+
+    // --- waypoint guidance (yaw around local vertical + pitch around local right) ---
     var wp = fs.waypoint;
-    if(wp && !fs.paused){
+    if(wp && !fs.paused && !fs.leveling){
       var dNorth = (wp.lat - latD) * 111320;
       var dEast = (wp.lon - lonD) * 111320 * Math.cos(latR);
       var hdist = Math.sqrt(dNorth * dNorth + dEast * dEast);
@@ -1596,41 +2264,80 @@
       } else {
         var bearing = Math.atan2(dEast, dNorth);
         var diff = normAng(bearing - fs.heading);
-        guideTurn = Math.max(-1, Math.min(1, diff * 2.4));
+        var yawStep = Math.max(-1, Math.min(1, diff * 2.4)) * rad(46) * dt;
+        fs.dir = vrot(fs.dir, basis.up, -yawStep);
+        fs.up  = vrot(fs.up,  basis.up, -yawStep);
         var diffAlt = wp.targetAlt - pc.height;
         var lookDist = Math.max(hdist, 260);
-        guidePitch = Math.max(rad(-26), Math.min(rad(28), Math.atan2(diffAlt, lookDist) * 1.15));
+        var guidePitch = Math.max(rad(-26), Math.min(rad(28), Math.atan2(diffAlt, lookDist) * 1.15));
         if(agl < 70) guidePitch = Math.max(guidePitch, rad(10));
+        var dp = guidePitch - fs.pitch;
+        var pStep = Math.max(-rad(40) * dt, Math.min(rad(40) * dt, dp));
+        if(Math.abs(pStep) > 1e-6){
+          fs.dir = vrot(fs.dir, fs.right, pStep);
+          fs.up  = vrot(fs.up,  fs.right, pStep);
+        }
+        // cosmetic bank toward the turn
+        syncAttitudeReadout(latR, lonR);
+        if(Math.abs(fs.pitch) < rad(50) && Math.abs(fs.roll) < rad(80)){
+          var targetRoll = Math.max(-1, Math.min(1, diff * 2.4)) * rad(35);
+          var dRoll = normAng(targetRoll - fs.roll);
+          var rStep = Math.max(-rad(70) * dt, Math.min(rad(70) * dt, dRoll));
+          fs.right = vrot(fs.right, fs.dir, rStep);
+          fs.up    = vrot(fs.up, fs.dir, rStep);
+        }
+        syncAttitudeReadout(latR, lonR);
+      }
+    } else if(fs.autoClimb && !fs.paused){
+      // entry climb from low altitude
+      syncAttitudeReadout(latR, lonR);
+      if(fs.pitch < rad(18)){
+        var ac = Math.min(rad(18) - fs.pitch, rad(30) * dt);
+        fs.dir = vrot(fs.dir, fs.right, ac);
+        fs.up  = vrot(fs.up,  fs.right, ac);
+      }
+      if(agl >= 158) fs.autoClimb = false;
+    } else if(fs.leveling && !fs.paused){
+      // 수평 quick-level: roll wings-level around the nose, then pitch to the horizon
+      syncAttitudeReadout(latR, lonR);
+      if(Math.abs(fs.pitch) < rad(85)){
+        var lr = -fs.roll * Math.min(1, dt * LEVEL_RATE);
+        fs.right = vrot(fs.right, fs.dir, lr);
+        fs.up    = vrot(fs.up, fs.dir, lr);
+      }
+      syncAttitudeReadout(latR, lonR);
+      var lp = -fs.pitch * Math.min(1, dt * LEVEL_RATE);
+      fs.dir = vrot(fs.dir, fs.right, lp);
+      fs.up  = vrot(fs.up,  fs.right, lp);
+      syncAttitudeReadout(latR, lonR);
+      if(Math.abs(fs.pitch) < rad(0.6) && Math.abs(fs.roll) < rad(0.6)){
+        fs.leveling = false;
+        fs.pitch = 0; fs.roll = 0;
+        btnLevel.classList.remove('on');
+      }
+    } else if(!fs.paused){
+      // --- arcobatic controls: local body-frame rotations, nothing clamped (full 360°) ---
+      if(pitchIn !== 0){
+        var pa = pitchIn * PITCH_RATE * dt;
+        fs.dir = vrot(fs.dir, fs.right, pa);
+        fs.up  = vrot(fs.up,  fs.right, pa);
+      }
+      if(rollIn !== 0){
+        var ra = rollIn * ROLL_RATE * dt;
+        fs.right = vrot(fs.right, fs.dir, ra);
+        fs.up    = vrot(fs.up,    fs.dir, ra);
+      }
+      syncAttitudeReadout(latR, lonR);
+      // coordinated turn assist: banked and hands-off → nose follows the lift vector
+      if(pitchIn === 0 && rollIn === 0 && Math.abs(fs.pitch) < rad(45) && Math.abs(fs.roll) < rad(80) && Math.abs(fs.roll) > rad(1.5)){
+        var bankNorm = Math.max(-2, Math.min(2, fs.roll / rad(35)));
+        var turnAng = -bankNorm * rad(42) * dt;   // bank right (+roll) → heading right
+        fs.dir = vrot(fs.dir, basis.up, turnAng);
+        fs.up  = vrot(fs.up,  basis.up, turnAng);
       }
     }
-
-    // --- bank / roll ---
-    var rollTarget = 0;
-    if(!fs.paused){
-      if(turnIn !== 0) rollTarget = turnIn * rad(35);
-      else if(guideTurn !== 0) rollTarget = guideTurn * rad(35);
-    }
-    fs.roll += (rollTarget - fs.roll) * (1 - Math.exp(-dt * 6.5));
-    fs.roll = Math.max(rad(-35), Math.min(rad(35), fs.roll));
-
-    // --- heading turns proportionally to bank ---
-    if(!fs.paused){
-      fs.heading = normAng(fs.heading + (fs.roll / rad(35)) * rad(42) * dt);
-    }
-
-    // --- pitch ---
-    if(fs.autoClimb && !fs.paused){
-      fs.pitch += (rad(22) - fs.pitch) * Math.min(1, dt * 2.6);
-      if(agl >= 158) fs.autoClimb = false;
-    } else if(guidePitch !== null && !fs.paused){
-      fs.pitch += (guidePitch - fs.pitch) * Math.min(1, dt * 2.4);
-    } else if(pitchIn !== 0 && !fs.paused){
-      fs.pitch += pitchIn * rad(42) * dt;
-    } else if(!fs.paused && agl > 70){
-      // gentle arcade auto-level: settle to cruise altitude after a climb or waypoint pass
-      fs.pitch += (0 - fs.pitch) * Math.min(1, dt * 1.2);
-    }
-    fs.pitch = Math.max(rad(-55), Math.min(rad(55), fs.pitch));
+    normalizeTriad();
+    syncAttitudeReadout(latR, lonR);
 
     // --- throttle / speed ---
     var baseKmh = THROTTLES[fs.throttle].kmh;
@@ -1646,57 +2353,39 @@
       cam.frustum.fov = curFov + (fovTarget - curFov) * Math.min(1, dt * 5);
     }catch(e){}
 
-    // --- move along flight vector ---
-    if(fs.speed > 0.01){
-      var dist = fs.speed * dt;
-      var ce = Math.cos(fs.pitch) * Math.sin(fs.heading);
-      var cn = Math.cos(fs.pitch) * Math.cos(fs.heading);
-      var cu = Math.sin(fs.pitch);
-      var dir = null;
-      try{
-        var enu = C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromRadians(lonR, latR, 0));
-        dir = C.Matrix4.multiplyByPointAsVector(enu, new C.Cartesian3(ce, cn, cu), new C.Cartesian3());
-      }catch(e){ dir = null; }
-      if(!dir){
-        cam.setView({ orientation: { heading: fs.heading, pitch: fs.pitch, roll: fs.roll } });
-        dir = cam.directionWC;
-      }
-      var cur = cam.positionWC;
-      var next = new C.Cartesian3(cur.x + dir.x * dist, cur.y + dir.y * dist, cur.z + dir.z * dist);
-      cam.setView({ destination: next, orientation: { heading: fs.heading, pitch: fs.pitch, roll: fs.roll } });
-    } else {
-      cam.setView({ orientation: { heading: fs.heading, pitch: fs.pitch, roll: fs.roll } });
-    }
+    // --- move along the aircraft's nose vector (true 3D direction) ---
+    var dist = fs.paused ? 0 : fs.speed * dt;
+    var cur = cam.positionWC;
+    var next = new C.Cartesian3(cur.x + fs.dir.x * dist, cur.y + fs.dir.y * dist, cur.z + fs.dir.z * dist);
+    cam.setView({
+      destination: next,
+      orientation: { direction: toC3(fs.dir), up: toC3(fs.up) }
+    });
 
-    // --- ground clearance & ceiling safety ---
+    // --- soft ceiling at 4500m (attitude untouched so loops continue cleanly) ---
     var pc2 = cam.positionCartographic;
+    if(pc2.height > 4500){
+      try{
+        cam.setView({
+          destination: C.Cartesian3.fromRadians(pc2.longitude, pc2.latitude, 4500),
+          orientation: { direction: toC3(fs.dir), up: toC3(fs.up) }
+        });
+      }catch(e){}
+      pc2 = cam.positionCartographic;
+    }
     var gh2 = getGround(pc2.latitude, pc2.longitude);
     var agl2 = pc2.height - gh2;
-    if(pc2.height > 4500){
-      fs.pitch = Math.min(fs.pitch, rad(-4));
-      cam.setView({
-        destination: C.Cartesian3.fromRadians(pc2.longitude, pc2.latitude, 4500),
-        orientation: { heading: fs.heading, pitch: fs.pitch, roll: fs.roll }
-      });
-      pc2 = cam.positionCartographic;
-      gh2 = getGround(pc2.latitude, pc2.longitude);
-      agl2 = pc2.height - gh2;
-    }
-    if(agl2 < 25 && !fs.paused){
-      // gentle auto pull-up so the player never clips underground
-      fs.pitch = Math.min(rad(55), fs.pitch + rad(38) * dt);
-      if(agl2 < 15){
-        fs.pitch = Math.max(fs.pitch, rad(14));
-        cam.setView({
-          destination: C.Cartesian3.fromRadians(pc2.longitude, pc2.latitude, gh2 + 15),
-          orientation: { heading: fs.heading, pitch: fs.pitch, roll: fs.roll }
-        });
-        pc2 = cam.positionCartographic;
-        gh2 = getGround(pc2.latitude, pc2.longitude);
-        agl2 = pc2.height - gh2;
+    fs.agl = agl2;
+
+    // --- collisions (no auto pull-up: you can dive into the ground or a building) ---
+    if(!fs.paused && ts > fs.graceUntil){
+      if(agl2 <= CRASH_AGL){ triggerExplosion('ground'); return; }
+      fs.colFrame = (fs.colFrame || 0) + 1;
+      if((fs.colFrame & 1) === 0){
+        var hit = checkBuildingCollision(cam, dt);
+        if(hit){ triggerExplosion('building'); return; }
       }
     }
-    fs.agl = agl2;
 
     // --- HUD ---
     updateFlightHud(ts, boost);
@@ -1714,7 +2403,7 @@
     // smooth transforms every frame
     fCompassInner.style.transform = 'translateX(' + (-(COMPASS_CYCLE + hdeg * COMPASS_PPD)).toFixed(1) + 'px)';
     fHorizon.style.transform = 'rotate(' + (-rdeg).toFixed(2) + 'deg) translateY(' + (pdeg * HORIZON_PPD).toFixed(1) + 'px)';
-    fJet.style.transform = 'translateX(-50%) rotate(' + (rdeg * 0.9).toFixed(2) + 'deg) translateY(' + (pdeg * 0.55).toFixed(1) + 'px)';
+    fJet.style.transform = 'translateX(-50%) rotate(' + (rdeg * 0.9).toFixed(2) + 'deg) translateY(' + (-pdeg * 0.55).toFixed(1) + 'px)';
 
     var changedBoost = (boost !== fs.boostNow);
     if(changedBoost){
@@ -1740,7 +2429,7 @@
     if(L.pr !== prStr){ L.pr = prStr; fPitchRoll.textContent = prStr; }
     var barW = Math.max(4, Math.min(100, Math.round((kmh / 700) * 100)));
     if(L.bar !== barW){ L.bar = barW; fSpeedBar.style.width = barW + '%'; }
-    var pull = (fs.agl < 65 && !fs.paused);
+    var pull = (fs.agl < 60 && !fs.paused && !fs.crashed);
     if(L.pull !== pull){ L.pull = pull; fPullUp.classList.toggle('on', pull); }
   }
 
@@ -1883,6 +2572,18 @@
     setMode(state.mode === 'aerial' ? 'street' : 'aerial');
   });
   btnFlight.addEventListener('click', function(){ setFlight(!fstate.on); });
+  btnLevel.addEventListener('click', startLevel);
+  btnFs.addEventListener('click', toggleLandscapeFullscreen);
+  if(btnFs2) btnFs2.addEventListener('click', toggleLandscapeFullscreen);
+  btnRotateClose.addEventListener('click', function(){
+    fstate.rotHintClosed = true;
+    fRotateHint.classList.add('hidden');
+  });
+  btnRespawn.addEventListener('click', respawnFlight);
+  document.addEventListener('fullscreenchange', updateFsUI);
+  document.addEventListener('webkitfullscreenchange', updateFsUI);
+  window.addEventListener('resize', syncLandViewClass);
+  window.addEventListener('orientationchange', function(){ setTimeout(syncLandViewClass, 250); });
   btnBldg.addEventListener('click', toggleBuildings);
   btnBase.addEventListener('click', function(){ setBasemap(state.basemap === 'sat' ? 'map' : 'sat'); });
   btnStreet.addEventListener('click', openStreetView);
@@ -1895,6 +2596,8 @@
     bindKeys();
     buildFlightHud();
     bindFlightPad();
+    syncLandViewClass();
+    updateFlightToolsUI();
 
     var qk = '';
     try{
