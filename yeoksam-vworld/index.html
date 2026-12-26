@@ -2400,12 +2400,15 @@
     // --- collisions (no auto pull-up: you can dive into the ground or a building) ---
     if(!fs.paused && ts > fs.graceUntil){
       if(agl2 <= CRASH_AGL){ triggerExplosion('ground'); return; }
-      fs.colFrame = (fs.colFrame || 0) + 1;
-      if(fs.colFrame % 4 === 0){
-        // 4프레임 간격 검사 → 그 사이 비행 거리의 2.4배 + 최소 14m 룩어헤드
-        var look = Math.max(14, fs.speed * dt * 4 * 2.4);
-        var hit = checkBuildingCollision(cam, look);
-        if(hit){ triggerExplosion('building'); return; }
+      // 건물 충돌 검사는 건물 높이 범위(AGL 260m 미만)에서만 — 고고도 루프·롤 중엔 픽 비용 없음
+      if(agl2 < 260){
+        fs.colFrame = (fs.colFrame || 0) + 1;
+        if(fs.colFrame % 4 === 0){
+          // 4프레임 간격 검사 → 그 사이 비행 거리의 2.4배 + 최소 14m 룩어헤드
+          var look = Math.max(14, fs.speed * dt * 4 * 2.4);
+          var hit = checkBuildingCollision(cam, look);
+          if(hit){ triggerExplosion('building'); return; }
+        }
       }
     }
 
