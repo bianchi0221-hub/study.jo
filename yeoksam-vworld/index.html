@@ -2646,59 +2646,6 @@
     }
   }
 
-  /* ==== TEMP-TEST-HOOK (only when ?ft=1) — REMOVED BEFORE FINAL ==== */
-  if(/[?&]ft=1/.test(location.search)){
-    window.__ft = {
-      in: function(k, on){ if(k in fpad) fpad[k] = !!on; if(k in active) active[k] = !!on; },
-      sim: function(seconds){
-        var n = Math.max(1, Math.round(seconds / 0.05));
-        var t = performance.now();
-        for(var i = 0; i < n; i++){
-          try{ updateFlight(0.05, t + i * 50); }catch(e){ window.__ftErr = String(e); }
-          if(fstate.crashed) break;
-        }
-        fstate.hudTs = 0;
-        try{ updateFlightHud(performance.now(), !fstate.paused && !!(active.boost || fpad.boost || fstate.boostLock)); }catch(e){}
-        return this.st();
-      },
-      st: function(){
-        var cam = state.viewer ? state.viewer.camera : null;
-        var pc = cam ? cam.positionCartographic : null;
-        return {
-          on: fstate.on, crashed: fstate.crashed, crashReason: fstate.crashReason,
-          heading: +deg(fstate.heading).toFixed(1), pitch: +deg(fstate.pitch).toFixed(1), roll: +deg(fstate.roll).toFixed(1),
-          agl: Math.round(fstate.agl || 0), kmh: Math.round(fstate.speed * 3.6),
-          lat: pc ? +deg(pc.latitude).toFixed(5) : null, lon: pc ? +deg(pc.longitude).toFixed(5) : null, alt: pc ? Math.round(pc.height) : null,
-          leveling: fstate.leveling, paused: fstate.paused
-        };
-      },
-      tp: function(lat, lon, alt, hdg, pitch, speedKmh){
-        var C = state.C, cam = state.viewer.camera;
-        var att = attitudeFromHPR(rad(lat), rad(lon), rad(hdg), rad(pitch || 0), 0);
-        fstate.dir = att.dir; fstate.up = att.up; fstate.right = att.right;
-        fstate.heading = rad(hdg); fstate.pitch = rad(pitch || 0); fstate.roll = 0;
-        fstate.speed = (speedKmh || 200) / 3.6;
-        fstate.crashed = false; fstate.paused = false; fstate.leveling = false; fstate.waypoint = null; fstate.autoClimb = false;
-        fstate.graceUntil = 0; fstate.colFrame = 0;
-        try{ cam.setView({ destination: C.Cartesian3.fromRadians(rad(lon), rad(lat), alt), orientation: { direction: toC3(att.dir), up: toC3(att.up) } }); }catch(e){}
-        return this.st();
-      },
-      land: function(on){ document.body.classList.toggle('land-view', !!on); },
-      boomState: function(){ return { active: boom.active, t: +((performance.now() - boom.t0) / 1000).toFixed(2) }; },
-      boomHold: function(t){
-        if(!boomCtx) return { err: 'no ctx' };
-        if(!boom.parts.length) startBoomCanvas();
-        if(boom.raf){ try{ cancelAnimationFrame(boom.raf); }catch(e){} boom.raf = 0; }
-        boom.active = true;
-        boomCanvas.classList.add('on');
-        boom.t0 = performance.now() - t * 1000;
-        drawBoom();
-        if(boom.raf){ try{ cancelAnimationFrame(boom.raf); }catch(e){} boom.raf = 0; }
-        return { heldT: t, active: boom.active };
-      }
-    };
-  }
-
   boot();
 })();
 </script>
