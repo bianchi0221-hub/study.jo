@@ -45,16 +45,17 @@
     border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);
     padding:9px 14px 8px;min-width:0;max-width:62vw;
   }
-  .brand h1{margin:0;font-size:15.5px;font-weight:800;letter-spacing:-.02em;line-height:1.25;white-space:nowrap}
+  .brand h1{margin:0;font-size:15.5px;font-weight:800;letter-spacing:-.02em;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .brand h1 b{
     background:linear-gradient(90deg,#7dd3fc 0%,#a78bfa 100%);
     -webkit-background-clip:text;background-clip:text;color:transparent;
   }
-  .brand .sub{margin:2px 0 0;font-size:11px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+  .brand .sub{margin:2px 0 0;font-size:11px;font-weight:600;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .brand .coords{
-    margin:4px 0 0;font-size:10.5px;font-weight:700;color:#7dd3fc;white-space:nowrap;
+    margin:4px 0 0;font-size:10.5px;font-weight:700;color:#7dd3fc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;
     font-variant-numeric:tabular-nums;letter-spacing:.01em;
   }
+  .chip-btn .sm{display:none}
   .brand .attrib{display:block;margin-top:1px;font-size:9.5px;color:var(--ink-3);text-decoration:none}
   .brand .attrib:hover{text-decoration:underline}
 
@@ -241,6 +242,8 @@
   .ghost:active{background:rgba(148,163,184,.14)}
   .foot{margin:13px 0 0;text-align:center;font-size:10.5px;color:var(--ink-3);line-height:1.5}
   .foot a{color:#7dd3fc;text-decoration:none;font-weight:700}
+  .linkbtn{appearance:none;background:none;border:0;padding:0;color:var(--ink-2);font-size:10.5px;font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+  .linkbtn:hover{color:#cbd5e1}
 
   /* ---------- loading ---------- */
   .loading{
@@ -258,10 +261,28 @@
   .loading .sub{font-size:11.5px;font-weight:600;color:var(--ink-2)}
   .loading .ghost{margin-top:12px;height:40px;font-size:12px}
 
-  @media (max-width:380px){
-    .brand{max-width:56vw}
-    .brand h1{font-size:14px}
-    .tool{width:54px;min-height:50px}
+  @media (max-width:480px){
+    .brand{padding:8px 11px 7px;max-width:none;flex:1 1 auto}
+    .brand h1{font-size:13.5px}
+    .brand h1 .vw{display:none}
+    .brand .sub{font-size:10px}
+    .brand .coords{font-size:10px}
+    .brand .attrib{font-size:9px}
+    .chip-btn{padding:0 9px;font-size:11px;height:32px}
+    .chip-btn .lg{display:none}
+    .chip-btn .sm{display:inline}
+    .top-actions{gap:5px;flex-direction:column;align-items:flex-end}
+  }
+  @media (max-width:360px){
+    .brand h1{font-size:12.5px}
+    .brand .sub{display:none}
+    .tool{width:52px;min-height:48px}
+  }
+  @media (max-height:620px){
+    .tool{width:52px;min-height:46px}
+    .tool .ic{font-size:14px}
+    .dpad{grid-template-columns:repeat(3,42px);grid-template-rows:repeat(3,42px)}
+    .pad-side{grid-template-columns:42px 42px;grid-template-rows:repeat(2,42px)}
   }
   @media (min-width:820px) and (pointer:fine){
     .brand h1{font-size:17px}
@@ -277,14 +298,14 @@
 <!-- Top HUD -->
 <header class="top">
   <div class="brand">
-    <h1>역삼 · 대치 · 휘문 <b>VWorld 3D</b></h1>
+    <h1>역삼·대치·휘문 <b class="vw">VWorld 3D</b></h1>
     <p class="sub">브이월드 실사 3D 지도 · 자유 비행 오픈월드</p>
     <p class="coords" id="coords">—</p>
     <a class="attrib" href="https://www.vworld.kr" target="_blank" rel="noopener">지도 데이터 © 국토교통부 VWorld</a>
   </div>
   <div class="top-actions">
     <button id="btnKey" class="chip-btn" type="button">키 변경</button>
-    <a class="chip-btn" href="../yeoksam-3d/">↩ yeoksam-3d</a>
+    <a class="chip-btn" href="../yeoksam-3d/">↩ <span class="lg">yeoksam-3d</span><span class="sm">3D</span></a>
   </div>
 </header>
 
@@ -365,7 +386,7 @@
       <button id="btnStart" class="primary" type="button">3D 오픈월드 시작</button>
       <button id="btnCancel" class="ghost hidden" type="button">닫기</button>
     </div>
-    <p class="foot">키가 없어도 <a href="../yeoksam-3d/">yeoksam-3d</a>는 바로 열려요.</p>
+    <p class="foot"><button id="btnForget" class="linkbtn hidden" type="button">저장된 키 지우기</button><span id="footSep" class="hidden"> · </span>키가 없어도 <a href="../yeoksam-3d/">yeoksam-3d</a>는 바로 열려요.</p>
   </div>
 </div>
 
@@ -437,7 +458,7 @@
     hintTimer = setTimeout(function(){ hintEl.classList.remove('show'); }, ms || 4200);
   }
 
-  function setFormMsg(t){ formMsg.textContent = t || ''; }
+  function setFormMsg(t){ formMsg.style.color = ''; formMsg.textContent = t || ''; }
 
   function cleanKey(raw){
     return String(raw || '').replace(/\s+/g, '').trim();
@@ -451,6 +472,9 @@
     loading.classList.add('hidden');
     btnCancel.classList.toggle('hidden', !state.modalCancelable);
     if(!keyInput.value){ keyInput.value = state.key || getStoredKey() || ''; }
+    var hasStored = !!(getStoredKey() || state.key);
+    $('btnForget').classList.toggle('hidden', !hasStored);
+    $('footSep').classList.toggle('hidden', !hasStored);
     setFormMsg(opts.msg || '');
     try{ keyInput.focus(); }catch(e){}
   }
@@ -978,7 +1002,7 @@
       var pc = state.viewer.camera.positionCartographic;
       var lat = deg(pc.latitude).toFixed(5);
       var lon = deg(pc.longitude).toFixed(5);
-      coordsEl.textContent = lat + '°N  ' + lon + '°E · ' + Math.round(pc.height) + 'm · ' + (state.mode === 'street' ? '1인칭 거리' : '조감');
+      coordsEl.textContent = deg(pc.latitude).toFixed(4) + ', ' + deg(pc.longitude).toFixed(4) + ' · ' + Math.round(pc.height) + 'm · ' + (state.mode === 'street' ? '1인칭 거리' : '조감');
     }catch(e){}
   }
 
@@ -1017,6 +1041,21 @@
     keyInput.value = state.key || getStoredKey() || '';
     openModal({ canCancel: state.ready });
   });
+
+  $('btnForget').addEventListener('click', function(){
+    clearStoredKey();
+    state.key = '';
+    keyInput.value = '';
+    $('btnForget').classList.add('hidden');
+    $('footSep').classList.add('hidden');
+    setFormMsg('');
+    showHintInModal('저장된 키를 지웠어요. 새 키를 넣으면 다시 시작돼요.');
+  });
+
+  function showHintInModal(text){
+    formMsg.style.color = '#7dd3fc';
+    formMsg.textContent = text;
+  }
 
   btnMode.addEventListener('click', function(){ setMode(state.mode === 'aerial' ? 'street' : 'aerial'); });
   btnBldg.addEventListener('click', toggleBuildings);
