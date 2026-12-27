@@ -1,0 +1,2006 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#050914">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>대한민국 3D 항공지도 · Korea Flight Map v1</title>
+<style>
+:root{
+  --sat: env(safe-area-inset-top, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --glass: rgba(8,13,25,.58);
+  --glass2: rgba(8,13,25,.86);
+  --line: rgba(255,255,255,.15);
+  --txt: #eef4ff;
+  --dim: #a9bad8;
+  --acc: #65d0ff;
+  --joy: 116px;
+  --knob: 46px;
+  --h: 30px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050914;color:var(--txt);
+  font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer}
+#cesiumContainer{position:fixed;inset:0;background:#07152b}
+#cesiumContainer .cesium-viewer-bottom{display:none!important}
+.cesium-widget canvas{outline:none}
+
+/* 분위기 오버레이 / 비네트 / 조준점 */
+#moodOverlay{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;mix-blend-mode:soft-light;
+  transition:opacity .7s ease, background .7s ease}
+#moodOverlay.mood-dusk{opacity:1;background:linear-gradient(180deg,rgba(255,150,70,.24) 0%,rgba(255,105,70,.18) 45%,rgba(70,36,110,.14) 100%)}
+#moodOverlay.mood-night{opacity:1;mix-blend-mode:multiply;background:radial-gradient(ellipse at 50% 42%,rgba(12,28,78,.36) 0%,rgba(3,8,26,.64) 100%)}
+#vignette{position:fixed;inset:0;z-index:3;pointer-events:none;
+  background:radial-gradient(ellipse at center,rgba(0,0,0,0) 58%,rgba(0,4,14,.42) 100%)}
+#reticle{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;z-index:4;
+  background:rgba(255,255,255,.78);box-shadow:0 0 0 2px rgba(0,0,0,.28),0 0 8px rgba(120,200,255,.55);pointer-events:none;opacity:.85}
+body.mode-globe #reticle{opacity:0}
+
+/* 공통 글래스 */
+.glass{background:var(--glass);border:1px solid var(--line);
+  -webkit-backdrop-filter:blur(9px) saturate(1.2);backdrop-filter:blur(9px) saturate(1.2)}
+
+/* 상단 바 */
+#topbar{position:fixed;z-index:20;left:0;right:0;top:0;display:flex;flex-direction:column;gap:5px;
+  padding:calc(6px + var(--sat)) calc(8px + var(--sar)) 0 calc(8px + var(--sal));pointer-events:none}
+.trow{display:flex;align-items:center;gap:5px;min-width:0;max-width:100%}
+.trow>*{pointer-events:auto}
+#brand{height:var(--h);padding:0 11px;border-radius:999px;display:inline-flex;align-items:center;gap:5px;
+  font-size:12px;font-weight:800;letter-spacing:.5px;white-space:nowrap;flex:0 0 auto}
+#brand .flag{font-size:14px;line-height:1}
+.seg{display:inline-flex;align-items:stretch;height:var(--h);border-radius:999px;padding:2px;gap:2px;flex:0 0 auto}
+.seg button{appearance:none;border:0;background:transparent;color:var(--dim);font-size:11.5px;font-weight:700;
+  padding:0 10px;border-radius:999px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;line-height:1}
+.seg button.active{background:linear-gradient(135deg,#3b82f6,#22c1e8);color:#03101c;font-weight:800;
+  box-shadow:0 2px 10px rgba(50,160,255,.38)}
+.chip{appearance:none;border:1px solid var(--line);background:var(--glass);color:var(--txt);height:var(--h);
+  padding:0 11px;border-radius:999px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:4px;
+  white-space:nowrap;flex:0 0 auto;-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);line-height:1}
+.chip:active,.seg button:active,.pchip:active{transform:scale(.96)}
+.chip.on{border-color:rgba(101,208,255,.6);color:#bfeaff}
+#gearBtn{width:var(--h);padding:0;justify-content:center;font-size:14px}
+.spacer{flex:1 1 auto;min-width:0}
+
+/* 프리셋 칩 */
+#presets{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;pointer-events:auto;max-width:100%;
+  padding:1px 0;-webkit-overflow-scrolling:touch;touch-action:pan-x}
+#presets::-webkit-scrollbar{display:none}
+.pchip{appearance:none;border:1px solid var(--line);background:var(--glass);color:#dbe8ff;height:28px;padding:0 11px;
+  border-radius:999px;font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;
+  flex:0 0 auto;-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}
+.pchip.active{background:linear-gradient(135deg,#2563eb,#0ea5e9);border-color:transparent;color:#fff;
+  box-shadow:0 2px 12px rgba(37,120,255,.42)}
+
+/* 코너 배지 */
+#badges{display:flex;align-items:center;gap:5px;flex-wrap:wrap;max-width:100%;pointer-events:none}
+.badge{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:8px;font-size:11px;
+  font-weight:600;color:#dbe8ff;white-space:nowrap;max-width:100%;background:rgba(5,10,20,.56);
+  border:1px solid rgba(255,255,255,.1);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  line-height:1;overflow:hidden}
+#locBadge{gap:5px}
+#locName{font-weight:800;color:#fff;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block}
+#locName.fallback{font-weight:600;color:#c7dcff}
+#locName.loading{opacity:.75}
+.dot{opacity:.38}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:-.1px}
+.badge b{font-weight:800;color:#fff}
+#statBadge .src{color:var(--acc);font-weight:800}
+#statBadge .warn{color:#ffb454}
+
+/* 환경 팝오버 */
+#envPop{position:fixed;z-index:32;left:calc(8px + var(--sal));top:calc(42px + var(--sat));width:238px;padding:10px;
+  border-radius:14px;display:none;flex-direction:column;gap:8px;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+#envPop.open{display:flex}
+.envRow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;font-weight:700;color:var(--dim)}
+.envRow .seg{height:27px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.envRow .seg button{padding:0 8px;font-size:10.5px}
+#terrainInfo{font-size:10.5px;line-height:1.4;color:var(--dim);font-weight:600;border-top:1px solid rgba(255,255,255,.08);padding-top:7px}
+#terrainInfo b{color:#c9f0ff}
+
+/* 좌측 하단 조이스틱 */
+#joyWrap{position:fixed;z-index:20;left:calc(10px + var(--sal));bottom:calc(12px + var(--sab));display:flex;
+  flex-direction:column;align-items:center;gap:6px;transition:opacity .25s ease}
+#turnToggle{appearance:none;height:24px;padding:0 10px;border-radius:999px;border:1px solid var(--line);
+  background:var(--glass);color:#dbe8ff;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;gap:4px;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);line-height:1}
+#turnToggle.turn{border-color:rgba(101,208,255,.6);color:#bfeaff}
+#joystick{position:relative;width:var(--joy);height:var(--joy);border-radius:50%;touch-action:none;
+  background:radial-gradient(circle at 50% 50%,rgba(26,44,78,.30),rgba(5,10,20,.58));
+  border:1.5px solid rgba(255,255,255,.22);
+  box-shadow:0 8px 26px rgba(0,0,0,.35),inset 0 0 24px rgba(100,170,255,.12);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#joystick::before{content:"";position:absolute;inset:20%;border-radius:50%;border:1px dashed rgba(255,255,255,.16);pointer-events:none}
+.jt{position:absolute;font-size:9px;font-weight:800;color:rgba(255,255,255,.42);pointer-events:none;line-height:1}
+.jt.up{left:50%;top:8px;transform:translateX(-50%)}
+.jt.down{left:50%;bottom:8px;transform:translateX(-50%)}
+.jt.left{left:9px;top:50%;transform:translateY(-50%)}
+.jt.right{right:9px;top:50%;transform:translateY(-50%)}
+#joyKnob{position:absolute;left:50%;top:50%;width:var(--knob);height:var(--knob);margin:calc(var(--knob) / -2) 0 0 calc(var(--knob) / -2);
+  border-radius:50%;pointer-events:none;will-change:transform;
+  background:radial-gradient(circle at 35% 30%,#e8f6ff,#74c8ff 46%,#1b6ee0 100%);
+  box-shadow:0 4px 14px rgba(0,30,80,.6),0 0 0 3px rgba(150,220,255,.22)}
+#joyKnob.rel{transition:transform .16s cubic-bezier(.2,.9,.3,1.25)}
+
+/* 우측 하단 속도 + 고도 */
+#rightCtrl{position:fixed;z-index:20;right:calc(10px + var(--sar));bottom:calc(12px + var(--sab));display:flex;
+  flex-direction:column;align-items:flex-end;gap:7px;transition:opacity .25s ease}
+#speedChips{display:flex;gap:3px;height:34px;padding:2px;border-radius:999px}
+#speedChips button{appearance:none;border:0;background:transparent;color:var(--dim);width:56px;border-radius:999px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10.5px;font-weight:800;line-height:1.05}
+#speedChips button small{font-size:8.5px;font-weight:700;opacity:.72;font-family:ui-monospace,Menlo,monospace}
+#speedChips button.active{background:linear-gradient(135deg,#3b82f6,#22c1e8);color:#03101c}
+#speedChips button.active small{opacity:.8}
+#altBtns{display:flex;gap:8px}
+#altBtns button{position:relative;appearance:none;width:54px;height:54px;border-radius:16px;border:1px solid var(--line);
+  background:var(--glass);color:#fff;font-size:19px;font-weight:800;display:flex;align-items:center;justify-content:center;
+  touch-action:none;-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);
+  box-shadow:0 6px 18px rgba(0,0,0,.3)}
+#altBtns button small{position:absolute;font-size:8px;font-weight:700;opacity:.55;margin-top:28px}
+#altBtns button.held{background:linear-gradient(135deg,#3b82f6,#22c1e8);color:#03101c;border-color:transparent}
+
+body.mode-globe #joyWrap,body.mode-globe #rightCtrl{opacity:.2;pointer-events:none;filter:saturate(.35)}
+
+/* 첫 안내 / 토스트 */
+#hint{position:fixed;z-index:19;left:50%;bottom:calc(26px + var(--sab));transform:translateX(-50%);
+  padding:6px 13px;border-radius:999px;font-size:11px;font-weight:700;color:#e2edff;white-space:nowrap;max-width:92vw;
+  overflow:hidden;text-overflow:ellipsis;background:rgba(5,10,20,.6);border:1px solid var(--line);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);pointer-events:none;transition:opacity .8s ease}
+#hint.hide{opacity:0}
+#toast{position:fixed;z-index:45;left:50%;top:44%;transform:translateX(-50%) translateY(-6px);opacity:0;
+  transition:opacity .25s ease,transform .25s ease;background:rgba(8,14,28,.92);border:1px solid rgba(120,200,255,.35);
+  padding:9px 14px;border-radius:12px;font-size:12px;font-weight:700;max-width:86vw;text-align:center;pointer-events:none;
+  box-shadow:0 12px 34px rgba(0,0,0,.5)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* 크레딧 */
+#cesiumCredits{position:fixed;z-index:6;left:50%;bottom:calc(2px + var(--sab));transform:translateX(-50%);
+  max-width:72vw;font-size:9px!important;line-height:1.3;color:rgba(228,240,255,.8);background:rgba(4,8,18,.42);
+  padding:1px 7px;border-radius:8px;overflow:hidden;white-space:nowrap;pointer-events:auto}
+#cesiumCredits .cesium-credit-lightbox-overlay{display:none!important}
+#cesiumCredits .cesium-credit-expand-link{display:none!important}
+#cesiumCredits .cesium-credit-textContainer,#cesiumCredits .cesium-credit-logoContainer{display:inline!important;font-size:9px!important}
+#cesiumCredits .cesium-credit-text{font-size:9px!important;color:rgba(228,240,255,.8)!important}
+#cesiumCredits .cesium-credit-separator{display:none}
+#cesiumCredits .cesium-credit-text::after{content:" · "}
+#cesiumCredits .cesium-credit-text:last-child::after{content:""}
+
+/* 설정 모달 */
+#modal{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;
+  background:rgba(2,5,12,.56);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);padding:14px}
+#modal.open{display:flex}
+#modalCard{width:min(446px,100%);max-height:min(88dvh,660px);overflow-y:auto;border-radius:18px;padding:15px 15px 13px;
+  background:rgba(9,15,28,.94);border:1px solid rgba(255,255,255,.15);box-shadow:0 22px 70px rgba(0,0,0,.6);
+  touch-action:pan-y;overscroll-behavior:contain}
+#modalCard h2{margin:0 0 10px;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.msec{border-top:1px solid rgba(255,255,255,.09);padding:10px 0 4px}
+.msec:first-of-type{border-top:0;padding-top:2px}
+.mtitle{font-size:12px;font-weight:800;margin-bottom:6px;color:#dff1ff}
+.mnote{font-size:11px;line-height:1.5;color:var(--dim);font-weight:500}
+.mnote code{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;background:rgba(255,255,255,.08);padding:1px 4px;border-radius:4px;color:#cfe8ff}
+.mlist{margin:0;padding-left:16px;font-size:11px;line-height:1.6;color:#cfdcf3;font-weight:500}
+.mlist b{color:#fff}
+.keyrow{display:flex;gap:6px;margin-top:6px}
+.keyrow input{flex:1 1 auto;min-width:0;height:38px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);
+  color:#fff;padding:0 10px;font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:600;outline:none;
+  touch-action:auto;user-select:text;-webkit-user-select:text}
+.keyrow input:focus{border-color:rgba(101,208,255,.7)}
+.btn{appearance:none;border:1px solid var(--line);border-radius:10px;height:38px;padding:0 13px;font-size:11.5px;font-weight:800;
+  color:#eaf3ff;background:rgba(255,255,255,.07);white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.btn.primary{background:linear-gradient(135deg,#3b82f6,#22c1e8);border-color:transparent;color:#03101c}
+.btn.ghost{background:rgba(255,255,255,.05)}
+.btn:disabled{opacity:.4}
+.xbtn{appearance:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);
+  color:#fff;font-size:13px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+#keyStatus{font-size:11px;font-weight:700;margin-bottom:2px}
+#keyStatus.ok{color:#7ee2a8}
+#keyStatus.none{color:#ffbf69}
+#keyMsg{font-size:11px;font-weight:700;color:#ffb454;min-height:0;margin-top:5px}
+
+/* 스플래시 / 치명 오류 */
+#splash{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;
+  background:radial-gradient(ellipse at 50% 38%,#132a52 0%,#050914 72%);transition:opacity .65s ease}
+#splash.hide{opacity:0;pointer-events:none}
+.spinner{width:44px;height:44px;border-radius:50%;border:3px solid rgba(120,190,255,.22);border-top-color:#63d0ff;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#splashTitle{font-size:16px;font-weight:800;letter-spacing:.4px}
+#splashStep{font-size:12px;font-weight:600;color:#a9bad8;max-width:86vw;text-align:center}
+#splashErr{display:none;flex-direction:column;align-items:center;gap:10px;max-width:86vw;text-align:center}
+#splash.error .spinner{display:none}
+#splash.error #splashErr{display:flex}
+#splashErr .btn{margin-top:2px}
+
+/* 반응형 */
+@media (max-width:480px){
+  #brand .btext{display:none}
+  #brand{padding:0 10px}
+  #srcSeg button{padding:0 8px}
+  .chip{padding:0 9px}
+  #locName{max-width:36vw}
+  #speedChips button{width:51px}
+  #altBtns button{width:52px;height:52px}
+}
+@media (max-height:440px){
+  :root{--joy:98px;--knob:42px;--h:27px}
+  #topbar{gap:4px;padding-top:calc(4px + var(--sat))}
+  .pchip{height:26px}
+  .badge{height:20px;font-size:10.5px}
+  #speedChips{height:30px}
+  #speedChips button{width:50px;font-size:10px}
+  #altBtns button{width:46px;height:46px;font-size:17px;border-radius:14px}
+  #altBtns button small{display:none}
+  #hint{display:none}
+  #turnToggle{height:22px;font-size:10px}
+  #joyWrap{gap:4px}
+  #rightCtrl{gap:5px}
+}
+</style>
+</head>
+<body>
+
+<div id="cesiumContainer" aria-label="대한민국 3D 위성 지도"></div>
+<div id="moodOverlay" class="mood-day"></div>
+<div id="vignette"></div>
+<div id="reticle"></div>
+
+<header id="topbar">
+  <div class="trow">
+    <div id="brand" class="glass"><span class="flag">🇰🇷</span><span class="btext">KOREA MAP</span></div>
+    <div class="seg glass" id="srcSeg" role="tablist" aria-label="위성 타일 소스">
+      <button data-src="esri" class="active" role="tab" aria-selected="true">Esri</button>
+      <button data-src="vworld" role="tab" aria-selected="false">브이월드</button>
+    </div>
+    <button id="envBtn" class="chip" aria-haspopup="true" aria-expanded="false" title="시간대 · 안개">☀ 낮 ▾</button>
+    <button id="modeBtn" class="chip on" title="프리캠 ↔ 지구본 전환">🕹 프리캠</button>
+    <span class="spacer"></span>
+    <button id="gearBtn" class="chip" aria-label="설정과 도움말" title="설정 · 도움말">⚙</button>
+  </div>
+
+  <div id="presets" role="tablist" aria-label="한국 주요 프리셋"></div>
+
+  <div id="badges">
+    <div id="locBadge" class="badge" title="현재 카메라 발밑 좌표와 실제 지역명">
+      <span>📍</span><span id="locName" class="loading">위치 확인 중</span>
+      <span class="dot">·</span><span id="locCoords" class="mono">—, —</span>
+      <span class="dot">·</span><span id="locAlt" class="mono">—m</span>
+    </div>
+    <div id="statBadge" class="badge" title="실시간 렌더링 · 줌 레벨 · 타일 상태">
+      <b id="bFps">–</b>&nbsp;fps <span class="dot">·</span> z <b id="bZoom">–</b>
+      <span class="dot">·</span> <span id="bSrc" class="src">Esri</span>
+      <span class="dot">·</span> 타일 <b id="bTiles">–</b>
+      <span class="dot">·</span> <b id="bHdg" class="mono">000°</b>
+    </div>
+  </div>
+</header>
+
+<!-- 환경 팝오버 -->
+<div id="envPop" class="glass" role="dialog" aria-label="분위기 설정">
+  <div class="envRow">
+    <span>시간대</span>
+    <div class="seg glass" id="moodSeg">
+      <button data-mood="day" class="active">☀ 낮</button>
+      <button data-mood="dusk">🌇 노을</button>
+      <button data-mood="night">🌙 밤</button>
+    </div>
+  </div>
+  <div class="envRow">
+    <span>안개</span>
+    <div class="seg glass" id="fogSeg">
+      <button data-fog="clear">선명</button>
+      <button data-fog="normal" class="active">보통</button>
+      <button data-fog="dense">짙음</button>
+    </div>
+  </div>
+  <div id="terrainInfo">지형: 불러오는 중…</div>
+</div>
+
+<!-- 좌측 하단 조이스틱 -->
+<div id="joyWrap">
+  <button id="turnToggle" aria-pressed="false" title="좌우 조이스틱: 평행 이동 ↔ 제자리 선회">↔ 평행</button>
+  <div id="joystick" aria-label="이동 조이스틱">
+    <span class="jt up">▲</span><span class="jt down">▼</span><span class="jt left">◀</span><span class="jt right">▶</span>
+    <div id="joyKnob"></div>
+  </div>
+</div>
+
+<!-- 우측 하단 속도 + 고도 -->
+<div id="rightCtrl">
+  <div id="speedChips" class="glass" role="group" aria-label="이동 속도 배율">
+    <button data-mult="1" class="active">느림<small>×1</small></button>
+    <button data-mult="3">보통<small>×3</small></button>
+    <button data-mult="8">빠름<small>×8</small></button>
+  </div>
+  <div id="altBtns">
+    <button id="btnUp" aria-label="상승" title="상승 (Q / Shift)">▲<small>상승</small></button>
+    <button id="btnDown" aria-label="하강" title="하강 (E / C)">▼<small>하강</small></button>
+  </div>
+</div>
+
+<div id="hint">왼쪽 조이스틱 이동 · 화면 드래그 시야 · ▲▼ 고도</div>
+<div id="toast" role="status"></div>
+<div id="cesiumCredits"></div>
+
+<!-- 설정 모달 -->
+<div id="modal" role="dialog" aria-modal="true" aria-label="설정과 도움말">
+  <div id="modalCard">
+    <h2>설정 · 도움말 <button id="modalClose" class="xbtn" aria-label="닫기">✕</button></h2>
+
+    <div class="msec">
+      <div class="mtitle">🛰 브이월드 위성사진 키</div>
+      <div id="keyStatus" class="none">저장된 키 없음 — 기본은 Esri 위성이에요.</div>
+      <div class="keyrow">
+        <input id="keyInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="브이월드 무료 API 키 붙여넣기">
+        <button id="keyEye" class="btn ghost" title="키 보기/숨기기" aria-label="키 보기">👁</button>
+      </div>
+      <div class="keyrow">
+        <button id="keySave" class="btn primary">저장하고 브이월드로 보기</button>
+        <button id="keyClear" class="btn ghost">삭제</button>
+      </div>
+      <div id="keyMsg"></div>
+      <div class="mnote" style="margin-top:6px">키는 <b>이 기기의 브라우저(localStorage)</b>에만 저장되고 GitHub 저장소에는 올리지 않아요. 주소 끝에 <code>?key=…</code>를 붙여 열어도 자동 저장됩니다.<br>발급: vworld.kr 오픈API → 인증키 (서비스URL <code>https://bianchi0221-hub.github.io</code>, 활용API에 <b>2D 지도 API</b> 포함)</div>
+    </div>
+
+    <div class="msec">
+      <div class="mtitle">🕹 조작 방법</div>
+      <ul class="mlist">
+        <li><b>폰</b> — 왼쪽 조이스틱: 위/아래 = 전진/후진, 좌/우 = 평행(또는 <b>↔ 평행</b> 버튼으로 선회 전환) · 화면 한 손가락 드래그 = 360° 둘러보기 · 두 손가락 벌리기/모으기 = 전진/후진 · 오른쪽 <b>▲▼</b> = 상승/하강 · <b>느림/보통/빠름</b> = 속도 ×1/×3/×8</li>
+        <li><b>PC</b> — <b>WASD</b> 이동 · <b>Q·Shift</b> 상승 / <b>E·C</b> 하강 · 마우스 드래그 시야 · 휠 = 전진/후진 · 방향키 = 시야 회전</li>
+        <li><b>🕹 프리캠</b>은 관성 있는 부드러운 이동, <b>🌐 지구본</b>은 Cesium 기본 회전·핀치줌으로 전환돼요.</li>
+      </ul>
+    </div>
+
+    <div class="msec">
+      <div class="mtitle">🗺 데이터 · 크레딧</div>
+      <p class="mnote">위성: Esri World Imagery · VWorld WMTS Satellite(국토지리정보원) · 지형: ArcGIS World Elevation 3D · 지역명: OpenStreetMap Nominatim · 엔진: CesiumJS 1.148.1 · 활주로: 인천공항 4개 활주로 자체 오버레이</p>
+    </div>
+  </div>
+</div>
+
+<!-- 스플래시 -->
+<div id="splash">
+  <div class="spinner"></div>
+  <div id="splashTitle">🇰🇷 대한민국 3D 항공지도</div>
+  <div id="splashStep">엔진 불러오는 중…</div>
+  <div id="splashErr">
+    <div id="splashErrMsg" class="mnote">3D 엔진을 불러오지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.</div>
+    <button id="splashRetry" class="btn primary">다시 시도</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+   *  0. 기본 상수 · 유틸
+   * ============================================================ */
+  var CESIUM_VERSION = '1.148.1';
+  var CDN_BASES = [
+    'https://cdn.jsdelivr.net/npm/cesium@' + CESIUM_VERSION + '/Build/Cesium/',
+    'https://unpkg.com/cesium@' + CESIUM_VERSION + '/Build/Cesium/',
+    'https://cesium.com/downloads/cesiumjs/releases/' + CESIUM_VERSION + '/Build/Cesium/'
+  ];
+  var KEY_STORE = 'koreaFlightMap.vworldKey';
+  var TERRAIN_URL = 'https://elevation3d.arcgis.com/arcgis/rest/services/WorldElevation3D/Terrain3D/ImageServer';
+  var ESRI_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+  var NOMINATIM_URL = 'https://nominatim.openstreetmap.org/reverse';
+
+  var $ = function (id) { return document.getElementById(id); };
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function toRad(d) { return d * Math.PI / 180; }
+  function toDeg(r) { return r * 180 / Math.PI; }
+  function fmtInt(n) { return Math.round(n).toLocaleString('en-US'); }
+  function haversineKm(lat1, lng1, lat2, lng2) {
+    var R = 6371.0088, p = Math.PI / 180;
+    var dLat = (lat2 - lat1) * p, dLng = (lng2 - lng1) * p;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(lat1 * p) * Math.cos(lat2 * p) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+  }
+  function haversineM(a, b) { return haversineKm(a.lat, a.lng, b.lat, b.lng) * 1000; }
+
+  var IS_COARSE = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  var IS_MOBILE = IS_COARSE || Math.min(window.innerWidth, window.innerHeight) < 560;
+
+  /* ============================================================
+   *  1. 브이월드 키 (하드코딩 금지: ?key= 또는 localStorage)
+   * ============================================================ */
+  var vworldKey = null;
+  (function initKey() {
+    try {
+      var u = new URL(location.href);
+      var qk = u.searchParams.get('key');
+      if (qk && qk.trim().length >= 16) {
+        try { localStorage.setItem(KEY_STORE, qk.trim()); } catch (e) {}
+      }
+      if (u.searchParams.has('key')) {
+        u.searchParams.delete('key');
+        var qs = u.searchParams.toString();
+        history.replaceState(null, '', u.pathname + (qs ? '?' + qs : '') + u.hash);
+      }
+      vworldKey = localStorage.getItem(KEY_STORE) || null;
+    } catch (e) { vworldKey = null; }
+  })();
+
+  /* ============================================================
+   *  2. 프리셋 (한국 주요 명소) · 활주로 좌표 · 랜드마크 라벨
+   * ============================================================ */
+  var PRESETS = [
+    { id: 'icn',   icon: '✈️', name: '인천공항',      lat: 37.4602, lng: 126.4407, cam: { lat: 37.4155, lng: 126.3855, alt: 2250, heading: 44,  pitch: -19.5 } },
+    { id: 'hangang', icon: '🌉', name: '여의도/한강',   lat: 37.5250, lng: 126.9280, cam: { lat: 37.5020, lng: 126.9615, alt: 1500, heading: 312, pitch: -17.5 } },
+    { id: 'lotte', icon: '🏙️', name: '잠실/롯데타워', lat: 37.5125, lng: 127.1025, cam: { lat: 37.5000, lng: 127.0620, alt: 860,  heading: 69,  pitch: -13.5 } },
+    { id: 'jeju',  icon: '🌋', name: '제주/한라산',    lat: 33.3617, lng: 126.5292, cam: { lat: 33.3000, lng: 126.5292, alt: 2900, heading: 0,   pitch: -11.5 } },
+    { id: 'busan', icon: '🏖️', name: '부산/해운대',    lat: 35.1587, lng: 129.1604, cam: { lat: 35.1220, lng: 129.1680, alt: 1250, heading: 350, pitch: -16.0 } }
+  ];
+
+  // OurAirports 공개 데이터 기준 인천국제공항(RKSI) 활주로 4개 끝점 (lat, lon)
+  var RUNWAYS = [
+    { le: '15L', he: '33R', a: [37.483898, 126.440002], b: [37.456402, 126.464996], width: 60 },
+    { le: '15R', he: '33L', a: [37.481800, 126.435997], b: [37.454201, 126.460999], width: 60 },
+    { le: '16L', he: '34R', a: [37.472740, 126.415631], b: [37.443432, 126.441697], width: 60 },
+    { le: '16R', he: '34L', a: [37.468746, 126.413446], b: [37.441272, 126.437882], width: 60 }
+  ];
+  var AIRPORT_ELEV_M = 14;
+
+  var LANDMARKS = [
+    { t: '인천국제공항 ICN', lat: 37.4602, lng: 126.4407, size: 1.0 },
+    { t: '여의도 · 한강', lat: 37.5250, lng: 126.9280, size: 1.0 },
+    { t: '롯데월드타워', lat: 37.5125, lng: 127.1025, size: 1.0 },
+    { t: '한라산 1,947m', lat: 33.3617, lng: 126.5292, size: 1.05 },
+    { t: '해운대 해수욕장', lat: 35.1587, lng: 129.1604, size: 0.95 },
+    { t: '남산서울타워', lat: 37.5512, lng: 126.9882, size: 0.85 },
+    { t: '63빌딩', lat: 37.5196, lng: 126.9402, size: 0.8 },
+    { t: '광안대교', lat: 35.1530, lng: 129.1190, size: 0.85 },
+    { t: '제주국제공항', lat: 33.5104, lng: 126.4911, size: 0.85 },
+    { t: '김포국제공항', lat: 37.5583, lng: 126.7906, size: 0.85 }
+  ];
+
+  /* ============================================================
+   *  3. 내장 한국 육지/바다 마스크 (Natural Earth 10m → 0.05° 비트맵)
+   * ============================================================ */
+  var LANDMASK = { b64: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAP///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACf///gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACx///+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMD///4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA6H///wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwf///AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPC///+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/x///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB3n///wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPAP///AAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAM///8AAAAAAAAAAAAAAAAAAAAAAAAAA8AAAgYR///4AAAAAAAAAAAAAAAAAAAAAAAAAB8AADB4f///wAAAAAAAAAAAAAAAAAAAAAAAAAHgAAODg////oAAAAAAAAAAAAAAAAAAAAAAAAARAAA+OD////AAJ8AAAAAAAAAAAAAAAAAAAAAAGAAP/4P////AAfgAAAAAAAAAAAAAAAAAAAAAAHAAwxD////8AA/AAAAAAAAAAAAAAAAAAAAAAAEAHHwf////4AP8AAAAAAAAAAAAAAAAAAAAAAA8AcfB////8AD/wAAAAAAAAAAAAAAAAAAAAAAAAFh8H////wAP/AAAAAAAAAAAAAAAAAAAAAAAAAF/g/////AB/8AAAAAAAAAAAAAAAAAAAAAAAAAX+H////0AD/wAAAAAAAAAAAAAAAAAAAAAAAhB///////gEf/AAAAAAAAAAAAAAQAAAAAAAAACf///////AAf8AAAAAAAAAAAAAH/wAAAAAAAIN//////wAAD/wAAAAAAAAAAAAAf/4AAAAAAAAf3/////AAA//AAAAAAAAAAAAAA//wAAAAAAACEf/////gGD/8AAAAAAAAAAAAAB//gAAAAAAAID//////AEP/wAAAAAAAAAAAAAB/8AAAAAAAAAOf////+AD//AAAAAAAAAAAAAAAfwAAAAAAAAAYf////4AD/8AAAAAAAAAAAAAAAAAAAAAAAAAAD/////gAH/wAAAAAAAAAAAAAAAAAAAAAAAAAAGP/+B8AAP/AAAAAAAAAAAAAAAAAAAAAAAAAAAA//gDAAAP8AAAAAAAAAAAAAAAAAAAAAAAAAIAB/8ABAAAPwAAAAAAAAAAAAAAAAAAAAAAAABwAH/wAAEIA/AAAAAAAAAAAAAAAAAAAAAAAAACAAP+AAACAD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAf8AAALQfwAAAAAAAAAAAAAAAAAAAAAAAAAAAAMwAAHsgfAAAAAAAAAAAAAAAAIAAAAAAAAAAAACHgA/AJ8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAM/sP8ADwAAAAAAAAACAAAAAAAAAAAAAAAAAAB////wADAAAAAAAAAAAAAAAAAAAAAAABgAAAAH////AgAAAAAAAAAAAAAAAABAAAAAAADAAAAAP///+CeAAAAAAAAAAAAAAAEAAAAAAAAMAAAAA////4HEAAAAAAAAAAAAAAAAAAAAAAAA4AAAAH////o/IAAAAAAAAAAAAAABbQAAAAAACwAAAAP////D/wAAAAAAAAAAAAAYNSgAAAAAAHAAAAAO//////AAAAAAAAAAAAAD48gQAAAAAAcAAAABGP////8AAAAAAAAAAAAAD37hoAAAAAAwAAAAAAf////wAAAAAAAAAAAAAGHuBwIAAAADgAAAAAB/////AAAAAAAAAAAAAIP+8eAAAAAAOAAAAAAB////8AAAAAAAAAAAABkv/4fBAEAAA8AAAAAAD////wAAAAAAAAAAGAMGn/xZkAgAAAwAAAAAAB////AAAAAAAAAAAAAzI//xGlgAwAAAAAAAAAB///8AAAAAAAAAAAADIB//4eeA2AAAAAAAAAAD///wAAAAAAAAAAAAAA5//hpgmuAAAAAAAAAAD///AAAAAAAAAAAAAODv//0lgb4AAAAAAAAAAH//8AAAAAAAAAAAAASP///8Y1jgAAAAAAAAAAP//wAAAAAAAAAAAAADf///3H+EAAAAAAAAAAAf//AAAAAAAAAAAAABF/////f8CAAAAAAAAAAAf/8AAAAAAAAAAAAAcH//////yBQAAAAAAAAAA//wAAAAAAAAAAAAAk///////3/gAAAAAAAAAA//AAAAAAAAAAAAAAH/////////AAAAAAAAAAD/8AAAAAAAAAAAAAAf////////+AAAAAAAAAAD/wAAAAAAAAAAAAAB/////////4AAAAAAAAAAD/AAAAAAAAAAAAAAD/////////wAAAAAAAAAAH8AAAAAAAAAAAAAAH/////////gAAAAAAAAAAfwAAAAAAAAAAAAAAf////////+AAAAAAAAAAB/AAAAAAAAAAAAAAB/////////8AAAAAAAAAAB8AAAAAAAAAAAAAAD/////////oAAAAAAAAAAAQAAAAAAAAAAAAAAA/////////gAAAAAAAAAAAAAAAAAAAAAAAAAB/////////+AAAAAAAAAAAAAAAAAAAAAAAAAAD/////////4AAAAAAAAAAAAAAAAAAAAAAAAAAD/////////wAAAAAAAAAAAAAAAAAAAAAAAAAAG/////////AAAAAAAAAAAAAAAAAAAAAAAAAAAH////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAP////////4AAAAAAAAAAAAAAAAAAAAAAAAAAP/////////gAAAAAAAAAAAAAAAAAAAAAAAAAB/////////+AAAAAAAAAAAAAAAAAAAAAAAAAABv////////MAAAAAAAAAAAAAAAAAAAAAAAAAAH////////8AAAAAAAAAAAEAAAAAAAAAAAAAAA/////////wAAAAAAAAAAAAAAAAAAAAAAAAAAH/////////AAAAAAAAAAAAAAAAAAAAAAAAAEAf////////8AAAAAAAAAAAAAAAAAAAAAAAAAAB/////////wAAAAAAAAAAAAAAAAAAAAAAAAAAP/////////AAAAAAAAAAAAAAAAAAAAAAAAAAC/////////8AAAAAAAAAAAAAAAAAAAAAAAAAAb/////////4AAAAAAAAAAAAAAAAAAAAAAAAABP/////////gAAAAAAAAAAAAAAAAAAAAAAAAAE/////////+AAAAAAAAAAAAAAAAAAAAAAAAAAn/////////4AAAAAAAAAAAAAAAAAAAAAAAAADv/////////gAAAAAAAAAAAAAAAAAAAAAAAAFW/////////+AAAAAAAAAAAAAAAAAAAAAAAAAD7/////////4AAAAAAAAAAAAAAAAAAAAAAAAAf//////////gAAAAAAAAAAAAgAAAAAAAAAAAA3/////////+AAAAAAAAAAAAPgAAAAAAAAAAACL+////////4AAAAAAAAAAAE+gAAAAAAAAAAAA/w////////gAAAAAAAAAAAf+AAAAAAAAAAAAC+f///////8AAAAAAAAAAAD/QAAAAAAAAAAAACA////////wAAAAAAAAAAAP+AAAAAAAAAAAAAAb////////gAAAAAAAAAAA/8AAAAAAAAAAAAAB////////8AAAAAAAAAAAD/4AAAAAAAAAAAAAf////////gAAAAAAAAAAAP/wAAAAAAAAAAAgEv///////+AAAAAAAAAAAA/+AAAAAAAAAAAABQf///////4AAAAAAAAAAAD/8AAAAAAAAAAAAAP////////AAAAAAAAAAAAP/4AAAAAAAAAAAAi////////4AAAAAAAAAAAA7EAAAAAAAAAAAACH////////AAAAAAAAAAAADgAAAAAAAAAAAAAO////////8AAAAAwAAAAAAOAAAAAAAAAAAAAAL////////gAAAADAAAAAAAAAAAAAAAAAAAAAAP///////8AAAAAAAAAAAAAAAAAAAAAAAAAAAP////////gAAAAAAAAAAAAAAAAAAAAAAAAAAT+///////+AAAAAAAAAAAAAAAAAAAAAAABYAAPb///////wAAAAAAAAAAAAAAAAAAAAAAAAQAL8P//////+AAAAAAAAAAAAAAAAAAAAAAAAYYBgO///////wAAAAAAAAAAAAAAAAAAAAAAAM7gv7///////+AAAAAAAAAAAAAAAAAAAAAAED//n/////////wAAAAAAAAAAAAAAAAAAAAAA4E/8/////////+AAAAAAAAAAAAAAAAAAAAAAAAN/f/////////4AAAAAAAAAAAAAAAAAAAAAAACH///////////AAAAAAAAAAAAAAAAAAAAAAAf////////////4AAAAAAAAAAAAAAAAAAAAAAAf////////////AAAAAAAAAAAAAAAAAAAAAAAAT///////////8AAAAAAAAAAAAAAAAAAAAAAAB////////////gAAAAAAAAAAAAAAAAAAAAAAAD///////////+AAAAAAAAAAAAAAAAAAAAAAAAP///////////wAAAAAAAAAAAAAAAAAAAAAAAAf///////////AAAAAAAAAAAAAAAAAAAAAAAAA///////////4AAAAAAAAAAAAAAAAAAAAAAAAz///////////gAAAAAAAAAAAAAAAAAAAAAAAAP//////////8AAAAAAAAAAAAAAAAAAAAAAAAAH//////////gAAAAAAAAAAAAAAAAAAAAAAAAABz////////+AAAAAAAAAAAAAAAAAAAAAAAAAAc/////////wAAAAAAAAAAAAAAAAAAAAAAAAAH/////////4AAAAAAAAAAAAAAAAAAAAAAAAAAf/////////AAAAAAAAAAAAAAAAAAAAAAAAAAB/////////wAAAAAAAAAAAAAAAAAAAAAAAAAAH////////+AAAAAAAAAAAAAAAAAAAAAAAAAAAP////////wAAAAAAAAAAAAAAAAAACAAAAAAAAf///////+AAAAAAAAAAAAAAAAAgAABAAAAAAB////////wAAAAAAAAAAAAAAAADAAAAAAAAAAD///////4AAAAAAAAAAAAAAAAAMEAAAAAAAAAH//////4AAAAAAAAAAAAAAAAAA4CYAAAAAAAAP//////KAAAAAAAAAAAAAAAAAD4GAAAAAAAAA//////8AAAAAAAAAAAAAAAAAAPgAAAAAAAAAD//////yAAAAAAAAAAAAAAAAAA/gAAAAAAAAAH//////AAAAAAAAAAAAAAAAAAD/wAAAAAAAAB//////+gAAAAAAAAAAAAAAAAAP/gAAAAAAAAH//////+AAAAAAAAAAAAAAAAAA//wYAAAAAEAP//////4AAAAAAAAAAAAAAAAAD//wAAAAAAQv///////gAAAAAAAAAAAAAAAAAP//8AAAAAwP///////+AAAAAAAAAAAAAAAAAA///zAAAABj////////wAAAAAAAAAAAAAAAAAD///+AAAAOf////////AAAAAAAAAAAAAAAAAAP///4wAAA/////////+AAAAAAAAAAAAAAAAAA/////xWAf/////////9AAAAAAAAAAAAAAAAAD/////f/H///////////AAAAAAAAAAAAAAAAAP//////+f///////////AAAAAAAAAAAAAAAAA///////8///////////+AAAAAAAAAAAAAAAAD///////6///////////8QAAAAAAAAAAAAAAAP///////v////////////4AAAAAAAAAAAAAAA/////////////////////4AAAAAAAAAAAAAAD/////////////////////4AAAAAAAAAAAAAAD/////////////////////4AAAAAAAAAAAAAAP/////////////////////AAAAAAAAAAAAAAAf/////////////////////AAAAAAAAAAAAAAA//////////////////////gAAAAAAAAAAAAAD//////////////////////gAAAAAAAAAAAAAD//////////////////////wAAAAAAAAAAAAAP//////////////////////gAAAAAAAAAAAAB//////////////////////+AAAAAAAAAAAAAf//////////////////////8AAAAAAAAAAAAB///////////////////////wAAAAAAAAAAAAP///////////////////////4AAAAAAAAAAAD////////////////////////wAAAAAAAAAAAP////////////////////////4AAAAAAAAAAA/////////////////////////+AAAAAAAAAAD/////////////////////////4AAAAAAAAAAP/////////////////////////gAAAAAAAAAA', lng0: 122.0, lat0: 32.0, step: 0.05, cols: 220, rows: 180 };
+  var ISLAND_SPOTS = [
+    { lat: 37.550, lng: 130.910, r: 6.5 },  // 울릉도
+    { lat: 37.240, lng: 131.870, r: 3.0 },  // 독도
+    { lat: 33.120, lng: 126.270, r: 2.5 }   // 마라도
+  ];
+  var landBits = null;
+  function decodeLandMask() {
+    try {
+      var bin = atob(LANDMASK.b64);
+      landBits = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) landBits[i] = bin.charCodeAt(i);
+    } catch (e) { landBits = null; }
+  }
+  function isLand(lat, lng) {
+    for (var k = 0; k < ISLAND_SPOTS.length; k++) {
+      var s = ISLAND_SPOTS[k];
+      if (haversineKm(lat, lng, s.lat, s.lng) <= s.r) return true;
+    }
+    if (!landBits) return true;
+    var c = Math.floor((lng - LANDMASK.lng0) / LANDMASK.step);
+    var r = Math.floor((lat - LANDMASK.lat0) / LANDMASK.step);
+    if (c < 0 || c >= LANDMASK.cols || r < 0 || r >= LANDMASK.rows) return null;
+    var idx = r * LANDMASK.cols + c;
+    var byte = landBits[idx >> 3];
+    var bit = (byte >> (7 - (idx & 7))) & 1;
+    return bit === 1;
+  }
+  function seaLabel(lat, lng) {
+    if (lng >= 129.5 && lat >= 34.8) return '동해 상공';
+    if (lat <= 34.4) return '남해 상공';
+    if (lng <= 126.65) return '서해 상공';
+    if (lat <= 35.0) return '남해 상공';
+    return '동해 상공';
+  }
+
+  // 역지오코딩 실패/대기 중 근접 라벨용 주요 도시·공항·구·랜드마크
+  var PLACES = [
+    ['인천국제공항', 37.4602, 126.4407], ['김포국제공항', 37.5583, 126.7906], ['제주국제공항', 33.5104, 126.4911],
+    ['김해국제공항', 35.1795, 128.9382], ['대구국제공항', 35.8941, 128.6589], ['청주국제공항', 36.7166, 127.4991],
+    ['무안국제공항', 34.9914, 126.3828], ['양양국제공항', 38.0613, 128.6691], ['울산공항', 35.5935, 129.3520],
+    ['여수공항', 34.8423, 127.6167], ['포항경주공항', 35.9879, 129.4203], ['사천공항', 35.0885, 128.0704],
+    ['군산공항', 35.9038, 126.6159], ['원주공항', 37.4381, 127.9604],
+    ['서울', 37.5665, 126.9780], ['부산', 35.1796, 129.0756], ['인천', 37.4563, 126.7052], ['대구', 35.8714, 128.6014],
+    ['대전', 36.3504, 127.3845], ['광주', 35.1595, 126.8526], ['울산', 35.5384, 129.3114], ['세종', 36.4800, 127.2890],
+    ['수원', 37.2636, 127.0286], ['춘천', 37.8813, 127.7300], ['강릉', 37.7519, 128.8761], ['청주', 36.6424, 127.4890],
+    ['전주', 35.8242, 127.1480], ['목포', 34.8118, 126.3922], ['포항', 36.0190, 129.3435], ['창원', 35.2280, 128.6811],
+    ['제주', 33.4996, 126.5312], ['천안', 36.8151, 127.1139], ['안동', 36.5684, 128.7294], ['여수', 34.7604, 127.6622],
+    ['경주', 35.8562, 129.2247], ['속초', 38.2070, 128.5918], ['평택', 36.9921, 127.1129], ['화성', 37.1995, 126.8319],
+    ['파주', 37.7599, 126.7800], ['김포', 37.6153, 126.7157], ['용인', 37.2411, 127.1776], ['성남', 37.4200, 127.1265],
+    ['종로구', 37.5735, 126.9790], ['중구(서울)', 37.5636, 126.9976], ['용산구', 37.5324, 126.9905], ['성동구', 37.5633, 127.0369],
+    ['광진구', 37.5385, 127.0824], ['동대문구', 37.5744, 127.0400], ['중랑구', 37.6063, 127.0928], ['성북구', 37.5894, 127.0167],
+    ['강북구', 37.6396, 127.0257], ['도봉구', 37.6688, 127.0471], ['노원구', 37.6542, 127.0568], ['은평구', 37.6027, 126.9291],
+    ['서대문구', 37.5791, 126.9368], ['마포구', 37.5663, 126.9014], ['양천구', 37.5170, 126.8664], ['강서구', 37.5509, 126.8495],
+    ['구로구', 37.4954, 126.8874], ['금천구', 37.4569, 126.8956], ['영등포구', 37.5264, 126.8962], ['동작구', 37.5124, 126.9393],
+    ['관악구', 37.4784, 126.9516], ['서초구', 37.4837, 127.0324], ['강남구', 37.5172, 127.0473], ['송파구', 37.5145, 127.1059],
+    ['강동구', 37.5301, 127.1238], ['해운대구', 35.1633, 129.1636], ['수영구', 35.1455, 129.1132], ['부산진구', 35.1626, 129.0530],
+    ['남구(부산)', 35.1365, 129.0847], ['동래구', 35.2050, 129.0836], ['강서구(부산)', 35.2122, 128.9804], ['기장군', 35.2446, 129.2222],
+    ['사하구', 35.1046, 128.9747], ['금정구', 35.2428, 129.0925], ['연수구(송도)', 37.4100, 126.6786], ['남동구', 37.4490, 126.7313],
+    ['부평구', 37.5071, 126.7216], ['계양구', 37.5374, 126.7378], ['서구(인천)', 37.5456, 126.6758], ['중구(인천)', 37.4736, 126.6214],
+    ['수성구', 35.8580, 128.6300], ['유성구', 36.3620, 127.3560], ['일산(고양)', 37.6580, 126.7700], ['분당(성남)', 37.3600, 127.1100],
+    ['판교', 37.3948, 127.1112], ['광화문', 37.5759, 126.9769], ['경복궁', 37.5796, 126.9770], ['여의도동', 37.5252, 126.9238],
+    ['잠실', 37.5145, 127.1059], ['대치동', 37.4946, 127.0639], ['역삼동', 37.5006, 127.0364], ['삼성동', 37.5140, 127.0560],
+    ['성산일출봉', 33.4589, 126.9424], ['태종대', 35.0516, 129.0857], ['부산타워', 35.1011, 129.0326], ['수원화성', 37.2880, 127.0140],
+    ['불국사', 35.7900, 129.3320], ['해인사', 35.8000, 128.0970], ['설악산', 38.1190, 128.4650], ['지리산', 35.3370, 127.7300],
+    ['태백산', 37.0960, 128.9160], ['월출산', 34.7620, 126.7030], ['덕유산', 35.8610, 127.7470], ['소백산', 36.9570, 128.4860]
+  ];
+  function proximityLabel(lat, lng) {
+    var best = null, bd = 1e9;
+    for (var i = 0; i < PLACES.length; i++) {
+      var p = PLACES[i];
+      var d = haversineKm(lat, lng, p[1], p[2]);
+      if (d < bd) { bd = d; best = p; }
+    }
+    if (!best) return '대한민국 상공';
+    if (bd < 0.18) return best[0];
+    if (bd > 400) return '대한민국 밖';
+    if (bd > 85) return best[0] + ' 인근';
+    var dist = bd < 10 ? bd.toFixed(1) + 'km' : Math.round(bd) + 'km';
+    return best[0] + ' 인근 ' + dist;
+  }
+
+  /* ============================================================
+   *  4. 상태
+   * ============================================================ */
+  var viewer = null, scene = null, camera = null;
+  var esriLayer = null, vworldLayer = null, vworldProvider = null;
+  var source = 'esri';
+  var mood = 'day', fogLevel = 'normal';
+  var terrainMode = 'loading'; // loading | arcgis | ellipsoid
+  var flying = false;
+  var mode = 'freecam';
+  var activePreset = 'icn';
+  var presetAnchor = null;
+  var lightPoints = { edge: [], center: [], thr: [], end: [], papi: [] };
+  var runwayCanvas = null;
+  var frames = 0, fps = 0, lastFpsAt = 0;
+  var splashHidden = false, bootTime = 0;
+  var hintTimer = null;
+  var modalOpen = false, pendingVworld = false;
+  var toastTimer = null;
+
+  /* ============================================================
+   *  5. 스플래시 · 스크립트 로더
+   * ============================================================ */
+  function setSplashStep(t) { var el = $('splashStep'); if (el) el.textContent = t; }
+  function hideSplash() {
+    if (splashHidden) return;
+    splashHidden = true;
+    var s = $('splash'); if (s) s.classList.add('hide');
+    setTimeout(function () { if (s && s.parentNode) s.parentNode.removeChild(s); }, 800);
+    if (hintTimer) clearTimeout(hintTimer);
+    hintTimer = setTimeout(function () { var h = $('hint'); if (h) h.classList.add('hide'); }, 6500);
+  }
+  function showSplashError(msg) {
+    var s = $('splash'); if (!s) return;
+    s.classList.remove('hide'); s.classList.add('error');
+    var m = $('splashErrMsg'); if (m && msg) m.textContent = msg;
+  }
+  function loadScriptOnce(src, timeoutMs) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = src; s.async = true;
+      var done = false;
+      var t = setTimeout(function () { if (done) return; done = true; s.remove(); reject(new Error('timeout ' + src)); }, timeoutMs || 18000);
+      s.onload = function () { if (done) return; done = true; clearTimeout(t); resolve(); };
+      s.onerror = function () { if (done) return; done = true; clearTimeout(t); s.remove(); reject(new Error('load ' + src)); };
+      document.head.appendChild(s);
+    });
+  }
+  function loadCssOnce(href) {
+    return new Promise(function (resolve) {
+      var l = document.createElement('link');
+      l.rel = 'stylesheet'; l.href = href;
+      l.onload = function () { resolve(true); };
+      l.onerror = function () { l.remove(); resolve(false); };
+      document.head.appendChild(l);
+    });
+  }
+  async function loadCesium() {
+    var cssOk = false;
+    for (var i = 0; i < CDN_BASES.length; i++) {
+      var base = CDN_BASES[i];
+      try {
+        if (!cssOk) { cssOk = await loadCssOnce(base + 'Widgets/widgets.css'); }
+        window.CESIUM_BASE_URL = base;
+        await loadScriptOnce(base + 'Cesium.js', 20000);
+        if (window.Cesium && window.Cesium.Viewer) return base;
+      } catch (e) { /* 다음 CDN 시도 */ }
+    }
+    throw new Error('Cesium CDN load failed');
+  }
+
+  /* ============================================================
+   *  6. 지도 초기화
+   * ============================================================ */
+  function initMap() {
+    var C = window.Cesium;
+    try {
+      viewer = new C.Viewer('cesiumContainer', {
+        baseLayer: false,
+        baseLayerPicker: false,
+        animation: false,
+        timeline: false,
+        geocoder: false,
+        homeButton: false,
+        sceneModePicker: false,
+        navigationHelpButton: false,
+        fullscreenButton: false,
+        infoBox: false,
+        selectionIndicator: false,
+        requestRenderMode: false,
+        scene3DOnly: true,
+        skyBox: false,
+        skyAtmosphere: new C.SkyAtmosphere(),
+        shadows: false,
+        terrainProvider: new C.EllipsoidTerrainProvider(),
+        creditContainer: 'cesiumCredits',
+        contextOptions: {
+          webgl: { alpha: false, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false }
+        }
+      });
+    } catch (e) {
+      throw new Error('WebGL 초기화 실패: ' + (e && e.message ? e.message : e));
+    }
+    scene = viewer.scene;
+    camera = viewer.camera;
+
+    // --- 모바일 WebGL 최적화 ---
+    viewer.resolutionScale = Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.35 : 2.0);
+    scene.globe.maximumScreenSpaceError = IS_MOBILE ? 2.4 : 1.9;
+    scene.globe.tileCacheSize = IS_MOBILE ? 260 : 480;
+    scene.globe.preloadSiblings = true;
+    scene.globe.preloadAncestors = true;
+    scene.globe.loadingDescendantLimit = IS_MOBILE ? 6 : 10;
+    scene.globe.baseColor = C.Color.fromCssColorString('#0a294c');
+    scene.globe.enableLighting = false;
+    scene.globe.showGroundAtmosphere = true;
+    scene.globe.depthTestAgainstTerrain = false;
+    scene.globe.showWaterEffect = true;
+
+    scene.fog.enabled = true;
+    scene.fog.screenSpaceErrorFactor = 2.0;
+    scene.skyAtmosphere.show = true;
+    scene.highDynamicRange = true;
+    if (scene.postProcessStages && scene.postProcessStages.fxaa) scene.postProcessStages.fxaa.enabled = true;
+
+    // 프리캠이 기본 — Cesium 기본 카메라 입력은 끈다
+    scene.screenSpaceCameraController.enableInputs = false;
+
+    // --- 위성 레이어: Esri 기본 ---
+    var esriProvider = new C.UrlTemplateImageryProvider({
+      url: ESRI_URL,
+      tilingScheme: new C.WebMercatorTilingScheme(),
+      maximumLevel: 19,
+      credit: new C.Credit('Esri World Imagery')
+    });
+    esriLayer = new C.ImageryLayer(esriProvider);
+    scene.imageryLayers.add(esriLayer);
+
+    // 브이월드 키가 이미 저장돼 있으면 숨긴 레이어로 미리 만들어 둔다 (1탭 전환)
+    if (vworldKey) ensureVworldLayer();
+
+    // --- 초기 시점: 인천공항 프리셋 ---
+    var init = PRESETS[0];
+    camera.setView({
+      destination: C.Cartesian3.fromDegrees(init.cam.lng, init.cam.lat, init.cam.alt),
+      orientation: { heading: toRad(init.cam.heading), pitch: toRad(init.cam.pitch), roll: 0 }
+    });
+    presetAnchor = { lat: init.cam.lat, lng: init.cam.lng };
+
+    // --- 활주로 오버레이 & 랜드마크 라벨 ---
+    buildRunwayTexture();
+    buildAirportOverlay();
+    buildLandmarkLabels();
+
+    // --- 지형: v1 안정 모드 = 기본 타원체 (ArcGIS 고도맵은 ?terrain=arcgis 로 시험, v1.1에서 고도화) ---
+    var terrainParam = null;
+    try { terrainParam = new URLSearchParams(location.search).get('terrain'); } catch (e) {}
+    if (terrainParam === 'arcgis') {
+      loadTerrain();
+    } else {
+      terrainMode = 'ellipsoid';
+      setTerrainInfo('지형: <b>기본 타원체</b> (안정 모드 · 실제 고도맵은 v1.1에서)');
+    }
+
+    // 렌더링 오류 자동 복구 안전망 (빈 화면·검은 화면 금지)
+    scene.renderError.addEventListener(function (sc, err) {
+      try {
+        if (terrainMode === 'arcgis' || terrainMode === 'loading') {
+          terrainMode = 'ellipsoid';
+          viewer.terrainProvider = new C.EllipsoidTerrainProvider();
+          setTerrainInfo('지형: <b>기본 타원체</b> (자동 복구됨)');
+        }
+        var panels = document.querySelectorAll('.cesium-widget-errorPanel');
+        for (var pi = 0; pi < panels.length; pi++) panels[pi].parentNode && panels[pi].parentNode.removeChild(panels[pi]);
+        viewer.useDefaultRenderLoop = true;
+        try { scene.requestRender(); } catch (e2) {}
+        showToast('렌더링 오류를 감지해 기본 모드로 자동 복구했어요');
+      } catch (e3) {}
+    });
+
+    // --- 분위기 / 프리캠 / 이벤트 / 배지 ---
+    setMood('day', true);
+    setFog('normal', true);
+    initFreecam();
+    initUI();
+    initStats();
+
+    // 스플래시 해제: 첫 렌더 + 타일 로드(또는 최대 12초)
+    var hideAt = Date.now() + 12000;
+    var iv = setInterval(function () {
+      var loaded = false;
+      try { loaded = scene.globe.tilesLoaded === true; } catch (e) {}
+      if ((Date.now() > bootTime + 900 && loaded) || Date.now() > hideAt) {
+        clearInterval(iv);
+        hideSplash();
+      }
+    }, 300);
+    setSplashStep('위성 타일 불러오는 중…');
+  }
+
+  /* ============================================================
+   *  7. 지형 (ArcGIS → Ellipsoid 자동 폴백)
+   * ============================================================ */
+  function setTerrainInfo(html) { var el = $('terrainInfo'); if (el) el.innerHTML = html; }
+  function loadTerrain() {
+    var C = window.Cesium;
+    terrainMode = 'loading';
+    var timeout = new Promise(function (_, reject) { setTimeout(function () { reject(new Error('terrain timeout')); }, 9000); });
+    Promise.race([C.ArcGISTiledElevationTerrainProvider.fromUrl(TERRAIN_URL), timeout])
+      .then(function (tp) {
+        if (!tp || !viewer || viewer.isDestroyed()) throw new Error('invalid terrain');
+        viewer.terrainProvider = tp;
+        terrainMode = 'arcgis';
+        setTerrainInfo('지형: <b>ArcGIS World Elevation 3D</b> ✓ (실제 산·해안선)');
+        if (freecam) freecam.resetGroundSample();
+      })
+      .catch(function () {
+        try { viewer.terrainProvider = new C.EllipsoidTerrainProvider(); } catch (e) {}
+        terrainMode = 'ellipsoid';
+        setTerrainInfo('지형: <b>기본 타원체</b> (고도맵 연결 실패 — 자동 폴백, 지도는 정상 표시)');
+      });
+  }
+
+  /* ============================================================
+   *  8. 위성 소스 (Esri ↔ 브이월드)
+   * ============================================================ */
+  function ensureVworldLayer() {
+    var C = window.Cesium;
+    if (!vworldKey) return null;
+    if (vworldLayer) return vworldLayer;
+    try {
+      vworldProvider = new C.UrlTemplateImageryProvider({
+        url: 'https://api.vworld.kr/req/wmts/1.0.0/' + encodeURIComponent(vworldKey) + '/Satellite/{z}/{y}/{x}.jpeg',
+        tilingScheme: new C.WebMercatorTilingScheme(),
+        minimumLevel: 6,
+        maximumLevel: 19,
+        rectangle: C.Rectangle.fromDegrees(123.0, 32.0, 133.0, 40.8),
+        credit: new C.Credit('VWorld WMTS Satellite (국토지리정보원)')
+      });
+      var errCount = 0, lastToast = 0;
+      vworldProvider.errorEvent.addEventListener(function () {
+        errCount++;
+        var now = Date.now();
+        if (errCount >= 2 && now - lastToast > 15000) {
+          lastToast = now;
+          showToast('브이월드 타일 오류 — 키 권한(2D 지도 API · 서비스URL)을 확인해 주세요');
+        }
+      });
+      vworldLayer = new C.ImageryLayer(vworldProvider);
+      vworldLayer.show = false;
+      scene.imageryLayers.add(vworldLayer);
+      applyMoodToLayers(0);
+    } catch (e) { vworldLayer = null; vworldProvider = null; return null; }
+    return vworldLayer;
+  }
+
+  function setSource(src) {
+    if (src === 'vworld') {
+      if (!vworldKey) { openModal({ focusKey: true, pendingVworld: true }); return; }
+      var layer = ensureVworldLayer();
+      if (!layer) { showToast('브이월드 레이어를 만들지 못했어요'); return; }
+      layer.show = true; source = 'vworld';
+    } else {
+      if (vworldLayer) vworldLayer.show = false;
+      source = 'esri';
+    }
+    updateSourceUI();
+  }
+
+  function rebuildVworld() {
+    if (vworldLayer) {
+      try { scene.imageryLayers.remove(vworldLayer, true); } catch (e) {}
+      vworldLayer = null; vworldProvider = null;
+    }
+    if (source === 'vworld') { source = 'esri'; updateSourceUI(); }
+    if (vworldKey) ensureVworldLayer();
+  }
+
+  function updateSourceUI() {
+    var btns = document.querySelectorAll('#srcSeg button');
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].dataset.src === source;
+      btns[i].classList.toggle('active', on);
+      btns[i].setAttribute('aria-selected', on ? 'true' : 'false');
+    }
+    var bs = $('bSrc'); if (bs) bs.textContent = source === 'vworld' ? '브이월드' : 'Esri';
+  }
+
+  /* ============================================================
+   *  9. 분위기 (낮/노을/밤) · 안개
+   * ============================================================ */
+  var MOODS = {
+    day: {
+      iso: '2026-06-21T03:00:00Z',
+      bg: '#3c74bd',
+      sky: { hue: 0.0, sat: 0.0, bri: 0.0 },
+      globeAtmo: { hue: 0.0, sat: 0.0, bri: 0.0 },
+      img: { brightness: 1.02, contrast: 1.04, saturation: 1.06, hue: 0.0, gamma: 1.0 },
+      fogMul: 1.0, fogVisualMul: 0.9,
+      lights: { edge: 1.25, center: 1.0, thr: 1.6, end: 1.6, papi: 1.4, alpha: 0.42 },
+      overlay: 'mood-day', label: '☀ 낮'
+    },
+    dusk: {
+      iso: '2026-09-22T09:05:00Z',
+      bg: '#18224d',
+      sky: { hue: 0.015, sat: 0.22, bri: 0.02 },
+      globeAtmo: { hue: 0.01, sat: 0.2, bri: 0.0 },
+      img: { brightness: 0.93, contrast: 1.07, saturation: 1.12, hue: -0.02, gamma: 1.0 },
+      fogMul: 1.08, fogVisualMul: 1.0,
+      lights: { edge: 3.6, center: 2.6, thr: 4.2, end: 4.2, papi: 3.8, alpha: 0.95 },
+      overlay: 'mood-dusk', label: '🌇 노을'
+    },
+    night: {
+      iso: '2026-09-22T14:00:00Z',
+      bg: '#03070f',
+      sky: { hue: 0.0, sat: -0.18, bri: -0.24 },
+      globeAtmo: { hue: 0.0, sat: -0.2, bri: -0.55 },
+      img: { brightness: 0.40, contrast: 1.18, saturation: 0.58, hue: 0.03, gamma: 1.06 },
+      fogMul: 1.25, fogVisualMul: 1.05,
+      lights: { edge: 5.4, center: 3.8, thr: 6.2, end: 6.2, papi: 5.6, alpha: 1.0 },
+      overlay: 'mood-night', label: '🌙 밤'
+    }
+  };
+  var FOGS = {
+    clear:  { density: 0.00007, visual: 0.16 },
+    normal: { density: 0.00017, visual: 0.55 },
+    dense:  { density: 0.00042, visual: 1.05 }
+  };
+
+  function setMood(m, instant) {
+    var C = window.Cesium;
+    mood = m;
+    var cfg = MOODS[m];
+    if (viewer) {
+      try {
+        viewer.clock.shouldAnimate = false;
+        viewer.clock.currentTime = C.JulianDate.fromIso8601(cfg.iso);
+      } catch (e) {}
+      scene.backgroundColor = C.Color.fromCssColorString(cfg.bg);
+      var sa = scene.skyAtmosphere;
+      if (sa) {
+        sa.hueShift = cfg.sky.hue; sa.saturationShift = cfg.sky.sat; sa.brightnessShift = cfg.sky.bri;
+      }
+      var g = scene.globe;
+      if ('atmosphereHueShift' in g) {
+        g.atmosphereHueShift = cfg.globeAtmo.hue;
+        g.atmosphereSaturationShift = cfg.globeAtmo.sat;
+        g.atmosphereBrightnessShift = cfg.globeAtmo.bri;
+      }
+      if (scene.sun) scene.sun.show = (m !== 'night');
+      applyMoodToLayers(0);
+      applyFog();
+      applyLightStyle();
+    }
+    var ov = $('moodOverlay');
+    if (ov) { ov.className = cfg.overlay; }
+    var envBtn = $('envBtn'); if (envBtn) envBtn.textContent = cfg.label + ' ▾';
+    var btns = document.querySelectorAll('#moodSeg button');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('active', btns[i].dataset.mood === m);
+  }
+
+  function setFog(f) {
+    fogLevel = f;
+    applyFog();
+    var btns = document.querySelectorAll('#fogSeg button');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('active', btns[i].dataset.fog === f);
+  }
+
+  function applyFog() {
+    if (!scene) return;
+    var cfg = MOODS[mood], f = FOGS[fogLevel];
+    scene.fog.enabled = true;
+    scene.fog.density = f.density * cfg.fogMul;
+    scene.fog.visualDensityScalar = f.visual * cfg.fogVisualMul;
+    scene.fog.screenSpaceErrorFactor = 2.0;
+  }
+
+  function applyMoodToLayers(duration) {
+    if (!scene) return;
+    var cfg = MOODS[mood], im = cfg.img;
+    var layers = [esriLayer, vworldLayer];
+    for (var i = 0; i < layers.length; i++) {
+      var l = layers[i]; if (!l) continue;
+      l.brightness = im.brightness; l.contrast = im.contrast; l.saturation = im.saturation;
+      l.hue = im.hue; l.gamma = im.gamma;
+    }
+  }
+
+  /* ============================================================
+   *  10. 인천공항 활주로 3D 오버레이 (아스팔트·마킹·활주로등)
+   * ============================================================ */
+  function buildRunwayTexture() {
+    // 60m × 약 3,800m 활주로를 가로세로 스트레치 → 256×2048 캔버스
+    var W = 256, H = 2048;
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d');
+    // 아스팔트
+    g.fillStyle = '#20242b'; g.fillRect(0, 0, W, H);
+    // 미세 질감
+    for (var i = 0; i < 2600; i++) {
+      g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.022)' : 'rgba(0,0,0,0.07)';
+      var x = Math.random() * W, y = Math.random() * H;
+      g.fillRect(x, y, 1 + Math.random() * 2, 4 + Math.random() * 14);
+    }
+    // 활주로 가장자리 밝은 테두리
+    g.fillStyle = 'rgba(255,255,255,0.20)';
+    g.fillRect(0, 0, 3, H); g.fillRect(W - 3, 0, 3, H);
+    // 가장자리 흰 선 (0.9m ≈ 4px)
+    g.fillStyle = 'rgba(255,255,255,0.92)';
+    g.fillRect(8, 24, 4, H - 48);
+    g.fillRect(W - 12, 24, 4, H - 48);
+
+    // 중심선 대시 (0.9m 폭, 30m 대시/20m 간격 → 세로 1px≈1.86m)
+    g.fillStyle = 'rgba(255,255,255,0.86)';
+    for (var y = 108; y < H - 108; y += 27) { g.fillRect(W / 2 - 2, y, 4, 15); }
+
+    // 임계구역 피아노 키 (8개, 폭 30m = 128px, 길이 30m = 16px)
+    var stripeW = 7.5, gapW = 7.5, totalW = 8 * (stripeW + gapW) - gapW;
+    var x0 = (W - totalW) / 2;
+    g.fillStyle = 'rgba(255,255,255,0.96)';
+    for (var k = 0; k < 8; k++) {
+      var kx = x0 + k * (stripeW + gapW);
+      g.fillRect(kx, 5, stripeW, 17);          // 시작단
+      g.fillRect(kx, H - 22, stripeW, 17);     // 반대쪽 단
+    }
+    // 임계선 (폭 1.8m → 8px 세로, 가로 40m → 170px)
+    g.fillRect(W / 2 - 88, 28, 176, 3);
+    g.fillRect(W / 2 - 88, H - 31, 176, 3);
+
+    // 접지점 조준 블록 (시작단에서 300m ≈ 162px, 양옆 ±9~15m → 38~64px)
+    function aiming(yTop) {
+      g.fillRect(W / 2 - 64, yTop, 26, 24);
+      g.fillRect(W / 2 + 38, yTop, 26, 24);
+    }
+    aiming(162); aiming(H - 162 - 24);
+
+    // 터치다운존 표시 (150m ≈ 81px, 450m ≈ 243px)
+    function tdz(yTop) {
+      g.fillRect(W / 2 - 40, yTop, 16, 11); g.fillRect(W / 2 + 24, yTop, 16, 11);
+      g.fillRect(W / 2 - 68, yTop, 16, 11); g.fillRect(W / 2 + 52, yTop, 16, 11);
+    }
+    tdz(81); tdz(243); tdz(H - 81 - 11); tdz(H - 243 - 11);
+
+    runwayCanvas = c;
+  }
+
+  function addRunwayDesignatorLabel(lat, lng, text) {
+    var C = window.Cesium;
+    viewer.entities.add({
+      position: C.Cartesian3.fromDegrees(lng, lat),
+      label: {
+        text: text,
+        font: '900 24px "Arial Black", Arial, sans-serif',
+        fillColor: C.Color.WHITE,
+        outlineColor: C.Color.fromCssColorString('#000000').withAlpha(0.9),
+        outlineWidth: 4,
+        style: C.LabelStyle.FILL_AND_OUTLINE,
+        heightReference: C.HeightReference.CLAMP_TO_GROUND,
+        horizontalOrigin: C.HorizontalOrigin.CENTER,
+        verticalOrigin: C.VerticalOrigin.CENTER,
+        scaleByDistance: new C.NearFarScalar(900, 1.0, 22000, 0.5),
+        distanceDisplayCondition: new C.DistanceDisplayCondition(0, 70000),
+        disableDepthTestDistance: Number.POSITIVE_INFINITY
+      }
+    });
+  }
+
+  function buildAirportOverlay() {
+    var C = window.Cesium;
+    var terrainH = AIRPORT_ELEV_M;
+
+    for (var r = 0; r < RUNWAYS.length; r++) {
+      var rw = RUNWAYS[r];
+      var a = rw.a, b = rw.b; // [lat, lng]
+      var lat0 = a[0], lng0 = a[1], lat1 = b[0], lng1 = b[1];
+
+      // --- 1) 아스팔트 + 마킹 (텍스처 1장, 활주로 높이 8m에 얹은 코리더) ---
+      //  (v1 안정 모드: 지면 밀착(CLAMP) 대신 공항 표고 고정 높이 — 타원체 지면 0m 위에서 칼선명하게 렌더)
+      viewer.entities.add({
+        name: '활주로 ' + rw.le + '/' + rw.he,
+        corridor: {
+          positions: C.Cartesian3.fromDegreesArray([lng0, lat0, lng1, lat1]),
+          width: rw.width,
+          height: 24,
+          granularity: 250,
+          material: new C.ImageMaterialProperty({ image: runwayCanvas, transparent: false, color: C.Color.WHITE })
+        }
+      });
+
+      // --- 2) 방향별 로컬 미터 계산 ---
+      var midLat = (lat0 + lat1) / 2;
+      var mLat = 111320, mLng = 111320 * Math.cos(toRad(midLat));
+      var dx = (lng1 - lng0) * mLng, dy = (lat1 - lat0) * mLat;
+      var len = Math.hypot(dx, dy);
+      var ux = dx / len, uy = dy / len;     // 진행 방향 (a→b)
+      var px = -uy, py = ux;                // 좌우 법선
+      function pt(t, lateral) {
+        var e = ux * t + px * lateral, n = uy * t + py * lateral;
+        return [lat0 + n / mLat, lng0 + e / mLng];
+      }
+
+      // --- 3) 활주로 번호 라벨 (양 끝) ---
+      var pLe = pt(150, 16), pHe = pt(len - 150, -16);
+      addRunwayDesignatorLabel(pLe[0], pLe[1], rw.le);
+      addRunwayDesignatorLabel(pHe[0], pHe[1], rw.he);
+
+      // --- 4) 활주로등 (포인트) ---
+      // 가장자리 등: 60m 간격, 좌우 ±29.5m
+      for (var t = 30; t < len - 20; t += 60) {
+        for (var s = -1; s <= 1; s += 2) {
+          var pe = pt(t, s * 29.5);
+          lightPoints.edge.push(makeLight(pe[0], pe[1], '#fff1cf'));
+        }
+      }
+      // 중심선 등: 30m 간격
+      for (var tc = 30; tc < len - 20; tc += 30) {
+        var pc = pt(tc, 0);
+        lightPoints.center.push(makeLight(pc[0], pc[1], '#eaf4ff'));
+      }
+      // 진입단 초록 등 / 반대단 빨강 등: 폭 방향 19개
+      for (var q = -27; q <= 27; q += 3) {
+        var pg = pt(2, q), pr = pt(len - 2, q);
+        lightPoints.thr.push(makeLight(pg[0], pg[1], '#38ff7e'));
+        lightPoints.end.push(makeLight(pr[0], pr[1], '#ff3b30'));
+      }
+      // PAPI (진입단 300m 전, 왼쪽 2적 2백)
+      var papiT = 300, papiSide = -46;
+      for (var pi = 0; pi < 4; pi++) {
+        var pp = pt(papiT, papiSide - pi * 4);
+        lightPoints.papi.push(makeLight(pp[0], pp[1], pi < 2 ? '#ff4136' : '#fff7e6'));
+      }
+    }
+
+    // PointPrimitiveCollection (야간 가산 혼합으로 빛 번짐)
+    ['edge', 'center', 'thr', 'end', 'papi'].forEach(function (role) {
+      var col = scene.primitives.add(new C.PointPrimitiveCollection({
+        blendOption: C.BlendOption ? C.BlendOption.ADDITIVE_BLEND : undefined
+      }));
+      for (var i = 0; i < lightPoints[role].length; i++) {
+        var L = lightPoints[role][i];
+        col.add({
+          position: C.Cartesian3.fromDegrees(L.lng, L.lat, terrainH),
+          color: C.Color.fromCssColorString(L.color).withAlpha(1.0),
+          pixelSize: 2,
+          outlineColor: C.Color.fromCssColorString(L.color).withAlpha(0.35),
+          outlineWidth: 1,
+          disableDepthTestDistance: Number.POSITIVE_INFINITY,
+          scaleByDistance: new C.NearFarScalar(800, 1.15, 40000, 0.7),
+          distanceDisplayCondition: new C.DistanceDisplayCondition(0, 90000)
+        });
+      }
+      lightPoints[role + 'Col'] = col;
+    });
+  }
+
+  function makeLight(lat, lng, color) { return { lat: lat, lng: lng, color: color }; }
+
+  function applyLightStyle() {
+    var cfg = MOODS[mood];
+    var ls = cfg.lights;
+    var roles = ['edge', 'center', 'thr', 'end', 'papi'];
+    for (var r = 0; r < roles.length; r++) {
+      var role = roles[r], col = lightPoints[role + 'Col'], arr = lightPoints[role];
+      if (!col) continue;
+      var size = ls[role] || ls.edge;
+      col.show = true;
+      var n = col.length;
+      for (var i = 0; i < n; i++) {
+        var p = col.get(i);
+        p.pixelSize = size;
+        p.outlineWidth = mood === 'night' ? 2 : 1;
+        var base = Cesium.Color.fromCssColorString(arr[i].color);
+        p.color = base.withAlpha(ls.alpha);
+        p.outlineColor = base.withAlpha(mood === 'night' ? 0.42 : 0.2);
+      }
+    }
+  }
+
+  function buildLandmarkLabels() {
+    var C = window.Cesium;
+    for (var i = 0; i < LANDMARKS.length; i++) {
+      var lm = LANDMARKS[i];
+      viewer.entities.add({
+        position: C.Cartesian3.fromDegrees(lm.lng, lm.lat),
+        label: {
+          text: lm.t,
+          font: '800 15px -apple-system, "Noto Sans KR", "Malgun Gothic", sans-serif',
+          fillColor: C.Color.fromCssColorString('#eaf5ff'),
+          outlineColor: C.Color.fromCssColorString('#04101f').withAlpha(0.9),
+          outlineWidth: 3,
+          style: C.LabelStyle.FILL_AND_OUTLINE,
+          heightReference: C.HeightReference.CLAMP_TO_GROUND,
+          horizontalOrigin: C.HorizontalOrigin.CENTER,
+          verticalOrigin: C.VerticalOrigin.BOTTOM,
+          pixelOffset: new C.Cartesian2(0, -6),
+          scaleByDistance: new C.NearFarScalar(900, 1.0 * lm.size, 60000, 0.72 * lm.size),
+          distanceDisplayCondition: new C.DistanceDisplayCondition(0, 160000),
+          disableDepthTestDistance: Number.POSITIVE_INFINITY
+        }
+      });
+    }
+  }
+
+  /* ============================================================
+   *  11. 프리캠 컨트롤러 (ChatGPT 설계 리뷰 반영 · 관성/스무딩)
+   * ============================================================ */
+  var freecam = null;
+
+  function initFreecam() {
+    var C = window.Cesium;
+
+    var fc = {
+      pos: C.Cartesian3.clone(camera.positionWC),
+      heading: camera.heading,
+      pitch: camera.pitch,
+      yawTarget: camera.heading,
+      pitchTarget: camera.pitch,
+      // 스무딩된 입력 (-1..1)
+      axF: 0, axS: 0, axV: 0,
+      // 조이스틱 / 버튼 / 키
+      joyX: 0, joyY: 0,
+      vertHold: 0,
+      keys: {},
+      turnMode: false,
+      mult: 1,
+      dollyPending: 0,
+      altAGL: 2000,
+      groundH: 0,
+      groundSampleH: 0, groundSampleValid: false, groundSamplePos: null,
+      lastSampleAt: 0, sampleBusy: false,
+      pointers: new Map(),
+      pinchLast: 0,
+      lastTapTime: 0,
+      MIN_AGL: 12, MAX_ALT: 32000,
+      lastT: performance.now()
+    };
+
+    // ---------- 지면 고도 ----------
+    fc.resetGroundSample = function () { this.groundSampleValid = false; this.lastSampleAt = 0; };
+
+    fc.updateGround = function (carto, now) {
+      var gh = scene.globe.getHeight(carto);
+      if (Number.isFinite(gh)) this.groundH = gh;
+      // 근접 지형 정밀 샘플 (1.5초 간격, 저속·저고도에서만)
+      if (terrainMode === 'arcgis' && !this.sampleBusy && now - this.lastSampleAt > 1500 && carto.height < 6000) {
+        this.lastSampleAt = now; this.sampleBusy = true;
+        var p = new C.Cartographic(carto.longitude, carto.latitude);
+        var self = this;
+        C.sampleTerrainMostDetailed(viewer.terrainProvider, [p]).then(function (res) {
+          if (res && res[0] && Number.isFinite(res[0].height)) {
+            self.groundSampleH = res[0].height;
+            self.groundSamplePos = { lat: C.Math.toDegrees(p.latitude), lng: C.Math.toDegrees(p.longitude) };
+            self.groundSampleValid = true;
+          }
+        }).catch(function () {}).then(function () { self.sampleBusy = false; });
+      }
+      if (this.groundSampleValid && this.groundSamplePos) {
+        var cur = { lat: C.Math.toDegrees(carto.latitude), lng: C.Math.toDegrees(carto.longitude) };
+        if (haversineM(cur, this.groundSamplePos) < 400) {
+          if (this.groundSampleH > this.groundH) this.groundH = this.groundSampleH;
+        }
+      }
+      return this.groundH;
+    };
+
+    // ---------- 입력: 화면 드래그(시야) / 핀치(전후) ----------
+    var canvas = viewer.canvas;
+    canvas.style.touchAction = 'none';
+    canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+    canvas.addEventListener('pointerdown', function (e) {
+      if (mode !== 'freecam') return;
+      interruptFlight();
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+      fc.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
+      if (fc.pointers.size === 2) {
+        fc.pinchLast = pinchDist();
+      }
+      hideHintSoon();
+    });
+
+    canvas.addEventListener('pointermove', function (e) {
+      if (mode !== 'freecam') return;
+      var prev = fc.pointers.get(e.pointerId);
+      if (!prev) return;
+      var dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+      prev.x = e.clientX; prev.y = e.clientY;
+
+      if (fc.pointers.size === 1) {
+        var sens = (e.pointerType === 'mouse') ? 0.0029 : 0.0037;
+        fc.yawTarget += dx * sens;
+        fc.pitchTarget -= dy * sens;
+        fc.pitchTarget = clamp(fc.pitchTarget, -1.50, 1.00);
+      } else if (fc.pointers.size >= 2) {
+        var d = pinchDist();
+        if (fc.pinchLast > 0 && d > 0) {
+          var delta = d - fc.pinchLast;
+          var scale = clamp(fc.altAGL * 0.010, 0.8, 36);
+          fc.dollyPending += delta * scale; // 벌리면 전진(+), 모으면 후진(-)
+        }
+        fc.pinchLast = d;
+      }
+    });
+
+    function pinchDist() {
+      var arr = Array.from(fc.pointers.values());
+      if (arr.length < 2) return 0;
+      return Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y);
+    }
+
+    function releasePointer(e) {
+      if (!fc.pointers.has(e.pointerId)) return;
+      fc.pointers.delete(e.pointerId);
+      if (fc.pointers.size === 1) {
+        fc.pinchLast = 0;
+      } else if (fc.pointers.size === 0) {
+        fc.pinchLast = 0;
+      }
+    }
+    canvas.addEventListener('pointerup', releasePointer);
+    canvas.addEventListener('pointercancel', releasePointer);
+    canvas.addEventListener('lostpointercapture', releasePointer);
+
+    // 마우스 휠: 전진/후진
+    canvas.addEventListener('wheel', function (e) {
+      if (mode !== 'freecam') return;
+      e.preventDefault();
+      var scale = clamp(fc.altAGL * 0.012, 1.0, 55);
+      fc.dollyPending += (-e.deltaY) * scale * 0.9;
+      hideHintSoon();
+    }, { passive: false });
+
+    // ---------- 키보드 ----------
+    window.addEventListener('keydown', function (e) {
+      if (modalOpen) return;
+      var tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      var k = e.key.length === 1 ? e.key.toLowerCase() : e.key.toLowerCase();
+      var handled = ['w', 'a', 's', 'd', 'q', 'e', 'c', ' ', 'shift', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].indexOf(k);
+      if (handled < 0) return;
+      if (k === ' ' || k.indexOf('arrow') === 0) e.preventDefault();
+      if (k === 'shift') { fc.keys['shift'] = true; return; }
+      fc.keys[k] = true;
+      if (mode === 'freecam') hideHintSoon();
+    });
+    window.addEventListener('keyup', function (e) {
+      var k = e.key.length === 1 ? e.key.toLowerCase() : e.key.toLowerCase();
+      delete fc.keys[k];
+    });
+    window.addEventListener('blur', function () {
+      fc.keys = {}; fc.pointers.clear(); fc.pinchLast = 0; fc.vertHold = 0; fc.joyX = 0; fc.joyY = 0;
+      resetKnob();
+    });
+
+    // ---------- 조이스틱 ----------
+    var joyEl = $('joystick'), knob = $('joyKnob');
+    var joyPid = null;
+    function resetKnob() {
+      knob.classList.add('rel');
+      knob.style.transform = 'translate(0px,0px)';
+    }
+    function joyUpdate(e) {
+      var rect = joyEl.getBoundingClientRect();
+      var cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+      var knobR = knob.offsetWidth / 2;
+      var maxR = rect.width / 2 - knobR * 0.35;
+      var dx = e.clientX - cx, dy = e.clientY - cy;
+      var d = Math.hypot(dx, dy);
+      if (d > maxR) { dx *= maxR / d; dy *= maxR / d; }
+      knob.classList.remove('rel');
+      knob.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
+      fc.joyX = dx / maxR;
+      fc.joyY = -dy / maxR;
+    }
+    joyEl.addEventListener('pointerdown', function (e) {
+      if (mode !== 'freecam') return;
+      e.preventDefault(); e.stopPropagation();
+      interruptFlight();
+      joyPid = e.pointerId;
+      try { joyEl.setPointerCapture(e.pointerId); } catch (err) {}
+      joyUpdate(e);
+      hideHintSoon();
+    });
+    joyEl.addEventListener('pointermove', function (e) {
+      if (e.pointerId !== joyPid) return;
+      e.preventDefault();
+      joyUpdate(e);
+    });
+    function joyRelease(e) {
+      if (e.pointerId !== joyPid) return;
+      joyPid = null; fc.joyX = 0; fc.joyY = 0;
+      resetKnob();
+    }
+    joyEl.addEventListener('pointerup', joyRelease);
+    joyEl.addEventListener('pointercancel', joyRelease);
+    joyEl.addEventListener('lostpointercapture', joyRelease);
+
+    // 선회/평행 토글
+    var turnBtn = $('turnToggle');
+    turnBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      fc.turnMode = !fc.turnMode;
+      turnBtn.classList.toggle('turn', fc.turnMode);
+      turnBtn.setAttribute('aria-pressed', fc.turnMode ? 'true' : 'false');
+      turnBtn.textContent = fc.turnMode ? '↻ 선회' : '↔ 평행';
+      var jl = joyEl.querySelector('.jt.left'), jr = joyEl.querySelector('.jt.right');
+      if (jl) jl.textContent = fc.turnMode ? '↺' : '◀';
+      if (jr) jr.textContent = fc.turnMode ? '↻' : '▶';
+      showToast(fc.turnMode ? '조이스틱 좌우 = 제자리 선회' : '조이스틱 좌우 = 좌우 평행 이동');
+    });
+
+    // ---------- 고도 ▲▼ (꾹 누르면 지속, 짧게 탭하면 부드러운 한 칸) ----------
+    function bindAltButton(el, sign) {
+      var pid = null, downAt = 0;
+      el.addEventListener('pointerdown', function (e) {
+        if (mode !== 'freecam') return;
+        e.preventDefault(); e.stopPropagation();
+        interruptFlight();
+        pid = e.pointerId; downAt = performance.now();
+        try { el.setPointerCapture(pid); } catch (err) {}
+        fc.vertHold = sign;
+        el.classList.add('held');
+        hideHintSoon();
+      });
+      function up(e) {
+        if (pid === null || (e && e.pointerId !== pid)) return;
+        pid = null;
+        el.classList.remove('held');
+        if (performance.now() - downAt < 140) {
+          // 짧은 탭: 살짝 부드럽게 이동
+          var base = fc.baseSpeed();
+          fc.dollyPending += 0; // noop
+          fc.vertImpulse = (fc.vertImpulse || 0) + sign * Math.max(18, base * 0.55 * 0.45);
+        }
+        fc.vertHold = 0;
+      }
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', up);
+      el.addEventListener('lostpointercapture', up);
+      el.addEventListener('click', function (e) { e.stopPropagation(); });
+    }
+    bindAltButton($('btnUp'), 1);
+    bindAltButton($('btnDown'), -1);
+
+    // ---------- 속도 배율 ----------
+    var speedBtns = document.querySelectorAll('#speedChips button');
+    for (var i = 0; i < speedBtns.length; i++) {
+      speedBtns[i].addEventListener('click', function (e) {
+        e.stopPropagation();
+        fc.mult = Number(this.dataset.mult) || 1;
+        for (var j = 0; j < speedBtns.length; j++) speedBtns[j].classList.toggle('active', speedBtns[j] === this);
+      });
+    }
+
+    // ---------- 프리캠 프레임 계산 ----------
+    fc.baseSpeed = function () {
+      // 0m: 12m/s · 1000m: 87m/s · 2300m: 184m/s · 8000m+: 220m/s (고도 비례)
+      return clamp(this.altAGL * 0.075 + 12, 12, 220);
+    };
+
+    fc.syncFromCamera = function () {
+      this.pos = C.Cartesian3.clone(camera.positionWC);
+      this.heading = camera.heading; this.pitch = camera.pitch;
+      this.yawTarget = this.heading; this.pitchTarget = clamp(this.pitch, -1.50, 1.00);
+      this.axF = this.axS = this.axV = 0;
+      this.dollyPending = 0; this.vertImpulse = 0;
+      var carto = C.Cartographic.fromCartesian(this.pos);
+      this.altAGL = Math.max(0, carto.height - this.groundH);
+    };
+
+    var tmpMat = new C.Matrix4();
+    var tmpEast = new C.Cartesian3(), tmpNorth = new C.Cartesian3(), tmpUp = new C.Cartesian3();
+    var tmpFwd = new C.Cartesian3(), tmpRight = new C.Cartesian3(), tmpDelta = new C.Cartesian3(), tmpFwdTmp = new C.Cartesian3();
+
+    fc.step = function (dt, now) {
+      var k = this.keys;
+      // --- 목표 입력 ---
+      var fwdIn = this.joyY + (k['w'] ? 1 : 0) - (k['s'] ? 1 : 0);
+      var sideIn = this.joyX + (k['d'] ? 1 : 0) - (k['a'] ? 1 : 0);
+      var vertIn = this.vertHold + (k['q'] || k['shift'] ? 1 : 0) - (k['e'] || k['c'] ? 1 : 0);
+      var turnIn = 0;
+      if (this.turnMode) { turnIn = sideIn; sideIn = 0; }
+      // 수평 입력 크기 정규화
+      var hm = Math.hypot(fwdIn, sideIn);
+      if (hm > 1) { fwdIn /= hm; sideIn /= hm; }
+      vertIn = clamp(vertIn, -1, 1);
+
+      // --- 방향키 시야 회전 ---
+      if (k['arrowleft']) this.yawTarget -= 1.5 * dt;
+      if (k['arrowright']) this.yawTarget += 1.5 * dt;
+      if (k['arrowup']) this.pitchTarget += 1.1 * dt;
+      if (k['arrowdown']) this.pitchTarget -= 1.1 * dt;
+      if (this.turnMode && turnIn !== 0) this.yawTarget -= turnIn * 1.45 * dt;
+      this.pitchTarget = clamp(this.pitchTarget, -1.50, 1.00);
+
+      // --- 관성 스무딩 (입력·시야) ---
+      var kIn = 1 - Math.exp(-dt * 8.5);
+      this.axF += (fwdIn - this.axF) * kIn;
+      this.axS += (sideIn - this.axS) * kIn;
+      this.axV += (vertIn - this.axV) * kIn;
+      var kRot = 1 - Math.exp(-dt * 24);
+      this.heading += (this.yawTarget - this.heading) * kRot;
+      this.pitch += (this.pitchTarget - this.pitch) * kRot;
+
+      // --- 고도/지면 ---
+      var carto = C.Cartographic.fromCartesian(this.pos);
+      this.updateGround(carto, now);
+      this.altAGL = Math.max(0, carto.height - this.groundH);
+      var base = this.baseSpeed();
+      var spd = base * this.mult;
+      var vSpd = base * 0.62 * this.mult;
+
+      // --- ENU 로컬 축 (Matrix4 열: 0=east, 1=north, 2=up) ---
+      C.Transforms.eastNorthUpToFixedFrame(this.pos, C.Ellipsoid.WGS84, tmpMat);
+      var m = tmpMat;
+      C.Cartesian3.fromElements(m[0], m[1], m[2], tmpEast);
+      C.Cartesian3.fromElements(m[4], m[5], m[6], tmpNorth);
+      C.Cartesian3.fromElements(m[8], m[9], m[10], tmpUp);
+      var ch = Math.cos(this.heading), sh = Math.sin(this.heading);
+      // 전방(수평) = sin(h)*east + cos(h)*north
+      C.Cartesian3.multiplyByScalar(tmpEast, sh, tmpFwd);
+      C.Cartesian3.add(tmpFwd, C.Cartesian3.multiplyByScalar(tmpNorth, ch, tmpRight), tmpFwd);
+      C.Cartesian3.normalize(tmpFwd, tmpFwd);
+      // 오른쪽 = cos(h)*east - sin(h)*north
+      C.Cartesian3.multiplyByScalar(tmpEast, ch, tmpRight);
+      C.Cartesian3.multiplyByScalar(tmpNorth, -sh, tmpFwdTmp);
+      C.Cartesian3.add(tmpRight, tmpFwdTmp, tmpRight);
+      C.Cartesian3.normalize(tmpRight, tmpRight);
+
+      var distF = this.axF * spd * dt;
+      var distS = this.axS * spd * dt;
+      var distV = this.axV * vSpd * dt;
+
+      // 핀치/휠 돌진 + 탭 상승 impulse
+      var dolly = this.dollyPending * (1 - Math.exp(-dt * 9));
+      this.dollyPending -= dolly;
+      if (Math.abs(this.dollyPending) < 0.05) this.dollyPending = 0;
+      distF += dolly;
+
+      if (this.vertImpulse) {
+        var imp = this.vertImpulse * (1 - Math.exp(-dt * 9));
+        this.vertImpulse -= imp;
+        if (Math.abs(this.vertImpulse) < 0.05) this.vertImpulse = 0;
+        distV += imp;
+      }
+
+      C.Cartesian3.multiplyByScalar(tmpFwd, distF, tmpDelta);
+      C.Cartesian3.multiplyByScalar(tmpRight, distS, tmpFwdTmp);
+      C.Cartesian3.add(tmpDelta, tmpFwdTmp, tmpDelta);
+      C.Cartesian3.multiplyByScalar(tmpUp, distV, tmpFwdTmp);
+      C.Cartesian3.add(tmpDelta, tmpFwdTmp, tmpDelta);
+
+      if (distF !== 0 || distS !== 0 || distV !== 0) {
+        C.Cartesian3.add(this.pos, tmpDelta, this.pos);
+        // 최소/최대 고도 클램프
+        var c2 = C.Cartographic.fromCartesian(this.pos);
+        var minH = this.groundH + this.MIN_AGL;
+        var newH = clamp(c2.height, minH, this.MAX_ALT);
+        if (newH !== c2.height) {
+          c2.height = newH;
+          this.pos = C.Cartesian3.fromRadians(c2.longitude, c2.latitude, newH);
+        }
+        this.altAGL = Math.max(0, newH - this.groundH);
+
+        // 프리셋에서 400m 넘게 벗어나면 활성 표시 해제
+        if (activePreset && presetAnchor) {
+          var cur = { lat: C.Math.toDegrees(c2.latitude), lng: C.Math.toDegrees(c2.longitude) };
+          if (haversineM(cur, presetAnchor) > 500) clearActivePreset();
+        }
+      }
+
+      // --- 카메라 적용 ---
+      camera.setView({
+        destination: this.pos,
+        orientation: { heading: this.heading, pitch: this.pitch, roll: 0 }
+      });
+    };
+
+    fc.loop = function (now) {
+      var dt = Math.min((now - this.lastT) / 1000, 0.05);
+      if (dt < 0) dt = 0.016;
+      this.lastT = now;
+      if (mode === 'freecam' && !flying) {
+        this.step(dt, now);
+      } else if (mode === 'globe' && !flying) {
+        this.syncFromCameraQuiet();
+      }
+      requestAnimationFrame(fc.loopBound);
+    };
+    fc.syncFromCameraQuiet = function () {
+      this.pos = C.Cartesian3.clone(camera.positionWC);
+      this.heading = camera.heading; this.pitch = camera.pitch;
+      this.yawTarget = this.heading; this.pitchTarget = this.pitch;
+      var carto = C.Cartographic.fromCartesian(this.pos);
+      this.altAGL = Math.max(0, carto.height - this.groundH);
+      this.axF = this.axS = this.axV = 0; this.dollyPending = 0; this.vertImpulse = 0;
+    };
+    fc.loopBound = fc.loop.bind(fc);
+    fc.lastT = performance.now();
+    requestAnimationFrame(fc.loopBound);
+
+    freecam = fc;
+  }
+
+  function interruptFlight() {
+    if (flying) {
+      try { camera.cancelFlight(); } catch (e) {}
+      flying = false;
+      if (freecam) freecam.syncFromCamera();
+    }
+  }
+
+  function clearActivePreset() {
+    activePreset = null; presetAnchor = null;
+    var chips = document.querySelectorAll('#presets .pchip');
+    for (var i = 0; i < chips.length; i++) chips[i].classList.remove('active');
+  }
+
+  function flyToPreset(p) {
+    interruptFlight();
+    var C = window.Cesium;
+    flying = true;
+    activePreset = p.id;
+    presetAnchor = { lat: p.cam.lat, lng: p.cam.lng };
+    var chips = document.querySelectorAll('#presets .pchip');
+    for (var i = 0; i < chips.length; i++) chips[i].classList.toggle('active', chips[i].dataset.id === p.id);
+    camera.flyTo({
+      destination: C.Cartesian3.fromDegrees(p.cam.lng, p.cam.lat, p.cam.alt),
+      orientation: { heading: toRad(p.cam.heading), pitch: toRad(p.cam.pitch), roll: 0 },
+      duration: 2.3,
+      easingFunction: C.EasingFunction ? C.EasingFunction.QUADRATIC_IN_OUT : undefined,
+      complete: function () {
+        flying = false;
+        if (freecam) freecam.syncFromCamera();
+      },
+      cancel: function () {
+        flying = false;
+        if (freecam) freecam.syncFromCamera();
+      }
+    });
+  }
+
+  /* ============================================================
+   *  12. UI 이벤트
+   * ============================================================ */
+  function hideHintSoon() {
+    var h = $('hint'); if (h && !h.classList.contains('hide')) {
+      if (hintTimer) clearTimeout(hintTimer);
+      hintTimer = setTimeout(function () { h.classList.add('hide'); }, 2500);
+    }
+  }
+
+  function showToast(msg, ms) {
+    var t = $('toast'); if (!t) return;
+    t.textContent = msg; t.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, ms || 3200);
+  }
+
+  function initUI() {
+    // 프리셋 칩
+    var presetsEl = $('presets');
+    for (var i = 0; i < PRESETS.length; i++) {
+      var p = PRESETS[i];
+      var b = document.createElement('button');
+      b.className = 'pchip' + (p.id === activePreset ? ' active' : '');
+      b.dataset.id = p.id;
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', p.id === activePreset ? 'true' : 'false');
+      b.innerHTML = '<span>' + p.icon + '</span>' + p.name;
+      b.addEventListener('click', (function (pp) {
+        return function () { closeEnvPop(); flyToPreset(pp); };
+      })(p));
+      presetsEl.appendChild(b);
+    }
+
+    // 위성 소스
+    var srcBtns = document.querySelectorAll('#srcSeg button');
+    for (var s = 0; s < srcBtns.length; s++) {
+      srcBtns[s].addEventListener('click', function (e) {
+        e.stopPropagation();
+        setSource(this.dataset.src);
+      });
+    }
+
+    // 환경 팝오버
+    var envBtn = $('envBtn'), envPop = $('envPop');
+    envBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var open = envPop.classList.toggle('open');
+      envBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    envPop.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    var moodBtns = document.querySelectorAll('#moodSeg button');
+    for (var m = 0; m < moodBtns.length; m++) {
+      moodBtns[m].addEventListener('click', function () { setMood(this.dataset.mood); });
+    }
+    var fogBtns = document.querySelectorAll('#fogSeg button');
+    for (var f = 0; f < fogBtns.length; f++) {
+      fogBtns[f].addEventListener('click', function () { setFog(this.dataset.fog); });
+    }
+
+    // 프리캠 ↔ 지구본
+    var modeBtn = $('modeBtn');
+    modeBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      setMode(mode === 'freecam' ? 'globe' : 'freecam');
+    });
+
+    // 설정 모달
+    $('gearBtn').addEventListener('click', function (e) { e.stopPropagation(); closeEnvPop(); openModal({}); });
+    $('modalClose').addEventListener('click', closeModal);
+    $('modal').addEventListener('pointerdown', function (e) { if (e.target === $('modal')) closeModal(); });
+    $('keyEye').addEventListener('click', function () {
+      var inp = $('keyInput');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+      this.textContent = inp.type === 'password' ? '👁' : '🙈';
+    });
+    $('keySave').addEventListener('click', function () {
+      var inp = $('keyInput'); var k = (inp.value || '').trim();
+      if (k.length < 20) { $('keyMsg').textContent = '키가 너무 짧아요 — 브이월드 인증키(GUID)를 붙여넣어 주세요.'; return; }
+      try { localStorage.setItem(KEY_STORE, k); } catch (e) {}
+      vworldKey = k; $('keyMsg').textContent = '';
+      rebuildVworld();
+      updateKeyStatus();
+      closeModal();
+      setSource('vworld');
+      showToast('브이월드 키를 이 기기에만 저장했어요');
+    });
+    $('keyClear').addEventListener('click', function () {
+      try { localStorage.removeItem(KEY_STORE); } catch (e) {}
+      vworldKey = null; $('keyInput').value = ''; $('keyMsg').textContent = '';
+      rebuildVworld(); updateKeyStatus();
+      showToast('저장된 키를 지웠어요');
+    });
+
+    document.addEventListener('pointerdown', function (e) {
+      if (envPop.classList.contains('open') && !envPop.contains(e.target) && e.target !== envBtn) closeEnvPop();
+    });
+    window.addEventListener('resize', function () {
+      if (viewer) viewer.resize();
+    });
+  }
+
+  function closeEnvPop() {
+    var p = $('envPop'), b = $('envBtn');
+    if (p) p.classList.remove('open');
+    if (b) b.setAttribute('aria-expanded', 'false');
+  }
+
+  function setMode(m) {
+    interruptFlight();
+    mode = m;
+    var btn = $('modeBtn');
+    if (m === 'globe') {
+      scene.screenSpaceCameraController.enableInputs = true;
+      document.body.classList.add('mode-globe');
+      btn.textContent = '🌐 지구본'; btn.classList.remove('on');
+      showToast('🌐 지구본 모드 — 기본 회전·핀치줌 · 프리캠으로 돌아가려면 버튼');
+    } else {
+      scene.screenSpaceCameraController.enableInputs = false;
+      document.body.classList.remove('mode-globe');
+      btn.textContent = '🕹 프리캠'; btn.classList.add('on');
+      if (freecam) freecam.syncFromCamera();
+    }
+  }
+
+  function updateKeyStatus() {
+    var el = $('keyStatus'); if (!el) return;
+    if (vworldKey) {
+      var tail = vworldKey.length > 6 ? ('…' + vworldKey.slice(-4)) : '';
+      el.className = 'ok';
+      el.textContent = '키 저장됨 ' + tail + ' — 이 기기에만 보관 중 (GitHub 미포함)';
+    } else {
+      el.className = 'none';
+      el.textContent = '저장된 키 없음 — 기본은 Esri 위성이에요.';
+    }
+  }
+
+  function openModal(opts) {
+    opts = opts || {};
+    modalOpen = true;
+    pendingVworld = !!opts.pendingVworld;
+    var inp = $('keyInput');
+    inp.value = vworldKey || '';
+    inp.type = 'password';
+    $('keyEye').textContent = '👁';
+    $('keyMsg').textContent = pendingVworld && !vworldKey ? '브이월드 위성을 보려면 무료 API 키를 먼저 저장해 주세요.' : '';
+    updateKeyStatus();
+    $('modal').classList.add('open');
+    if (opts.focusKey) setTimeout(function () { try { inp.focus(); } catch (e) {} }, 60);
+  }
+
+  function closeModal() {
+    modalOpen = false; pendingVworld = false;
+    $('modal').classList.remove('open');
+  }
+
+  /* ============================================================
+   *  13. 실시간 배지 · FPS · 줌 · 타일 대기
+   * ============================================================ */
+  function initStats() {
+    scene.postRender.addEventListener(function () { frames++; });
+    lastFpsAt = performance.now();
+    setInterval(tickSlow, 500);
+    // 초기 배지
+    updateSourceUI();
+    tickSlow();
+  }
+
+  function setBadgeText(id, txt) { var el = $(id); if (el) el.textContent = txt; }
+
+  var badgeCarto = null;
+
+  function tickSlow() {
+    if (!viewer || viewer.isDestroyed()) return;
+    var C = window.Cesium;
+    var now = performance.now();
+    // FPS
+    var dtF = now - lastFpsAt;
+    if (dtF > 0) { fps = Math.round(frames * 1000 / dtF); frames = 0; lastFpsAt = now; }
+    // 적응형 해상도 (실기기 고해상도에서 fps 낮을 때만)
+    if (fps > 0 && fps < 22 && viewer.resolutionScale > 1.0 && (window.devicePixelRatio || 1) > 1.2) {
+      viewer.resolutionScale = 1.0;
+    }
+
+    // 카메라 발밑 좌표
+    badgeCarto = C.Cartographic.fromCartesian(camera.positionWC);
+    var lat = C.Math.toDegrees(badgeCarto.latitude);
+    var lng = C.Math.toDegrees(badgeCarto.longitude);
+    var alt = Math.max(0, badgeCarto.height);
+    var hdg = Math.round(((toDeg(camera.heading) % 360) + 360) % 360) % 360;
+
+    // 줌 레벨 (화면 중심 지면 해상도 기반)
+    var z = computeZoom();
+    // 타일 대기 수
+    var pending = 0, loaded = true;
+    try {
+      var surf = scene.globe._surface;
+      if (surf && surf._tileLoadQueueHigh) {
+        pending = surf._tileLoadQueueHigh.length + surf._tileLoadQueueMedium.length + surf._tileLoadQueueLow.length;
+      }
+      loaded = scene.globe.tilesLoaded === true;
+    } catch (e) {}
+
+    setBadgeText('bFps', fps > 0 ? String(fps) : '–');
+    setBadgeText('bZoom', z.toFixed(1));
+    setBadgeText('bTiles', String(pending));
+    setBadgeText('bHdg', ('00' + hdg).slice(-3) + '°');
+    setBadgeText('locCoords', lat.toFixed(4) + ', ' + lng.toFixed(4));
+    setBadgeText('locAlt', fmtInt(alt) + 'm');
+
+    updateLocationLabel(lat, lng, alt);
+  }
+
+  var zoomScratch = null;
+  function computeZoom() {
+    var C = window.Cesium;
+    if (!zoomScratch) zoomScratch = new C.Cartesian2();
+    var w = viewer.canvas.clientWidth || 1, h = viewer.canvas.clientHeight || 1;
+    zoomScratch.x = w / 2; zoomScratch.y = h / 2;
+    var camPos = camera.positionWC;
+    var ground = camera.pickEllipsoid(zoomScratch, scene.globe.ellipsoid);
+    var dist;
+    if (ground) dist = C.Cartesian3.distance(camPos, ground);
+    else dist = Math.max(1, C.Cartographic.fromCartesian(camPos).height);
+    var fovy = (camera.frustum && camera.frustum.fovy) ? camera.frustum.fovy : 1.0;
+    var res = 2 * dist * Math.tan(fovy / 2) / h; // 미터/픽셀
+    var lat = C.Cartographic.fromCartesian(camPos).latitude;
+    return clamp(Math.log2(156543.03392 * Math.cos(lat) / Math.max(res, 1e-6)), 0, 21);
+  }
+
+  /* ============================================================
+   *  14. 현재 지역명 (Nominatim 역지오코딩 + 근접 폴백 + 바다 라벨)
+   * ============================================================ */
+  var geo = {
+    anchor: null,          // 마지막으로 지오코딩했거나 현재 표시 중인 기준점
+    lastName: null,        // 지오코딩된 이름
+    lastKind: null,        // 'geo' | 'fallback' | 'sea'
+    timer: null,
+    lastCallAt: 0,
+    failUntil: 0,
+    abort: null,
+    cache: new Map()
+  };
+
+  var CITY_SHORT = {
+    '서울특별시': '서울', '인천광역시': '인천', '부산광역시': '부산', '대구광역시': '대구', '광주광역시': '광주',
+    '대전광역시': '대전', '울산광역시': '울산', '세종특별자치시': '세종', '제주특별자치도': '제주',
+    '경기도': '경기', '강원특별자치도': '강원', '강원도': '강원', '충청북도': '충북', '충청남도': '충남',
+    '전북특별자치도': '전북', '전라북도': '전북', '전라남도': '전남', '경상북도': '경북', '경상남도': '경남'
+  };
+  function shortCity(s) {
+    if (!s) return '';
+    if (CITY_SHORT[s]) return CITY_SHORT[s];
+    return s.replace(/(특별시|광역시|특별자치시|특별자치도|도)$/, '') || s;
+  }
+  function formatNominatim(data) {
+    if (!data || !data.address) return null;
+    var a = data.address;
+    var city = shortCity(a.city || a.province || a.state || a.region || '');
+    var dist = a.borough || a.city_district || a.county || '';
+    var dong = a.quarter || a.suburb || a.village || a.town || a.neighbourhood || a.hamlet || '';
+    var parts = [];
+    [city, dist, dong].forEach(function (p) {
+      if (!p) return;
+      var dup = parts.some(function (x) { return x === p || x.indexOf(p) >= 0 || p.indexOf(x) >= 0; });
+      if (!dup) parts.push(p);
+    });
+    if (!parts.length && a.road) parts.push(a.road);
+    if (!parts.length) return null;
+    return parts.join(' ');
+  }
+
+  function setLocLabel(name, kind) {
+    var el = $('locName'); if (!el) return;
+    el.textContent = name;
+    el.classList.remove('loading');
+    el.classList.toggle('fallback', kind === 'fallback');
+  }
+
+  function updateLocationLabel(lat, lng, alt) {
+    var land = isLand(lat, lng);
+    if (land === false) {
+      // 바다: 즉시 자연스러운 바다 라벨, 진행 중 요청/타이머 취소
+      if (geo.timer) { clearTimeout(geo.timer); geo.timer = null; }
+      if (geo.abort) { try { geo.abort.abort(); } catch (e) {} geo.abort = null; }
+      geo.anchor = { lat: lat, lng: lng };
+      geo.lastName = null; geo.lastKind = 'sea';
+      setLocLabel(seaLabel(lat, lng), 'sea');
+      return;
+    }
+
+    var cur = { lat: lat, lng: lng };
+    // 이미 지오코딩된 지점에서 150m 이내 → 그대로 표시 (또는 폴백 유지)
+    if (geo.anchor && haversineM(geo.anchor, cur) < 150) {
+      if (geo.lastKind === 'geo' && geo.lastName) {
+        setLocLabel(geo.lastName, 'geo');
+        return;
+      }
+      if (geo.lastKind === 'fallback') {
+        setLocLabel(proximityLabel(lat, lng), 'fallback');
+        // 그동안 요청 제한이 풀렸으면 조용히 다시 시도
+        if (Date.now() >= geo.failUntil && !geo.timer) scheduleGeocode(900);
+        return;
+      }
+    }
+    // 폴백으로 즉시 표시
+    setLocLabel(proximityLabel(lat, lng), 'fallback');
+
+    // 150m 이상 벗어났다 → 1.3초 디바운스 후 역지오코딩 예약 (요청 제한 중엔 폴백만)
+    if (!geo.timer && Date.now() >= geo.failUntil) {
+      scheduleGeocode(1300);
+    }
+  }
+
+  function scheduleGeocode(delay) {
+    if (geo.timer) return;
+    geo.timer = setTimeout(function () {
+      geo.timer = null;
+      runGeocode();
+    }, delay);
+  }
+
+  function runGeocode() {
+    if (!viewer) return;
+    var C = window.Cesium;
+    var carto = C.Cartographic.fromCartesian(camera.positionWC);
+    var lat = C.Math.toDegrees(carto.latitude), lng = C.Math.toDegrees(carto.longitude);
+    var land = isLand(lat, lng);
+    if (land === false) return;
+    var cur = { lat: lat, lng: lng };
+    if (geo.anchor && haversineM(geo.anchor, cur) < 150 && geo.lastKind === 'geo') return;
+
+    var now = Date.now();
+    if (now < geo.failUntil) { setLocLabel(proximityLabel(lat, lng), 'fallback'); return; }
+    // Nominatim 예절: 최소 2.2초 간격
+    if (now - geo.lastCallAt < 2200) {
+      scheduleGeocode(2200 - (now - geo.lastCallAt));
+      return;
+    }
+
+    // 캐시 (약 1km 격자)
+    var ck = lat.toFixed(2) + ',' + lng.toFixed(2);
+    if (geo.cache.has(ck)) {
+      var cached = geo.cache.get(ck);
+      geo.anchor = cur; geo.lastName = cached; geo.lastKind = 'geo';
+      setLocLabel(cached, 'geo');
+      geo.lastCallAt = now;
+      return;
+    }
+
+    geo.lastCallAt = now;
+    if (geo.abort) { try { geo.abort.abort(); } catch (e) {} }
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    geo.abort = ctrl;
+    var timeoutId = setTimeout(function () { if (ctrl) ctrl.abort(); }, 6000);
+    var url = NOMINATIM_URL + '?format=jsonv2&lat=' + lat.toFixed(5) + '&lon=' + lng.toFixed(5) +
+              '&zoom=14&addressdetails=1&accept-language=ko';
+    var opts = { headers: { 'Accept': 'application/json' } };
+    if (ctrl) opts.signal = ctrl.signal;
+
+    fetch(url, opts).then(function (r) {
+      if (!r.ok) throw new Error('http ' + r.status);
+      return r.json();
+    }).then(function (data) {
+      clearTimeout(timeoutId);
+      if (geo.abort === ctrl) geo.abort = null;
+      var name = formatNominatim(data);
+      if (!name) throw new Error('no address');
+      geo.cache.set(ck, name);
+      geo.anchor = cur; geo.lastName = name; geo.lastKind = 'geo';
+      // 현재 카메라가 아직 이 지점 근처(2km 이내)면 표시 갱신
+      var c2 = C.Cartographic.fromCartesian(camera.positionWC);
+      var nowP = { lat: C.Math.toDegrees(c2.latitude), lng: C.Math.toDegrees(c2.longitude) };
+      if (haversineM(nowP, cur) < 2000 && isLand(nowP.lat, nowP.lng) !== false) {
+        setLocLabel(name, 'geo');
+      }
+    }).catch(function () {
+      clearTimeout(timeoutId);
+      if (geo.abort === ctrl) geo.abort = null;
+      geo.anchor = cur; geo.lastName = null; geo.lastKind = 'fallback';
+      geo.failUntil = Date.now() + 25000; // 25초 요청 제한 백오프
+      setLocLabel(proximityLabel(lat, lng), 'fallback');
+    });
+  }
+
+  /* ============================================================
+   *  15. 부트스트랩
+   * ============================================================ */
+  function boot() {
+    decodeLandMask();
+    bootTime = Date.now();
+    setSplashStep('3D 엔진 불러오는 중…');
+    loadCesium().then(function () {
+      setSplashStep('지도를 준비하는 중…');
+      // 다음 프레임에 지도 초기화 (스플래시 먼저 그리기)
+      setTimeout(function () {
+        try {
+          initMap();
+        } catch (err) {
+          showSplashError((err && err.message) ? err.message : '지도 초기화에 실패했어요.');
+        }
+      }, 30);
+    }).catch(function () {
+      showSplashError('3D 엔진(CesiumJS)을 불러오지 못했어요. 네트워크 연결을 확인한 뒤 다시 시도해 주세요.');
+    });
+    var retry = $('splashRetry');
+    if (retry) retry.addEventListener('click', function () { location.reload(); });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
+</body>
+</html>
