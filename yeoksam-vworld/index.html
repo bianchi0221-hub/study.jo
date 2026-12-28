@@ -1650,17 +1650,6 @@
   function clamp01(v){ return v < 0 ? 0 : (v > 1 ? 1 : v); }
   function smoothstep01(v){ v = clamp01(v); return v * v * (3 - 2 * v); }
 
-  function modelFromGltfSafe(C, url){
-    if(C.Model.fromGltfAsync){ return C.Model.fromGltfAsync({ url: url }); }
-    return new Promise(function(resolve, reject){
-      try{
-        var m = C.Model.fromGltf({ url: url });
-        if(m && m.readyPromise && m.readyPromise.then){ m.readyPromise.then(function(){ resolve(m); }, function(err){ reject(err); }); }
-        else { resolve(m); }
-      }catch(err){ reject(err); }
-    });
-  }
-
   // 기체 Fresnel 림 라이트 (CustomShader) — 지원 시에만 적용, 미지원 빌드면 조용히 스킵
   var CINE_RIM_FS = [
     'void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {',
@@ -1696,17 +1685,30 @@
     var C = state.C;
     if(!C || !C.Model || !(C.Model.fromGltf || C.Model.fromGltfAsync)){ jetState.error = 'Model unsupported'; return; }
     jetState.loading = true;
-    var base = 'assets/';
-    Promise.all([
-      modelFromGltfSafe(C, base + 'stealth-fighter.glb'),
-      modelFromGltfSafe(C, base + 'stealth-fighter-gear.glb'),
-      modelFromGltfSafe(C, base + 'stealth-fighter-flame.glb')
-    ]).then(function(ms){
+    var scene = state.viewer.scene;
+    // VWorld 내장 Cesium 구버전은 Model.fromGltf만 있다(readyPromise는 scene.primitives에 추가된 뒤 update에서 진행)
+    function one(name){
+      var url = 'assets/' + name;
+      try{
+        if(C.Model.fromGltf){
+          var m = C.Model.fromGltf({ url: url });
+          var added = scene.primitives.add(m);
+          try{ added.show = false; }catch(e){}
+          if(added.readyPromise && added.readyPromise.then){
+            return added.readyPromise.then(function(){ return added; });
+          }
+          return Promise.resolve(added);
+        }
+      }catch(e){ console.warn('Model.fromGltf failed', e && e.message); }
+      return C.Model.fromGltfAsync({ url: url }).then(function(mm){
+        var a = scene.primitives.add(mm);
+        try{ a.show = false; }catch(e){}
+        return a;
+      });
+    }
+    Promise.all([one('stealth-fighter.glb'), one('stealth-fighter-gear.glb'), one('stealth-fighter-flame.glb')]).then(function(ms){
       if(!state.viewer) return;
-      var scene = state.viewer.scene;
-      jetModel = scene.primitives.add(ms[0]);
-      gearModel = scene.primitives.add(ms[1]);
-      flameModel = scene.primitives.add(ms[2]);
+      jetModel = ms[0]; gearModel = ms[1]; flameModel = ms[2];
       [jetModel, gearModel, flameModel].forEach(function(m){
         try{ m.show = false; }catch(e){}
         try{ if(C.ShadowMode) m.shadows = C.ShadowMode.DISABLED; }catch(e){}
