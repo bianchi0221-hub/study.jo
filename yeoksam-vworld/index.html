@@ -179,13 +179,29 @@
     border-radius:14px;
   }
   .f-speedlines{
-    position:absolute;inset:-18%;z-index:-2;pointer-events:none;opacity:0;transition:opacity .22s ease;
+    position:absolute;inset:-18%;z-index:-2;pointer-events:none;opacity:0;transition:opacity .12s linear;
     background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(190,245,255,0) 0deg,rgba(190,245,255,.5) .5deg,rgba(190,245,255,0) 1.15deg);
     -webkit-mask-image:radial-gradient(circle at 50% 50%,transparent 0,transparent 36%,rgba(0,0,0,.92) 100%);
     mask-image:radial-gradient(circle at 50% 50%,transparent 0,transparent 36%,rgba(0,0,0,.92) 100%);
-    animation:speedSpin 14s linear infinite;
+    animation:speedSpin 14s linear infinite;will-change:opacity;
   }
-  body.flight-on.boost-on .f-speedlines{opacity:.42}
+  .f-speedlines.hyper{
+    background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(215,242,255,0) 0deg,rgba(215,242,255,.85) .5deg,rgba(215,242,255,0) 1.5deg);
+  }
+  #fHyperVig{position:absolute;inset:0;z-index:-3;pointer-events:none;opacity:0;transition:opacity .15s linear;
+    background:radial-gradient(ellipse at 50% 50%,rgba(190,225,255,0) 52%,rgba(190,225,255,.10) 78%,rgba(170,210,255,.26) 100%),
+      radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 62%,rgba(4,10,24,.24) 100%)}
+  /* v2.4 이식: 음속 돌파 충격파 링 (0.55초 확산) */
+  #shockRing{position:absolute;left:50%;top:50%;width:240px;height:240px;margin:-120px 0 0 -120px;z-index:1;pointer-events:none;
+    border-radius:50%;border:3px solid rgba(255,255,255,.95);
+    box-shadow:0 0 26px rgba(200,230,255,.9),inset 0 0 26px rgba(200,230,255,.65);
+    opacity:0;transform:scale(.2);will-change:transform,opacity}
+  /* v2.4 이식: 베이퍼 콘 (화면 오버레이 — 3인칭 기체 화면 위치 추적) */
+  #fVaporCone{position:absolute;left:50%;top:50%;width:200px;height:200px;z-index:-1;pointer-events:none;opacity:0;
+    transform:translate(-50%,-50%);border-radius:50%;
+    background:radial-gradient(circle at 50% 50%,rgba(255,255,255,0) 0%,rgba(255,255,255,0) 30%,rgba(240,250,255,.34) 46%,rgba(255,255,255,.75) 54%,rgba(235,248,255,.34) 63%,rgba(255,255,255,0) 72%);
+    filter:blur(1.5px);will-change:opacity}
+  body.flight-on.view-chase #fJet{display:none}
   @keyframes speedSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 
   #fCompass{position:absolute;left:50%;top:calc(84px + env(safe-area-inset-top));transform:translateX(-50%);width:min(430px,56vw);height:56px;overflow:hidden}
@@ -599,7 +615,10 @@
 
 <!-- Fighter-Jet HUD (visible only in Flight Mode) -->
 <div id="flightHud" aria-hidden="true">
+  <div id="fHyperVig"></div>
   <div id="fSpeedLines" class="f-speedlines"></div>
+  <div id="fVaporCone"></div>
+  <div id="shockRing" aria-hidden="true"></div>
 
   <div id="fCompass" class="fhud-glass">
     <div class="compass-win">
@@ -675,8 +694,10 @@
   </svg>
 
   <div id="fTools">
+    <button id="btnView" class="ftool" type="button" title="3인칭 ↔ 콕핏 시점 (V)">🎥 <span id="viewLb">3인칭</span></button>
     <button id="btnLevel" class="ftool" type="button" title="기수를 수평으로 (R)">↺ 수평</button>
     <button id="btnFs" class="ftool" type="button" title="가로 전체화면">⛶ <span class="fs-lg">가로 전체화면</span></button>
+    <button id="btnSound" class="ftool on" type="button" title="엔진음 켜기/끄기 (M)" aria-label="엔진음 끄기">🔊</button>
   </div>
   <div id="fRotateHint" class="hidden" role="status">🔄 가로로 돌리면 더 넓어요 <button id="btnFs2" type="button">⛶ 가로</button><button id="btnRotateClose" type="button" aria-label="닫기">✕</button></div>
 
@@ -686,7 +707,7 @@
     <button type="button" data-thr="2">고속</button>
     <button type="button" id="fBoostBtn" class="boost">⚡ 부스터</button>
   </div>
-  <div id="fHint">W/S 루프 · A/D 롤 · R 수평 · Q/E 속도 · Shift 부스터 · Space 일시정지</div>
+  <div id="fHint">W/S 루프 · A/D 롤 · R 수평 · Q/E 속도 · Shift 부스터 · V 시점 · M 소리 · Space 일시정지</div>
 </div>
 
 <!-- Crash explosion overlay -->
@@ -786,6 +807,8 @@
   var fAlt = $('fAlt'), fPitchRoll = $('fPitchRoll');
   var fThrottle = $('fThrottle'), fBoostBtn = $('fBoostBtn');
   var btnLevel = $('btnLevel'), btnFs = $('btnFs'), btnFs2 = $('btnFs2'), fRotateHint = $('fRotateHint'), btnRotateClose = $('btnRotateClose');
+  var btnView = $('btnView'), viewLb = $('viewLb'), btnSound = $('btnSound');
+  var shockRingEl = $('shockRing'), vaporConeEl = $('fVaporCone'), hyperVigEl = $('fHyperVig'), speedLinesEl = $('fSpeedLines');
   var boomCanvas = $('boomCanvas'), crashCard = $('crashCard'), crashReasonEl = $('crashReason'), crashSpeedEl = $('crashSpeed'), crashCoordsEl = $('crashCoords'), btnRespawn = $('btnRespawn');
 
   /* ---------- state ---------- */
@@ -811,7 +834,7 @@
     { id:'cruise', name:'순항', kmh:200 },
     { id:'fast',   name:'고속', kmh:310 }
   ];
-  var BOOST_MULT = 2.2;
+  var BOOST_MULT = 4.3;                     // v2.4 이식: 고속(310km/h) + 부스터 = 1,333 km/h (370 m/s) → Mach 1.0 돌파 가능
   var fstate = {
     on: false,
     heading: 0, pitch: 0, roll: 0,      // live readout (computed from the triad every frame)
@@ -834,7 +857,12 @@
     agl: 0,
     hudTs: 0,
     last: {},
-    boostNow: false
+    boostNow: false,
+    viewMode: 'chase',        // 'chase' 3인칭 / 'cockpit' 콕핏 1인칭
+    pos: null,                // 기체 위치(Cartesian3) — 콕핏은 카메라=기체, 3인칭은 카메라를 뒤·위에 둠
+    abLevel: 0,               // 애프터버너 강도 0..1 (평활)
+    fovDeg: null,             // 평활 FOV (deg)
+    camBack: null             // 3인칭 추격 거리 (m, 평활)
   };
   var fpad = { up:false, down:false, left:false, right:false, boost:false };
 
@@ -1189,6 +1217,10 @@
     setInterval(updateCoords, 160);
     updateCoords();
 
+    // v2.4 이식: 전투기 GLB 로드 + 와류/AB 궤적 엔티티 준비
+    try{ initFlightFx(); }catch(e){}
+    loadJetModels();
+
     if(state.padVisible){
       showHint('패드 ▲▼◀▶ 이동 · ⚡ 부스트 · 상승/하강 · ⟲⟳ 회전 · 드래그/핀치도 돼요', 5200);
     } else {
@@ -1476,6 +1508,10 @@
         if(e.code === 'KeyR'){ e.preventDefault(); if(!e.repeat) startLevel(); return; }
         if(e.code === 'KeyQ'){ e.preventDefault(); if(!e.repeat) stepThrottle(-1); return; }
         if(e.code === 'KeyE'){ e.preventDefault(); if(!e.repeat) stepThrottle(1); return; }
+        if(e.code === 'KeyV'){ e.preventDefault(); if(!e.repeat) toggleViewMode(); return; }
+        if(e.code === 'KeyM'){ e.preventDefault(); if(!e.repeat) toggleSound(); return; }
+      } else if(e.code === 'KeyM' && !e.repeat){
+        toggleSound();
       }
       var k = KEYMAP[e.code];
       if(!k) return;
@@ -1594,6 +1630,524 @@
     fs.leveling = true;
     btnLevel.classList.add('on');
     showHint('↺ 수평 자세로 복귀 중…', 1400);
+  }
+
+  /* ============================================================
+     🛩  korea-flight-map v2.4 이식 — 스텔스 전투기 3D · 와류 · AB 궤적 · 음속 돌파 · 사운드
+     ============================================================ */
+  var jetModel = null, gearModel = null, flameModel = null;
+  var jetState = { loading: false, ready: false, error: '', rimOK: false };
+  var JET_FIT = { S: 7.2, tx: 0.10, tz: 0.72 };     // 약 13 m 기체 (korea-flight-map v2.4 검증값)
+  var FLAME_POS = null, fitMat = null, flameLocal = null, flameOut = null, modelRot = null, mat4Tmp = null;
+  var machFx = { armed: true, boomCount: 0, pulse: 0, ringT: -1, coneAlpha: 0, hold: false };
+  var fxTrails = { left: [], right: [], ab: [], act: 0, abAct: 0, acc: 0, ents: null,
+                   wingCoreL: null, wingHaloL: null, wingCoreR: null, wingHaloR: null, abCore: null, abHalo: null };
+  var FX_DUMMY = null;
+  var TRAIL_INTERVAL = 0.04, TRAIL_MAX = 26, TRAIL_AB_MAX = 20;
+  var WING_HALF = 5.6, WING_BACK = 1.4, AB_TAIL = 6.05;
+  var MACH_SPEED = 340;                            // m/s (= 1,225 km/h)
+
+  function clamp01(v){ return v < 0 ? 0 : (v > 1 ? 1 : v); }
+  function smoothstep01(v){ v = clamp01(v); return v * v * (3 - 2 * v); }
+
+  function modelFromGltfSafe(C, url){
+    if(C.Model.fromGltfAsync){ return C.Model.fromGltfAsync({ url: url }); }
+    return new Promise(function(resolve, reject){
+      try{
+        var m = C.Model.fromGltf({ url: url });
+        if(m && m.readyPromise && m.readyPromise.then){ m.readyPromise.then(function(){ resolve(m); }, function(err){ reject(err); }); }
+        else { resolve(m); }
+      }catch(err){ reject(err); }
+    });
+  }
+
+  // 기체 Fresnel 림 라이트 (CustomShader) — 지원 시에만 적용, 미지원 빌드면 조용히 스킵
+  var CINE_RIM_FS = [
+    'void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {',
+    '  vec3 nEC = normalize(fsInput.attributes.normalEC);',
+    '  vec3 pEC = fsInput.attributes.positionEC;',
+    '  float ndv = clamp(dot(nEC, normalize(-pEC)), 0.0, 1.0);',
+    '  float rim = pow(1.0 - ndv, 3.0);',
+    '  material.emissive += u_rimColor * (rim * u_rimStrength);',
+    '}'
+  ].join('\n');
+
+  function initJetRim(){
+    if(!jetModel || !state.C) return;
+    try{
+      var C = state.C;
+      if(C.CustomShader && C.CustomShaderMode && C.UniformType){
+        var rim = new C.CustomShader({
+          mode: C.CustomShaderMode.MODIFY_MATERIAL,
+          uniforms: {
+            u_rimStrength: { type: C.UniformType.FLOAT, value: 0.09 },
+            u_rimColor: { type: C.UniformType.VEC3, value: new C.Cartesian3(0.30, 0.52, 0.88) }
+          },
+          fragmentShaderText: CINE_RIM_FS
+        });
+        jetModel.customShader = rim;
+        jetState.rimOK = true;
+      }
+    }catch(e){ console.warn('rim shader init failed:', e && e.message); jetState.rimOK = false; }
+  }
+
+  function loadJetModels(){
+    if(jetState.loading || jetState.ready) return;
+    var C = state.C;
+    if(!C || !C.Model || !(C.Model.fromGltf || C.Model.fromGltfAsync)){ jetState.error = 'Model unsupported'; return; }
+    jetState.loading = true;
+    var base = 'assets/';
+    Promise.all([
+      modelFromGltfSafe(C, base + 'stealth-fighter.glb'),
+      modelFromGltfSafe(C, base + 'stealth-fighter-gear.glb'),
+      modelFromGltfSafe(C, base + 'stealth-fighter-flame.glb')
+    ]).then(function(ms){
+      if(!state.viewer) return;
+      var scene = state.viewer.scene;
+      jetModel = scene.primitives.add(ms[0]);
+      gearModel = scene.primitives.add(ms[1]);
+      flameModel = scene.primitives.add(ms[2]);
+      [jetModel, gearModel, flameModel].forEach(function(m){
+        try{ m.show = false; }catch(e){}
+        try{ if(C.ShadowMode) m.shadows = C.ShadowMode.DISABLED; }catch(e){}
+        try{ m.minimumPixelSize = 0; }catch(e){}
+      });
+      // 실사·위성 배경에서도 기체가 또렷하게 보이도록 밝힘 (korea-flight-map v2.4 검증값)
+      try{ jetModel.color = new C.Color(2.05, 2.08, 2.18, 1.0); }catch(e){}
+      try{ jetModel.imageBasedLightingFactor = new C.Cartesian2(1.0, 1.0); }catch(e){}
+      try{ gearModel.color = new C.Color(1.7, 1.7, 1.8, 1.0); }catch(e){}
+      initJetRim();
+      jetState.loading = false; jetState.ready = true;
+      if(fstate.on){ updateFlightModels(); }
+    }).catch(function(err){
+      console.warn('aircraft model load failed', err);
+      jetState.loading = false; jetState.error = String(err && err.message || err);
+      showHint('기체 모델을 불러오지 못했어요 (assets/*.glb)', 2600);
+    });
+  }
+
+  function updateFlightModels(){
+    var C = state.C, fs = fstate;
+    if(!C || !jetModel || !fs.pos || !fs.dir || !fs.up) return;
+    try{
+      if(!modelRot) modelRot = new C.Matrix3();
+      var rt = fs.right;
+      // 열: X=fwd, Y=left(-right), Z=up (Cesium Matrix3 column-major)
+      C.Matrix3.fromArray([
+        fs.dir.x, fs.dir.y, fs.dir.z,
+        -rt.x, -rt.y, -rt.z,
+        fs.up.x, fs.up.y, fs.up.z
+      ], 0, modelRot);
+      if(!mat4Tmp) mat4Tmp = new C.Matrix4();
+      var mat4 = C.Matrix4.fromRotationTranslation(modelRot, fs.pos, mat4Tmp);
+      if(!fitMat){
+        fitMat = C.Matrix4.fromTranslationQuaternionRotationScale(
+          new C.Cartesian3(JET_FIT.tx, 0, JET_FIT.tz), C.Quaternion.IDENTITY,
+          new C.Cartesian3(JET_FIT.S, JET_FIT.S, JET_FIT.S), new C.Matrix4());
+      }
+      var jetMat = C.Matrix4.multiply(mat4, fitMat, new C.Matrix4());
+      var showJet = fs.on && !fs.crashed && fs.viewMode !== 'cockpit';
+      if(jetModel.show !== showJet) jetModel.show = showJet;
+      if(showJet) jetModel.modelMatrix = jetMat;
+      if(gearModel){
+        var showGear = showJet && fs.agl < 35 && fs.speed < 75 && !fs.paused;
+        if(gearModel.show !== showGear) gearModel.show = showGear;
+        if(showGear) gearModel.modelMatrix = mat4;
+      }
+      if(flameModel){
+        var ab = fs.abLevel || 0;
+        var on = fs.on && !fs.crashed && fs.viewMode !== 'cockpit' && ab > 0.04;
+        if(flameModel.show !== on) flameModel.show = on;
+        if(on){
+          var fl = 0.20 + 0.52 * ab + 0.04 * Math.sin(performance.now() * 0.045);
+          var fsc = 0.94 + 0.05 * ab;
+          if(!FLAME_POS) FLAME_POS = new C.Cartesian3(-AB_TAIL, 0, 0.36);
+          if(!flameLocal) flameLocal = new C.Matrix4();
+          if(!flameOut) flameOut = new C.Matrix4();
+          C.Matrix4.fromTranslationQuaternionRotationScale(FLAME_POS, C.Quaternion.IDENTITY, new C.Cartesian3(fl, fsc, fsc), flameLocal);
+          C.Matrix4.multiply(mat4, flameLocal, flameOut);
+          flameModel.modelMatrix = flameOut;
+        }
+      }
+    }catch(e){}
+  }
+
+  /* ---------- 카메라: FOV kick + 3인칭 추격(기체 로컬 오프셋) / 콕핏 1인칭 ---------- */
+  function applyFlightCamera(dt){
+    var C = state.C, fs = fstate, cam = state.viewer && state.viewer.camera;
+    if(!C || !cam || !fs.pos || !fs.dir || !fs.up) return;
+    if(!(dt > 0)) dt = 0.016;
+    var baseFov = fs.baseFov != null ? fs.baseFov : rad(60);
+    // FOV kick: AB + 고속 진입 시 확장 + 음속 돌파 펄스
+    var spdN = clamp01((fs.speed - 60) / 280);
+    var kick = clamp01((fs.abLevel || 0) * 0.88 + spdN * 0.52);
+    var viewBase = baseFov + (fs.viewMode === 'chase' ? rad(4) : 0);
+    var want = viewBase + (fs.viewMode === 'cockpit' ? rad(14) : rad(18)) * kick + rad(2.5) * machFx.pulse;
+    if(fs.fovDeg == null) fs.fovDeg = viewBase;
+    var tauF = want > fs.fovDeg ? 0.22 : 0.42;
+    fs.fovDeg += (want - fs.fovDeg) * (1 - Math.exp(-dt / tauF));
+    try{ cam.frustum.fov = fs.fovDeg; }catch(e){}
+
+    if(fs.viewMode === 'cockpit'){
+      try{ cam.setView({ destination: fs.pos, orientation: { direction: toC3(fs.dir), up: toC3(fs.up) } }); }catch(e){}
+      return;
+    }
+    // 3인칭 체이스: 기체 위치 + 기체 로컬 오프셋(평활 스칼라만 → 떨림 0)
+    var cv = state.viewer.scene.canvas;
+    var w = cv.clientWidth || window.innerWidth, h = cv.clientHeight || window.innerHeight;
+    var hfov = (w >= h) ? fs.fovDeg : 2 * Math.atan(Math.tan(fs.fovDeg / 2) * (w / h));
+    var backT = 7.0 / Math.tan(Math.max(0.25, hfov * 0.42) / 2);       // 기체가 화면 폭의 ~42%
+    backT = Math.max(18, Math.min(140, backT)) + Math.min(6, Math.max(0, (fs.speed - 80) * 0.02));
+    if(fs.camBack == null) fs.camBack = backT;
+    fs.camBack += (backT - fs.camBack) * (1 - Math.exp(-dt / 0.25));
+    var back = fs.camBack, upOff = back * 0.15;
+    var p = fs.pos;
+    var camPos = new C.Cartesian3(
+      p.x - fs.dir.x * back + fs.up.x * upOff,
+      p.y - fs.dir.y * back + fs.up.y * upOff,
+      p.z - fs.dir.z * back + fs.up.z * upOff);
+    var look = new C.Cartesian3(
+      p.x + fs.dir.x * back + fs.up.x * back * 0.04,
+      p.y + fs.dir.y * back + fs.up.y * back * 0.04,
+      p.z + fs.dir.z * back + fs.up.z * back * 0.04);
+    var dir = C.Cartesian3.subtract(look, camPos, new C.Cartesian3());
+    C.Cartesian3.normalize(dir, dir);
+    try{ cam.setView({ destination: camPos, orientation: { direction: dir, up: toC3(fs.up) } }); }catch(e){}
+  }
+
+  /* ---------- v2.4: 날개 끝 와류 · AB 배기 궤적 · 음속 돌파 ---------- */
+  function makeTrailEntity(arr, width, rgb, glow){
+    var C = state.C;
+    var mat = glow
+      ? new C.PolylineGlowMaterialProperty({ glowPower: 0.32, color: new C.Color(rgb[0], rgb[1], rgb[2], 0) })
+      : new C.Color(rgb[0], rgb[1], rgb[2], 0);
+    var e = state.viewer.entities.add({
+      show: false,
+      polyline: {
+        positions: new C.CallbackProperty(function(){ return arr.length >= 2 ? arr : FX_DUMMY; }, false),
+        width: width, arcType: C.ArcType.NONE, material: mat
+      }
+    });
+    e._fxA = -1; e._fxRgb = rgb;
+    return e;
+  }
+  function initFlightFx(){
+    if(fxTrails.ents || !state.viewer) return;
+    var C = state.C;
+    var ents = [];
+    try{
+      FX_DUMMY = [C.Cartesian3.fromDegrees(127.05, 37.50, 0), C.Cartesian3.fromDegrees(127.05, 37.50, 1)];
+      fxTrails.wingHaloL = makeTrailEntity(fxTrails.left, 9.0, [1, 1, 1], true);
+      fxTrails.wingCoreL = makeTrailEntity(fxTrails.left, 2.6, [1, 1, 1], false);
+      fxTrails.wingHaloR = makeTrailEntity(fxTrails.right, 9.0, [1, 1, 1], true);
+      fxTrails.wingCoreR = makeTrailEntity(fxTrails.right, 2.6, [1, 1, 1], false);
+      fxTrails.abHalo = makeTrailEntity(fxTrails.ab, 8.0, [1.0, 0.58, 0.24], true);
+      fxTrails.abCore = makeTrailEntity(fxTrails.ab, 2.4, [1.0, 0.80, 0.55], false);
+      ents = [fxTrails.wingHaloL, fxTrails.wingCoreL, fxTrails.wingHaloR, fxTrails.wingCoreR, fxTrails.abHalo, fxTrails.abCore];
+    }catch(e){ console.warn('flight fx init failed', e && e.message); }
+    fxTrails.ents = ents;
+  }
+  function applyShockRing(){
+    var el = shockRingEl; if(!el) return;
+    var t = machFx.ringT;
+    if(t < 0 || t >= 0.55){ if(el.style.opacity !== '0') el.style.opacity = '0'; return; }
+    var u = clamp01(t / 0.55);
+    var ease = 1 - Math.pow(1 - u, 2.2);
+    el.style.opacity = (Math.pow(1 - u, 1.4) * 0.95).toFixed(3);
+    el.style.transform = 'scale(' + (0.18 + 2.4 * ease).toFixed(3) + ')';
+  }
+  function updateVaporCone(dt){
+    var el = vaporConeEl; if(!el) return;
+    var C = state.C, fs = fstate, target = 0;
+    if(fs.on && !fs.crashed && fs.viewMode !== 'cockpit'){
+      var V = fs.speed;
+      target = smoothstep01((V - 305) / 30) * (1 - smoothstep01((V - 420) / 60));
+    }
+    machFx.coneAlpha += (target - machFx.coneAlpha) * (1 - Math.exp(-dt / (target > machFx.coneAlpha ? 0.10 : 0.15)));
+    if(target === 0 && machFx.coneAlpha < 0.005) machFx.coneAlpha = 0;
+    var a = machFx.coneAlpha;
+    if(a <= 0.004){ if(el.style.opacity !== '0') el.style.opacity = '0'; return; }
+    el.style.opacity = (0.85 * a).toFixed(3);
+    try{
+      if(state.viewer && C.SceneTransforms && C.SceneTransforms.wgs84ToWindowCoordinates && fs.pos){
+        var scene = state.viewer.scene;
+        var sp = C.SceneTransforms.wgs84ToWindowCoordinates(scene, fs.pos);
+        var sp2 = C.SceneTransforms.wgs84ToWindowCoordinates(scene, new C.Cartesian3(
+          fs.pos.x + fs.right.x * WING_HALF, fs.pos.y + fs.right.y * WING_HALF, fs.pos.z + fs.right.z * WING_HALF));
+        if(sp){
+          var w = scene.canvas.clientWidth || window.innerWidth, h = scene.canvas.clientHeight || window.innerHeight;
+          var dia = 120;
+          if(sp2){
+            var half = Math.sqrt((sp2.x - sp.x) * (sp2.x - sp.x) + (sp2.y - sp.y) * (sp2.y - sp.y));
+            dia = Math.max(40, half * 2 * 2.4);
+          }
+          el.style.width = dia.toFixed(0) + 'px'; el.style.height = dia.toFixed(0) + 'px';
+          el.style.left = (sp.x / w * 100).toFixed(2) + '%';
+          el.style.top = ((sp.y - dia * 0.14) / h * 100).toFixed(2) + '%';
+        }
+      }
+    }catch(e){}
+  }
+  function machCheck(){
+    var fs = fstate;
+    if(!fs.on || fs.crashed) return;
+    if(machFx.armed){
+      if(fs.speed >= MACH_SPEED){
+        machFx.armed = false;
+        machFx.boomCount++;
+        machFx.pulse = 1;
+        machFx.ringT = 0;
+        applyShockRing();
+        showHint('💥 음속 돌파! MACH 1.0', 2200);
+        playSonicBoom();
+      }
+    } else if(fs.speed <= 310){
+      machFx.armed = true;
+    }
+  }
+  function updateMachFx(dt){
+    if(!(dt > 0)) dt = 0.016;
+    if(!machFx.hold){
+      if(machFx.pulse > 0) machFx.pulse = Math.max(0, machFx.pulse - dt / 0.5);
+      if(machFx.ringT >= 0){ machFx.ringT += dt; if(machFx.ringT >= 0.55) machFx.ringT = -1; }
+      updateVaporCone(dt);
+    }
+    applyShockRing();
+  }
+  function pushTrailPoint(arr, p, maxN){
+    arr.push(new state.C.Cartesian3(p.x, p.y, p.z));
+    while(arr.length > maxN) arr.shift();
+  }
+  function paintTrail(ent, arr, alpha){
+    if(!ent) return;
+    var show = alpha > 0.015 && arr.length >= 2;
+    if(ent.show !== show) ent.show = show;
+    if(show && Math.abs((ent._fxA == null ? -1 : ent._fxA) - alpha) > 0.008){
+      ent._fxA = alpha;
+      try{ ent.polyline.material.color = new state.C.Color(ent._fxRgb[0], ent._fxRgb[1], ent._fxRgb[2], alpha); }catch(e){}
+    }
+  }
+  function resetFlightFx(){
+    fxTrails.left.length = 0; fxTrails.right.length = 0; fxTrails.ab.length = 0;
+    fxTrails.act = 0; fxTrails.abAct = 0; fxTrails.acc = 0;
+    if(fxTrails.ents){
+      for(var i = 0; i < fxTrails.ents.length; i++){ try{ fxTrails.ents[i].show = false; fxTrails.ents[i]._fxA = -1; }catch(e){} }
+    }
+    machFx.armed = true; machFx.pulse = 0; machFx.ringT = -1; machFx.coneAlpha = 0; machFx.hold = false;
+    applyShockRing();
+    if(vaporConeEl) vaporConeEl.style.opacity = '0';
+    if(speedLinesEl){ speedLinesEl.style.opacity = '0'; speedLinesEl.classList.remove('hyper'); }
+    if(hyperVigEl) hyperVigEl.style.opacity = '0';
+    lastSpeedFx = -1; lastHyperOn = null; lastVig = -1;
+  }
+  function updateFlightFx(dt){
+    var C = state.C, fs = fstate;
+    if(!C || !fs.pos || !fs.dir || !fxTrails.ents) return;
+    if(!(dt > 0)) dt = 0.016;
+    var rollDeg = deg(fs.roll || 0);
+    var cond = fs.on && !fs.crashed && ((Math.abs(rollDeg) > 35 && fs.speed > 17) || fs.speed > 200);
+    fxTrails.act += ((cond ? 1 : 0) - fxTrails.act) * (1 - Math.exp(-dt / (cond ? 0.07 : 0.22)));
+    if(!cond && fxTrails.act < 0.01) fxTrails.act = 0;
+    var abCond = fs.on && !fs.crashed && (fs.abLevel || 0) > 0.04;
+    fxTrails.abAct += ((abCond ? 1 : 0) - fxTrails.abAct) * (1 - Math.exp(-dt / (abCond ? 0.08 : 0.25)));
+    if(!abCond && fxTrails.abAct < 0.01) fxTrails.abAct = 0;
+    fxTrails.acc += dt;
+    if(fxTrails.acc >= TRAIL_INTERVAL){
+      fxTrails.acc = fxTrails.acc % TRAIL_INTERVAL;
+      if(cond || fxTrails.act > 0.05){
+        var lpt = new C.Cartesian3(
+          fs.pos.x + fs.right.x * WING_HALF - fs.dir.x * WING_BACK,
+          fs.pos.y + fs.right.y * WING_HALF - fs.dir.y * WING_BACK,
+          fs.pos.z + fs.right.z * WING_HALF - fs.dir.z * WING_BACK);
+        pushTrailPoint(fxTrails.left, lpt, TRAIL_MAX);
+        var rpt = new C.Cartesian3(
+          fs.pos.x - fs.right.x * WING_HALF - fs.dir.x * WING_BACK,
+          fs.pos.y - fs.right.y * WING_HALF - fs.dir.y * WING_BACK,
+          fs.pos.z - fs.right.z * WING_HALF - fs.dir.z * WING_BACK);
+        pushTrailPoint(fxTrails.right, rpt, TRAIL_MAX);
+      }
+      if(abCond){
+        var apt = new C.Cartesian3(
+          fs.pos.x - fs.dir.x * AB_TAIL + fs.up.x * 0.36,
+          fs.pos.y - fs.dir.y * AB_TAIL + fs.up.y * 0.36,
+          fs.pos.z - fs.dir.z * AB_TAIL + fs.up.z * 0.36);
+        pushTrailPoint(fxTrails.ab, apt, TRAIL_AB_MAX);
+      }
+    }
+    if(fxTrails.act === 0 && !cond){ if(fxTrails.left.length) fxTrails.left.length = 0; if(fxTrails.right.length) fxTrails.right.length = 0; }
+    if(fxTrails.abAct === 0 && !abCond && fxTrails.ab.length) fxTrails.ab.length = 0;
+    var ta = fxTrails.act;
+    paintTrail(fxTrails.wingHaloL, fxTrails.left, 0.22 * ta);
+    paintTrail(fxTrails.wingCoreL, fxTrails.left, 0.78 * ta);
+    paintTrail(fxTrails.wingHaloR, fxTrails.right, 0.22 * ta);
+    paintTrail(fxTrails.wingCoreR, fxTrails.right, 0.78 * ta);
+    var ab = fxTrails.abAct;
+    paintTrail(fxTrails.abHalo, fxTrails.ab, 0.20 * ab);
+    paintTrail(fxTrails.abCore, fxTrails.ab, 0.55 * ab);
+  }
+  var lastSpeedFx = -1, lastHyperOn = null, lastVig = -1;
+  function updateSpeedFx(){
+    if(!speedLinesEl) return;
+    var fs = fstate;
+    var vf = clamp01((fs.speed - 25) / 260);
+    var ab = fs.abLevel || 0;
+    var low = (!fs.crashed && fs.agl < 150) ? clamp01((150 - fs.agl) / 150) * clamp01((fs.speed - 30) / 140) : 0;
+    var hyper = !fs.crashed && fs.speed > 200 && ab > 0.6 && fs.agl < 150;
+    var base = fs.crashed ? 0 : (vf * 0.30 + ab * 0.16 + low * 0.22);
+    var op = hyper ? Math.min(1, base * 2.0) : base;
+    if(fs.viewMode === 'cockpit') op *= 0.55;
+    if(fs.paused) op *= 0.3;
+    if(Math.abs(op - lastSpeedFx) > 0.006){ lastSpeedFx = op; speedLinesEl.style.opacity = op.toFixed(2); }
+    if(hyper !== lastHyperOn){ lastHyperOn = hyper; speedLinesEl.classList.toggle('hyper', hyper); }
+    var vig = hyper ? clamp01(0.55 + 0.45 * ab) : 0;
+    if(hyperVigEl && Math.abs(vig - lastVig) > 0.02){ lastVig = vig; hyperVigEl.style.opacity = vig.toFixed(2); }
+  }
+
+  /* ---------- v2.4 사운드: Web Audio 합성 엔진음 (파일 0개) — 기본 ON ---------- */
+  var flyAudio = { ctx: null, on: true, master: null, osc: null, osc2: null, eFilt: null, eGain: null, nFilt: null, nGain: null, wGain: null,
+                   rFilt: null, rGain: null, abOsc: null, abGain: null, boomCount: 0, lastRumble: 0, lastWind: 0 };
+  function initFlyAudio(){
+    if(flyAudio.ctx) return;
+    var ACtx = window.AudioContext || window.webkitAudioContext;
+    if(!ACtx) return;
+    try{
+      var ctx = new ACtx();
+      var master = ctx.createGain(); master.gain.value = flyAudio.on ? 0.55 : 0; master.connect(ctx.destination);
+      var len = Math.floor(ctx.sampleRate * 2);
+      var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      var d = buf.getChannelData(0);
+      for(var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      // 엔진 럼블
+      var osc = ctx.createOscillator(); osc.type = 'sawtooth'; osc.frequency.value = 55;
+      var osc2 = ctx.createOscillator(); osc2.type = 'square'; osc2.frequency.value = 27;
+      var eFilt = ctx.createBiquadFilter(); eFilt.type = 'lowpass'; eFilt.frequency.value = 420; eFilt.Q.value = 0.8;
+      var eGain = ctx.createGain(); eGain.gain.value = 0;
+      osc.connect(eFilt); osc2.connect(eFilt); eFilt.connect(eGain); eGain.connect(master);
+      // 제트 배기 노이즈
+      var nSrc = ctx.createBufferSource(); nSrc.buffer = buf; nSrc.loop = true;
+      var nFilt = ctx.createBiquadFilter(); nFilt.type = 'bandpass'; nFilt.frequency.value = 700; nFilt.Q.value = 0.55;
+      var nGain = ctx.createGain(); nGain.gain.value = 0;
+      nSrc.connect(nFilt); nFilt.connect(nGain); nGain.connect(master);
+      // 바람 소리 (고역)
+      var wSrc = ctx.createBufferSource(); wSrc.buffer = buf; wSrc.loop = true; wSrc.playbackRate.value = 1.7;
+      var wFilt = ctx.createBiquadFilter(); wFilt.type = 'highpass'; wFilt.frequency.value = 900;
+      var wGain = ctx.createGain(); wGain.gain.value = 0;
+      wSrc.connect(wFilt); wFilt.connect(wGain); wGain.connect(master);
+      // 저고도 바람 럼블 (밴드패스 노이즈 — AGL<150 && 고속)
+      var rSrc = ctx.createBufferSource(); rSrc.buffer = buf; rSrc.loop = true; rSrc.playbackRate.value = 0.55;
+      var rFilt = ctx.createBiquadFilter(); rFilt.type = 'bandpass'; rFilt.frequency.value = 150; rFilt.Q.value = 0.7;
+      var rGain = ctx.createGain(); rGain.gain.value = 0;
+      rSrc.connect(rFilt); rFilt.connect(rGain); rGain.connect(master);
+      // AB 저역 버너음
+      var abOsc = ctx.createOscillator(); abOsc.type = 'sine'; abOsc.frequency.value = 54;
+      var abGain = ctx.createGain(); abGain.gain.value = 0;
+      abOsc.connect(abGain); abGain.connect(master);
+      osc.start(); osc2.start(); nSrc.start(); wSrc.start(); rSrc.start(); abOsc.start();
+      flyAudio.ctx = ctx; flyAudio.master = master; flyAudio.osc = osc; flyAudio.osc2 = osc2;
+      flyAudio.eFilt = eFilt; flyAudio.eGain = eGain; flyAudio.nFilt = nFilt; flyAudio.nGain = nGain; flyAudio.wGain = wGain;
+      flyAudio.rFilt = rFilt; flyAudio.rGain = rGain; flyAudio.abOsc = abOsc; flyAudio.abGain = abGain;
+    }catch(e){ flyAudio.ctx = null; }
+  }
+  function applySoundBtn(){
+    var b = btnSound; if(!b) return;
+    b.textContent = flyAudio.on ? '🔊' : '🔇';
+    b.classList.toggle('on', flyAudio.on);
+    b.setAttribute('aria-label', flyAudio.on ? '엔진음 끄기' : '엔진음 켜기');
+  }
+  function startFlyAudioFromGesture(){
+    if(!flyAudio.ctx) initFlyAudio();
+    if(!flyAudio.ctx) return;
+    try{ if(flyAudio.ctx.state === 'suspended') flyAudio.ctx.resume(); }catch(e){}
+    try{ flyAudio.master.gain.setTargetAtTime(flyAudio.on ? 0.55 : 0.0, flyAudio.ctx.currentTime, 0.05); }catch(e){}
+    applySoundBtn();
+  }
+  function toggleSound(){
+    if(!flyAudio.ctx) initFlyAudio();
+    if(!flyAudio.ctx){ showHint('이 브라우저는 Web Audio를 지원하지 않아요', 1800); return; }
+    flyAudio.on = !flyAudio.on;
+    try{ if(flyAudio.on && flyAudio.ctx.state === 'suspended') flyAudio.ctx.resume(); }catch(e){}
+    try{ flyAudio.master.gain.setTargetAtTime(flyAudio.on ? 0.55 : 0.0, flyAudio.ctx.currentTime, 0.08); }catch(e){}
+    applySoundBtn();
+    showHint(flyAudio.on ? '🔊 엔진음 ON (Web Audio 합성 · 속도 연동)' : '🔇 엔진음 OFF', 1500);
+  }
+  function silenceFlightAudio(){
+    var fa = flyAudio;
+    if(!fa.ctx) return;
+    var t = fa.ctx.currentTime;
+    try{
+      fa.eGain.gain.setTargetAtTime(0, t, 0.06);
+      fa.nGain.gain.setTargetAtTime(0, t, 0.06);
+      fa.wGain.gain.setTargetAtTime(0, t, 0.06);
+      if(fa.rGain) fa.rGain.gain.setTargetAtTime(0, t, 0.06);
+      if(fa.abGain) fa.abGain.gain.setTargetAtTime(0, t, 0.06);
+    }catch(e){}
+  }
+  function updateAudio(){
+    var fa = flyAudio, fs = fstate;
+    if(!fa.ctx) return;
+    var t = fa.ctx.currentTime;
+    if(!fa.on || !fs.on || fs.paused || fs.crashed){ silenceFlightAudio(); return; }
+    var vmax = (THROTTLES[THROTTLES.length - 1].kmh * BOOST_MULT) / 3.6;   // 370 m/s
+    var p = clamp01(fs.speed / vmax);
+    var ab = fs.abLevel || 0;
+    try{
+      fa.osc.frequency.setTargetAtTime(46 + 96 * p, t, 0.12);
+      fa.osc2.frequency.setTargetAtTime(23 + 42 * p, t, 0.12);
+      fa.eFilt.frequency.setTargetAtTime(240 + 980 * p, t, 0.12);
+      fa.eGain.gain.setTargetAtTime(0.06 + 0.21 * p, t, 0.12);
+      fa.nFilt.frequency.setTargetAtTime(420 + 1000 * p, t, 0.12);
+      fa.nGain.gain.setTargetAtTime(0.012 + 0.17 * p * p + 0.12 * ab, t, 0.12);
+      var wind = clamp01(fs.speed / 300) * 0.10;
+      fa.wGain.gain.setTargetAtTime(wind, t, 0.2);
+      var low = clamp01((150 - (fs.agl || 0)) / 150) * clamp01((fs.speed - 30) / 120);
+      var rum = low * (0.09 + 0.11 * ab);
+      if(fa.rGain){
+        fa.rGain.gain.setTargetAtTime(rum, t, 0.15);
+        fa.rFilt.frequency.setTargetAtTime(120 + 140 * clamp01(fs.speed / 370), t, 0.2);
+      }
+      if(fa.abGain) fa.abGain.gain.setTargetAtTime(ab * 0.13, t, 0.15);
+    }catch(e){}
+    fa.lastRumble = low; fa.lastWind = wind;
+  }
+  // 소닉붐 '쾅!' — 화이트 노이즈 버스트(저역 스윕) + 피치 드롭 서브베이스, 약 0.7초
+  function playSonicBoom(){
+    flyAudio.boomCount = (flyAudio.boomCount || 0) + 1;
+    var fa = flyAudio;
+    if(!fa.ctx || !fa.on) return;
+    try{
+      var ctx = fa.ctx, t = ctx.currentTime;
+      var len = Math.floor(ctx.sampleRate * 0.72);
+      var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      var d = buf.getChannelData(0);
+      for(var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.5);
+      var src = ctx.createBufferSource(); src.buffer = buf;
+      var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.7;
+      lp.frequency.setValueAtTime(1500, t); lp.frequency.exponentialRampToValueAtTime(90, t + 0.65);
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.85, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+      src.connect(lp); lp.connect(g); g.connect(fa.master);
+      src.start(t); src.stop(t + 0.72);
+      var osc = ctx.createOscillator(); osc.type = 'sine';
+      osc.frequency.setValueAtTime(95, t); osc.frequency.exponentialRampToValueAtTime(26, t + 0.55);
+      var og = ctx.createGain();
+      og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(0.7, t + 0.02); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+      osc.connect(og); og.connect(fa.master); osc.start(t); osc.stop(t + 0.72);
+    }catch(e){}
+  }
+  function setViewMode(mode){
+    var fs = fstate;
+    fs.viewMode = mode === 'cockpit' ? 'cockpit' : 'chase';
+    document.body.classList.toggle('view-cockpit', fs.viewMode === 'cockpit');
+    document.body.classList.toggle('view-chase', fs.viewMode !== 'cockpit');
+    if(viewLb) viewLb.textContent = fs.viewMode === 'cockpit' ? '콕핏' : '3인칭';
+    if(btnView) btnView.classList.toggle('on', fs.viewMode === 'cockpit');
+    fs.camBack = null;
+    if(fs.on && !fs.crashed){ applyFlightCamera(0.016); updateFlightModels(); }
+  }
+  function toggleViewMode(){
+    if(!fstate.on) return;
+    setViewMode(fstate.viewMode === 'chase' ? 'cockpit' : 'chase');
+    showHint(fstate.viewMode === 'cockpit' ? '🎥 콕핏 시점 (1인칭 HUD) — V로 전환' : '🎥 3인칭 체이스 시점 — V로 전환', 1600);
   }
 
   /* ---------- landscape fullscreen ---------- */
@@ -1864,8 +2418,8 @@
   function triggerExplosion(reason){
     var fs = fstate;
     if(fs.crashed || !fs.on) return;
-    var cam = state.viewer.camera;
-    var pc = cam.positionCartographic;
+    var C = state.C, cam = state.viewer.camera;
+    var pc = (C && fs.pos) ? C.Cartographic.fromCartesian(fs.pos) : cam.positionCartographic;
     var kmh = Math.round(fs.speed * 3.6);
     var lat = deg(pc.latitude), lon = deg(pc.longitude);
     fs.crashed = true;
@@ -1874,6 +2428,12 @@
     fs.waypoint = null;
     fs.boostLock = false;
     fs.boostNow = false;
+    fs.abLevel = 0;
+    resetFlightFx();
+    if(jetModel){ try{ jetModel.show = false; }catch(e){} }
+    if(gearModel){ try{ gearModel.show = false; }catch(e){} }
+    if(flameModel){ try{ flameModel.show = false; }catch(e){} }
+    updateAudio();
     btnLevel.classList.remove('on');
     document.body.classList.remove('boost-on');
     fSpeedGauge.classList.remove('boost');
@@ -1909,7 +2469,7 @@
     var fs = fstate;
     if(!fs.on || !fs.crashed) return;
     var C = state.C, cam = state.viewer.camera;
-    var pc = cam.positionCartographic;
+    var pc = (fs.pos) ? C.Cartographic.fromCartesian(fs.pos) : cam.positionCartographic;
     var latR = pc.latitude, lonR = pc.longitude;
     var gh = getGround(latR, lonR);
     var alt = gh + 220;                   // respawn 220m above the crash spot
@@ -1917,6 +2477,7 @@
     var att = attitudeFromHPR(latR, lonR, hdg, 0, 0);
     fs.dir = att.dir; fs.up = att.up; fs.right = att.right;
     fs.heading = hdg; fs.pitch = 0; fs.roll = 0;
+    fs.pos = C.Cartesian3.fromRadians(lonR, latR, alt);
     fs.crashed = false;
     fs.crashReason = '';
     fs.leveling = false;
@@ -1927,6 +2488,9 @@
     fs.throttle = 1;
     fs.speed = (THROTTLES[1].kmh / 3.6) * 0.8;
     fs.agl = 220;
+    fs.abLevel = 0;
+    fs.fovDeg = null;
+    fs.camBack = null;
     fs.graceUntil = performance.now() + 1800;
     fs.last = {};
     if(fs.cardTimer){ clearTimeout(fs.cardTimer); fs.cardTimer = null; }
@@ -1934,13 +2498,16 @@
     crashCard.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('crash-shake');
     stopBoomCanvas();
+    resetFlightFx();
     updateThrottleUI();
     try{
       cam.setView({
-        destination: C.Cartesian3.fromRadians(lonR, latR, alt),
+        destination: fs.pos,
         orientation: { heading: hdg, pitch: 0, roll: 0 }
       });
     }catch(e){}
+    applyFlightCamera(0.016);
+    updateFlightModels();
     showHint('🛫 다시 이륙 — 고도 220m · 수평 비행', 2200);
     updateCoords();
   }
@@ -1959,36 +2526,42 @@
       return true;
     }catch(e){ return false; }
   }
-  function checkBuildingCollision(cam, lookDist){
+  function checkBuildingCollision(lookDist){
     var C = state.C, scene = state.viewer.scene, fs = fstate;
+    var pos = fs.pos || state.viewer.camera.positionWC;
     try{
       var cv = scene.canvas;
       var win = new C.Cartesian2(Math.floor(cv.clientWidth / 2), Math.floor(cv.clientHeight / 2));
-      var pk = scene.pick(win);
-      if(pk){
-        var prim = pk.primitive || pk.object;
-        if(isBuildingTileset(prim)){
-          var d = null;
-          if(scene.pickPositionSupported){
-            try{
-              var pp = scene.pickPosition(win);
-              if(pp) d = C.Cartesian3.distance(cam.positionWC, pp);
-            }catch(e){}
-          }
-          if(d !== null && d <= lookDist) return { dist: d, what: 'building-tileset' };
+      // 3인칭에서는 기체 모델이 안장에 걸릴 수 있으니 drillPick으로 밑에 깔린 건물 타일셋을 찾는다
+      var hits = null;
+      if(typeof scene.drillPick === 'function'){ hits = scene.drillPick(win, 6); }
+      else { var pk0 = scene.pick(win); hits = pk0 ? [pk0] : []; }
+      var bld = null;
+      for(var hi = 0; hi < (hits || []).length; hi++){
+        var hh = hits[hi];
+        var hprim = hh && (hh.primitive || hh.object);
+        if(isBuildingTileset(hprim)){ bld = hh; break; }
+      }
+      if(bld){
+        var d = null;
+        if(scene.pickPositionSupported){
+          try{
+            var pp = scene.pickPosition(win);
+            if(pp) d = C.Cartesian3.distance(pos, pp);
+          }catch(e){}
         }
+        if(d !== null && d <= lookDist) return { dist: d, what: 'building-tileset' };
       }
       return null;
     }catch(e){}
     // fallback 1: ray pick (works on builds where the building tileset is ray-pickable)
     try{
-      var pos = cam.positionWC;
       var dirC = toC3(fs.dir);
       if(typeof scene.drillPickFromRay === 'function'){
-        var hits = scene.drillPickFromRay(new C.Ray(pos, dirC), 4, [], 1);
-        if(hits && hits.length){
-          for(var i = 0; i < hits.length; i++){
-            var h = hits[i];
+        var hitsR = scene.drillPickFromRay(new C.Ray(pos, dirC), 4, [], 1);
+        if(hitsR && hitsR.length){
+          for(var i = 0; i < hitsR.length; i++){
+            var h = hitsR[i];
             if(!h || !h.position) continue;
             var obj = h.object || h.primitive || null;
             if(!obj || obj === scene.globe) continue;
@@ -2177,12 +2750,19 @@
       var att0 = attitudeFromHPR(pc.latitude, pc.longitude, startHeading, startPitch, 0);
       fstate.dir = att0.dir; fstate.up = att0.up; fstate.right = att0.right;
       fstate.heading = startHeading; fstate.pitch = startPitch; fstate.roll = 0;
-      try{ cam.setView({ orientation: { heading: startHeading, pitch: startPitch, roll: 0 } }); }catch(e){}
+      fstate.pos = C.Cartesian3.clone(cam.positionWC, new C.Cartesian3());
+      fstate.abLevel = 0; fstate.fovDeg = null; fstate.camBack = null;
       fstate.speed = Math.max((THROTTLES[1].kmh / 3.6) * 0.8, 32);
       fstate.last = {};
       fstate.boostNow = false;
       fstate.graceUntil = performance.now() + 1600;
       fstate.colFrame = 0;
+      initFlightFx();
+      resetFlightFx();
+      setViewMode(fstate.viewMode);
+      applyFlightCamera(0.016);
+      updateFlightModels();
+      startFlyAudioFromGesture();
       document.body.classList.add('flight-on');
       document.body.classList.remove('boost-on');
       document.body.classList.remove('crash-shake');
@@ -2200,7 +2780,7 @@
       setPadVisible(state.padVisible);
       updateFlightToolsUI();
       document.getElementById('flightHud').setAttribute('aria-hidden', 'false');
-      showHint('✈️ 비행 모드 ON — W/S 루프 · A/D 롤 · R 수평 · Q/E 속도 · Shift 부스터 · Space 일시정지 · 부딪히면 💥', 5000);
+      showHint('✈️ 비행 모드 ON — W/S 루프 · A/D 롤 · R 수평 · Q/E 속도 · Shift 부스터 · V 시점 · M 소리 · 부딪히면 💥', 5000);
     } else {
       fstate.on = false;
       fstate.paused = false;
@@ -2214,6 +2794,12 @@
       crashCard.setAttribute('aria-hidden', 'true');
       document.body.classList.remove('crash-shake');
       stopBoomCanvas();
+      resetFlightFx();
+      silenceFlightAudio();
+      fstate.pos = null; fstate.abLevel = 0; fstate.fovDeg = null; fstate.camBack = null;
+      if(jetModel){ try{ jetModel.show = false; }catch(e){} }
+      if(gearModel){ try{ gearModel.show = false; }catch(e){} }
+      if(flameModel){ try{ flameModel.show = false; }catch(e){} }
       btnLevel.classList.remove('on');
       fRotateHint.classList.add('hidden');
       document.body.classList.remove('flight-on');
@@ -2246,7 +2832,7 @@
     var C = state.C, cam = state.viewer.camera;
     if(!C || !cam) return;
     var fs = fstate;
-    if(fs.crashed || !fs.dir) return;
+    if(fs.crashed || !fs.dir){ if(fs.crashed) updateAudio(); return; }
 
     // --- inputs ---
     var rollIn = 0;
@@ -2257,7 +2843,7 @@
     if(active.b || active.pitchdown || fpad.down) pitchIn -= 1;
     var boost = !fs.paused && !!(active.boost || fpad.boost || fs.boostLock);
 
-    var pc = cam.positionCartographic;
+    var pc = C.Cartographic.fromCartesian(fs.pos);
     var lonR = pc.longitude, latR = pc.latitude;
     var gh = getGround(latR, lonR);
     var agl = pc.height - gh;
@@ -2367,36 +2953,23 @@
     // --- throttle / speed ---
     var baseKmh = THROTTLES[fs.throttle].kmh;
     var targetSpeed = fs.paused ? 0 : (baseKmh * (boost ? BOOST_MULT : 1)) / 3.6;
-    if(fs.speed < targetSpeed) fs.speed = Math.min(targetSpeed, fs.speed + (boost ? 95 : 55) * dt);
+    if(fs.speed < targetSpeed) fs.speed = Math.min(targetSpeed, fs.speed + (boost ? 120 : 55) * dt);
     else fs.speed = Math.max(targetSpeed, fs.speed - (fs.paused ? 130 : 48) * dt);
 
-    // --- afterburner FOV ---
-    try{
-      var baseFov = fs.baseFov != null ? fs.baseFov : rad(60);
-      var fovTarget = baseFov + (boost ? rad(9) : 0);
-      var curFov = cam.frustum.fov;
-      cam.frustum.fov = curFov + (fovTarget - curFov) * Math.min(1, dt * 5);
-    }catch(e){}
+    // --- afterburner intensity (평활 0..1) — 모델 화염·사운드·FOV·속도선이 공유 ---
+    var abTarget = boost ? 1 : 0;
+    fs.abLevel = (fs.abLevel || 0) + (abTarget - (fs.abLevel || 0)) * (1 - Math.exp(-dt / 0.12));
+    if(abTarget === 0 && fs.abLevel < 0.004) fs.abLevel = 0;
 
     // --- move along the aircraft's nose vector (true 3D direction) ---
     var dist = fs.paused ? 0 : fs.speed * dt;
-    var cur = cam.positionWC;
-    var next = new C.Cartesian3(cur.x + fs.dir.x * dist, cur.y + fs.dir.y * dist, cur.z + fs.dir.z * dist);
-    cam.setView({
-      destination: next,
-      orientation: { direction: toC3(fs.dir), up: toC3(fs.up) }
-    });
+    fs.pos = new C.Cartesian3(fs.pos.x + fs.dir.x * dist, fs.pos.y + fs.dir.y * dist, fs.pos.z + fs.dir.z * dist);
 
     // --- soft ceiling at 4500m (attitude untouched so loops continue cleanly) ---
-    var pc2 = cam.positionCartographic;
+    var pc2 = C.Cartographic.fromCartesian(fs.pos);
     if(pc2.height > 4500){
-      try{
-        cam.setView({
-          destination: C.Cartesian3.fromRadians(pc2.longitude, pc2.latitude, 4500),
-          orientation: { direction: toC3(fs.dir), up: toC3(fs.up) }
-        });
-      }catch(e){}
-      pc2 = cam.positionCartographic;
+      fs.pos = C.Cartesian3.fromRadians(pc2.longitude, pc2.latitude, 4500);
+      pc2 = C.Cartographic.fromCartesian(fs.pos);
     }
     var gh2 = getGround(pc2.latitude, pc2.longitude);
     var agl2 = pc2.height - gh2;
@@ -2411,11 +2984,20 @@
         if(fs.colFrame % 4 === 0){
           // 4프레임 간격 검사 → 그 사이 비행 거리의 2.4배 + 최소 14m 룩어헤드
           var look = Math.max(14, fs.speed * dt * 4 * 2.4);
-          var hit = checkBuildingCollision(cam, look);
+          var hit = checkBuildingCollision(look);
           if(hit){ triggerExplosion('building'); return; }
         }
       }
     }
+
+    // --- v2.4: 음속 돌파 판정 · 카메라(3인칭/콕핏) · 모델 · 와류 · 속도선 · 사운드 ---
+    machCheck();
+    applyFlightCamera(dt);
+    updateFlightModels();
+    updateMachFx(dt);
+    updateFlightFx(dt);
+    updateSpeedFx();
+    updateAudio();
 
     // --- HUD ---
     updateFlightHud(ts, boost);
@@ -2449,7 +3031,7 @@
     var L = fs.last;
     var ktsStr = String(Math.round(kts));
     if(L.kts !== ktsStr){ L.kts = ktsStr; fKts.textContent = ktsStr; }
-    var kmhStr = Math.round(kmh) + ' km/h';
+    var kmhStr = Math.round(kmh) + ' km/h · M ' + (fs.speed / MACH_SPEED).toFixed(2);
     if(L.kmh !== kmhStr){ L.kmh = kmhStr; fKmh.textContent = kmhStr; }
     var altStr = String(agl);
     if(L.alt !== altStr){ L.alt = altStr; fAlt.textContent = altStr; }
@@ -2457,7 +3039,7 @@
     if(L.hdg !== hdgStr){ L.hdg = hdgStr; fHeadingDeg.textContent = hdgStr; }
     var prStr = 'P ' + (pdeg >= 0 ? '+' : '') + Math.round(pdeg) + '° · R ' + (rdeg >= 0 ? '+' : '') + Math.round(rdeg) + '°';
     if(L.pr !== prStr){ L.pr = prStr; fPitchRoll.textContent = prStr; }
-    var barW = Math.max(4, Math.min(100, Math.round((kmh / 700) * 100)));
+    var barW = Math.max(4, Math.min(100, Math.round((kmh / 1400) * 100)));
     if(L.bar !== barW){ L.bar = barW; fSpeedBar.style.width = barW + '%'; }
     var pull = (fs.agl < 60 && !fs.paused && !fs.crashed);
     if(L.pull !== pull){ L.pull = pull; fPullUp.classList.toggle('on', pull); }
@@ -2539,10 +3121,12 @@
     if(!state.ready || !state.viewer) return;
     try{
       var C = state.C;
-      var pc = state.viewer.camera.positionCartographic;
+      var fc = (fstate.on && fstate.pos) ? C.Cartographic.fromCartesian(fstate.pos) : null;
+      var pc = fc || state.viewer.camera.positionCartographic;
       var lat = deg(pc.latitude).toFixed(5);
       var lon = deg(pc.longitude).toFixed(5);
-      coordsEl.textContent = deg(pc.latitude).toFixed(4) + ', ' + deg(pc.longitude).toFixed(4) + ' · ' + Math.round(pc.height) + 'm · ' + (fstate.on ? '비행 모드' : (state.mode === 'street' ? '1인칭 거리' : '조감'));
+      var modeTxt = fstate.on ? (fstate.viewMode === 'cockpit' ? '비행·콕핏' : '비행·3인칭') : (state.mode === 'street' ? '1인칭 거리' : '조감');
+      coordsEl.textContent = deg(pc.latitude).toFixed(4) + ', ' + deg(pc.longitude).toFixed(4) + ' · ' + Math.round(pc.height) + 'm · ' + modeTxt;
     }catch(e){}
   }
 
@@ -2602,6 +3186,8 @@
     setMode(state.mode === 'aerial' ? 'street' : 'aerial');
   });
   btnFlight.addEventListener('click', function(){ setFlight(!fstate.on); });
+  if(btnView) btnView.addEventListener('click', toggleViewMode);
+  if(btnSound) btnSound.addEventListener('click', function(){ toggleSound(); });
   btnLevel.addEventListener('click', startLevel);
   btnFs.addEventListener('click', toggleLandscapeFullscreen);
   if(btnFs2) btnFs2.addEventListener('click', toggleLandscapeFullscreen);
@@ -2628,6 +3214,20 @@
     bindFlightPad();
     syncLandViewClass();
     updateFlightToolsUI();
+    applySoundBtn();
+
+    // v2.4 이식: 사운드 기본 ON — 첫 포인터/키/터치에서 AudioContext 자동 언락
+    try{
+      var audioGesture = function(){
+        window.removeEventListener('pointerdown', audioGesture, true);
+        window.removeEventListener('keydown', audioGesture, true);
+        window.removeEventListener('touchstart', audioGesture, true);
+        startFlyAudioFromGesture();
+      };
+      window.addEventListener('pointerdown', audioGesture, true);
+      window.addEventListener('keydown', audioGesture, true);
+      window.addEventListener('touchstart', audioGesture, true);
+    }catch(e){}
 
     var qk = '';
     try{
@@ -2650,6 +3250,66 @@
   }
 
   boot();
+
+  /* TEMP ?ft=1 test hook (removed before release) */
+  if(/[?&]ft=1(&|$)/.test(location.search)){
+    window.__vwft = {
+      state: function(){
+        var C = state.C, fs = fstate, out = {};
+        out.ready = state.ready; out.flight = fs.on; out.view = fs.viewMode; out.crashed = fs.crashed; out.crashReason = fs.crashReason;
+        out.speed = fs.speed; out.kmh = fs.speed * 3.6; out.agl = fs.agl; out.pitch = deg(fs.pitch); out.roll = deg(fs.roll); out.heading = deg(fs.heading);
+        out.abLevel = fs.abLevel; out.throttle = fs.throttle; out.boostLock = fs.boostLock; out.paused = fs.paused;
+        out.fov = state.viewer ? deg(state.viewer.camera.frustum.fov) : null;
+        out.jetReady = jetState.ready; out.jetError = jetState.error; out.rimOK = !!jetState.rimOK; out.jetLoading = jetState.loading;
+        out.jetShow = !!(jetModel && jetModel.show); out.gearShow = !!(gearModel && gearModel.show); out.flameShow = !!(flameModel && flameModel.show);
+        out.trailL = fxTrails.left.length; out.trailR = fxTrails.right.length; out.trailAB = fxTrails.ab.length;
+        out.trailShow = !!(fxTrails.wingCoreL && fxTrails.wingCoreL.show); out.abTrailShow = !!(fxTrails.abCore && fxTrails.abCore.show);
+        out.machArmed = machFx.armed; out.boomCount = machFx.boomCount; out.coneAlpha = machFx.coneAlpha; out.ringT = machFx.ringT;
+        out.audioOn = flyAudio.on; out.audioState = flyAudio.ctx ? flyAudio.ctx.state : 'none'; out.audioBoom = flyAudio.boomCount;
+        out.errs = window.__errs.slice();
+        out.entities = state.viewer ? state.viewer.entities.values.length : 0;
+        out.prims = state.viewer ? state.viewer.scene.primitives.length : 0;
+        if(fs.pos && C){ var c = C.Cartographic.fromCartesian(fs.pos); out.pos = [deg(c.latitude), deg(c.longitude), c.height]; }
+        if(state.viewer){ out.camH = state.viewer.camera.positionCartographic.height; out.camCarto = [deg(state.viewer.camera.positionCartographic.latitude), deg(state.viewer.camera.positionCartographic.longitude), state.viewer.camera.positionCartographic.height]; }
+        out.hint = hintEl ? hintEl.textContent : '';
+        return out;
+      },
+      flight: function(on){ setFlight(!!on); },
+      view: function(m){ setViewMode(m); },
+      sound: function(){ toggleSound(); },
+      input: function(k, v){ active[k] = !!v; if(k in fpad) fpad[k] = !!v; },
+      thr: function(i){ setThrottle(i); },
+      boostLock: function(b){ fstate.boostLock = !!b; updateThrottleUI(); },
+      step: function(n, dt){ for(var i = 0; i < n; i++) updateFlight(dt || 0.05, performance.now()); },
+      setSpeed: function(v){ fstate.speed = v; },
+      setPos: function(lat, lon, alt, hdg, pitch){
+        var C = state.C; var att = attitudeFromHPR(rad(lat), rad(lon), rad(hdg || 0), rad(pitch || 0), 0);
+        fstate.dir = att.dir; fstate.up = att.up; fstate.right = att.right;
+        fstate.pos = C.Cartesian3.fromDegrees(lon, lat, alt);
+        fstate.agl = alt - getGround(rad(lat), rad(lon));
+        fstate.graceUntil = performance.now() - 1;
+        fstate.last = {}; fstate.hudTs = 0;
+        applyFlightCamera(0.016); updateFlightModels(); updateFlightFx(0.016); updateFlightHud(performance.now(), !!fstate.boostLock);
+      },
+      hold: function(flag){ machFx.hold = !!flag; },
+      respawn: function(){ respawnFlight(); },
+      resetFx: function(){ resetFlightFx(); },
+      pickCenter: function(){
+        var C = state.C, scene = state.viewer.scene; var cv = scene.canvas;
+        var win = new C.Cartesian2(Math.floor(cv.clientWidth / 2), Math.floor(cv.clientHeight / 2));
+        var res = { hits: [], pickPos: null, dist: null };
+        try{
+          var hs = scene.drillPick(win, 6);
+          for(var i = 0; i < (hs || []).length; i++){
+            var h = hs[i]; var p = h && (h.primitive || h.object);
+            res.hits.push(p && p.constructor ? p.constructor.name + (isBuildingTileset(p) ? ':BUILDING' : '') : String(p));
+          }
+          if(scene.pickPositionSupported){ var pp = scene.pickPosition(win); if(pp){ res.pickPos = [pp.x, pp.y, pp.z]; if(fstate.pos) res.dist = C.Cartesian3.distance(fstate.pos, pp); } }
+        }catch(e){ res.err = String(e); }
+        return res;
+      }
+    };
+  }
 })();
 </script>
 <script>
