@@ -725,6 +725,10 @@ body.view-cockpit #canopy{display:block}
         rw.midLat = (rw.aLat + rw.bLat) / 2;
         rw.midLng = (rw.aLng + rw.bLng) / 2;
       });
+      // v2.3.1: 안전 평탄 고도 — 지형(World Terrain/ArcGIS)에서 샘플링한 최대 높이로 동적 상향
+      ap.safeElev = ap.elev;
+      ap._meshMaxH = -Infinity;
+      ap._detailMaxH = -Infinity;
     });
   })();
 
@@ -754,6 +758,7 @@ body.view-cockpit #canopy{display:block}
   var toastTimer = null, hintTimer = null;
   var terrainMode = 'ellipsoid';   // ellipsoid | arcgis | ion
   var terrainEverTried = false;
+  var DECK_DEPTH = 320;            // v2.3.1: 활주로 데크 기단(둑)이 내려가는 깊이 m — 아래쪽 지형까지 막음
   var ionStatus = 'off';           // off | loading | on | error
   var osmTileset = null;
   var ionFailCount = 0, ionQuotaWarned = false;
@@ -1136,6 +1141,7 @@ body.view-cockpit #canopy{display:block}
     scene.globe.depthTestAgainstTerrain = false;
     applyTerrainSSE();
     setTerrainInfo();
+    resetAirportSafeElevs();
   }
   function loadArcGisTerrain() {
     if (!viewer) return;
@@ -1150,6 +1156,8 @@ body.view-cockpit #canopy{display:block}
       terrainMode = 'arcgis';
       applyTerrainSSE();
       setTerrainInfo();
+      resetAirportSafeElevs(true);
+      scheduleSafeElevSampling(currentAirportRef);
     }).catch(function () {
       if (terrainMode === 'ion') return;
       useEllipsoidTerrain();
@@ -1167,6 +1175,114 @@ body.view-cockpit #canopy{display:block}
       showToast('산악 지형(ArcGIS World Elevation 3D)을 켜는 중…');
     }
     setTerrainInfo();
+  }
+
+  /* ============================================================
+   *  8-b. v2.3.1 평탄 활주로 데크용 안전 고도(safeElev) 샘플링
+   * ============================================================ */
+  function sampleRunwayPoints(airport) {
+    var pts = [];
+    airport.runways.forEach(function (rw) {
+      var L = rw.length, off = rw.width / 2 + 70;
+      var steps = Math.max(4, Math.ceil(L / 200));
+      for (var i = 0; i <= steps; i++) {
+        var along = L * i / steps;
+        pts.push(runwayPoint(rw, along, 0));
+        pts.push(runwayPoint(rw, along, -off));
+        pts.push(runwayPoint(rw, along, off));
+      }
+    });
+    return pts;
+  }
+  function terrainRenderedHeightAt(lat, lng) {
+    if (!scene || terrainMode === 'ellipsoid') return null;
+    try {
+      var gh = scene.globe.getHeight(C.Cartographic.fromDegrees(lng, lat));
+      return (typeof gh === 'number' && isFinite(gh)) ? gh : null;
+    } catch (e) { return null; }
+  }
+  function computeAirportSafeElev(airport) {
+    if (terrainMode === 'ellipsoid') return airport.elev;
+    var maxH = -Infinity;
+    if (isFinite(airport._meshMaxH)) maxH = Math.max(maxH, airport._meshMaxH);
+    if (isFinite(airport._detailMaxH)) maxH = Math.max(maxH, airport._detailMaxH);
+    var target = airport.elev;
+    if (isFinite(maxH)) target = Math.max(target, maxH + 2.0);
+    // World Terrain(ion)은 타일 LOD·데이터 편차가 커서 최소 elev + 16m 안전 여유를 둠
+    if (terrainMode === 'ion') target = Math.max(target, airport.elev + 16.0);
+    return Math.min(target, airport.elev + 200);
+  }
+  function resetAirportSafeElevs() {
+    AIRPORTS.forEach(function (ap) {
+      ap._meshMaxH = -Infinity; ap._detailMaxH = -Infinity;
+      var target = computeAirportSafeElev(ap);
+      if (Math.abs((ap.safeElev == null ? ap.elev : ap.safeElev) - target) >= 0.05) setAirportSafeElev(ap, target);
+      else { ap.safeElev = target; try { updateAirportElevation(ap); } catch (e) {} }
+    });
+  }
+  function setAirportSafeElev(airport, val) {
+    if (!airport) return;
+    if (Math.abs((airport.safeElev == null ? airport.elev : airport.safeElev) - val) < 0.05) return;
+    airport.safeElev = val;
+    try { updateAirportElevation(airport); } catch (e) {}
+    if (sim && sim.airport === airport && sim.onGround && !sim.crashed && sim.pos) {
+      try {
+        var c = C.Cartographic.fromCartesian(sim.pos);
+        var lat = C.Math.toDegrees(c.latitude), lng = C.Math.toDegrees(c.longitude);
+        var gh = groundHeightAt(lat, lng, airport);
+        sim.pos = C.Cartesian3.fromRadians(c.longitude, c.latitude, gh + AC.GEAR_H);
+        sim.groundH = gh; sim.agl = AC.GEAR_H; sim.altMSL = gh + AC.GEAR_H;
+        updateModels(true);
+      } catch (e) {}
+    }
+  }
+  function refreshSafeElevFromRendered(airport) {
+    if (!airport || terrainMode === 'ellipsoid' || terrainMode === 'loading') return;
+    var pts = sampleRunwayPoints(airport), maxH = -Infinity, got = 0;
+    for (var i = 0; i < pts.length; i++) {
+      var h = terrainRenderedHeightAt(pts[i].lat, pts[i].lng);
+      if (h != null) { got++; if (h > maxH) maxH = h; }
+    }
+    if (got > 0 && isFinite(maxH) && (!(airport._meshMaxH >= maxH))) airport._meshMaxH = maxH;
+    var target = computeAirportSafeElev(airport);
+    if (target > (airport.safeElev || airport.elev) + 0.05) setAirportSafeElev(airport, target);
+  }
+  function sampleAirportTerrainDetailed(airport) {
+    if (!airport || !viewer || terrainMode === 'ellipsoid' || terrainMode === 'loading') return;
+    if (!C || typeof C.sampleTerrainMostDetailed !== 'function') return;
+    var tp = null;
+    try { tp = viewer.terrainProvider; } catch (e) {}
+    if (!tp) return;
+    var mode0 = terrainMode;
+    var pts = sampleRunwayPoints(airport);
+    var carts = pts.map(function (pt) { return C.Cartographic.fromDegrees(pt.lng, pt.lat); });
+    var p;
+    try { p = C.sampleTerrainMostDetailed(tp, carts); } catch (e) { return; }
+    Promise.resolve(p).then(function (res) {
+      if (!res || terrainMode !== mode0) return;
+      var maxH = -Infinity;
+      for (var i = 0; i < res.length; i++) {
+        var hh = res[i] && res[i].height;
+        if (typeof hh === 'number' && isFinite(hh) && hh > maxH) maxH = hh;
+      }
+      if (isFinite(maxH) && (!(airport._detailMaxH >= maxH))) {
+        airport._detailMaxH = maxH;
+        var target = computeAirportSafeElev(airport);
+        if (target > (airport.safeElev || airport.elev) + 0.05) setAirportSafeElev(airport, target);
+      }
+    }).catch(function () {});
+  }
+  function scheduleSafeElevSampling(airport) {
+    if (!airport) return;
+    refreshSafeElevFromRendered(airport);
+    sampleAirportTerrainDetailed(airport);
+    [400, 1200, 2500, 5000, 9000, 15000].forEach(function (ms) {
+      setTimeout(function () {
+        if (!viewer || viewer.isDestroyed() || !currentAirportRef) return;
+        refreshSafeElevFromRendered(currentAirportRef);
+        if (ms === 2500 || ms === 9000) sampleAirportTerrainDetailed(currentAirportRef);
+      }, ms);
+    });
   }
 
   /* ============================================================
@@ -1228,6 +1344,8 @@ body.view-cockpit #canopy{display:block}
       scene.globe.depthTestAgainstTerrain = true;
       applyTerrainSSE();
       setTerrainInfo();
+      resetAirportSafeElevs(true);
+      scheduleSafeElevSampling(currentAirportRef);
     }).catch(function (err) { ionFail('지형', err); });
     // --- Cesium OSM Buildings (asset 96188) ---
     var tsP = C.Cesium3DTileset.fromIonAssetId(96188, { maximumScreenSpaceError: 32 });
@@ -1420,21 +1538,45 @@ body.view-cockpit #canopy{display:block}
     return { canvas: cv, rect: rect, ppm: ppm };
   }
 
-  function addRunwayImageryLayer(rw, group) {
-    var t = makeRunwayTexture(rw);
-    var prov = new C.SingleTileImageryProvider({
-      url: t.canvas.toDataURL('image/png'),
-      rectangle: t.rect,
-      tileWidth: t.canvas.width,
-      tileHeight: t.canvas.height,
-      credit: new C.Credit('활주로 오버레이')
+  function runwayDeckHierarchy(rw) {
+    // 활주로 방향으로 정렬된 직사각형(양끝 +22m, 양옆 +22m) — lat/lng 바운딩 박스가 아닌 회전 사각형
+    var halfL = rw.length / 2 + 22, halfW = rw.width / 2 + 22;
+    var arr = [];
+    [[-halfL, -halfW], [halfL, -halfW], [halfL, halfW], [-halfL, halfW]].forEach(function (s) {
+      var q = runwayPoint(rw, rw.length / 2 + s[0], s[1]);
+      arr.push(q.lng, q.lat);
     });
+    return C.Cartesian3.fromDegreesArray(arr);
+  }
+  function addRunwayDeck(rw, airport, group) {
+    var t = makeRunwayTexture(rw);
+    var url = t.canvas.toDataURL('image/png');
     try { t.canvas.width = 0; t.canvas.height = 0; } catch (e0) {}   // CPU 캔버스 메모리 해제
-    var layer = new C.ImageryLayer(prov);
-    layer.show = false;
-    scene.imageryLayers.add(layer);
-    group.layers.push(layer);
-    return layer;
+    var se = (airport.safeElev != null ? airport.safeElev : airport.elev);
+    var hier = runwayDeckHierarchy(rw);
+    // 기단(둑): extrudedHeight 까지 수직 벽 — 지형이 활주로를 뚫지 못하게 아래에서 막음
+    var body = viewer.entities.add({
+      show: false,
+      polygon: {
+        hierarchy: hier,
+        height: se - 0.02,
+        extrudedHeight: se - DECK_DEPTH,
+        material: C.Color.fromCssColorString('#343a44'),
+        outline: false
+      }
+    });
+    // 윗면: 활주로 Canvas 텍스처(중심선·빗금·번호)를 수평 사각형에 직접 입힘 (드레이핑 X)
+    var top = viewer.entities.add({
+      show: false,
+      polygon: {
+        hierarchy: hier,
+        height: se + 0.15,
+        material: new C.ImageMaterialProperty({ image: url, transparent: true }),
+        outline: false
+      }
+    });
+    group.decks.push({ body: body, top: top });
+    return top;
   }
 
   function raiseRunwayLayers() {
@@ -1454,7 +1596,7 @@ body.view-cockpit #canopy{display:block}
   }
   function buildRunwayLights(rw, airport, group) {
     var L = rw.length, halfW = rw.width / 2;
-    var alt = (airport ? airport.elev : 0) + 1.0;
+    var alt = ((airport && airport.safeElev != null) ? airport.safeElev : (airport ? airport.elev : 0)) + 0.9;
     var roles = { edge: [], center: [], thr: [], end: [], papi: [] };
     function add(role, along, latM, color) {
       var q = runwayPoint(rw, along, latM);
@@ -1487,10 +1629,11 @@ body.view-cockpit #canopy{display:block}
       group.lights.push(col);
     });
   }
-  function addRunwayDesignatorLabel(lat, lng, text, elev, group) {
+  function addRunwayDesignatorLabel(lat, lng, text, airport, group) {
+    var base = (airport && airport.safeElev != null) ? airport.safeElev : (airport ? airport.elev : 0);
     var e = viewer.entities.add({
       show: false,
-      position: C.Cartesian3.fromDegrees(lng, lat, (elev || 0) + 3),
+      position: C.Cartesian3.fromDegrees(lng, lat, base + 3),
       label: {
         text: text,
         font: '900 22px "Arial Black", Arial, sans-serif',
@@ -1500,27 +1643,51 @@ body.view-cockpit #canopy{display:block}
         style: C.LabelStyle.FILL_AND_OUTLINE,
         horizontalOrigin: C.HorizontalOrigin.CENTER,
         verticalOrigin: C.VerticalOrigin.CENTER,
-        scaleByDistance: new C.NearFarScalar(900, 1.0, 22000, 0.5),
-        distanceDisplayCondition: new C.DistanceDisplayCondition(600, 60000),
+        scaleByDistance: new C.NearFarScalar(500, 1.0, 2200, 0.72),
+        distanceDisplayCondition: new C.DistanceDisplayCondition(0, 2200),   // v2.3.1: 고도에서 번호가 서로 겹치지 않게 2.2km 이내에서만
         disableDepthTestDistance: Number.POSITIVE_INFINITY
       }
     });
     group.labels.push(e);
+    group.labelDefs.push({ e: e, lat: lat, lng: lng });
+    return e;
   }
   var currentAirportRef = null;
   function ensureAirportGroup(airport) {
     var g = airportGroups[airport.id];
     if (g) return g;
-    g = { layers: [], lights: [], labels: [] };
+    g = { layers: [], decks: [], lights: [], labels: [], labelDefs: [], hasLights: DBG.indexOf('nolights') < 0 };
     airportGroups[airport.id] = g;
     airport.runways.forEach(function (rw) {
-      if (DBG.indexOf('norunway') < 0) addRunwayImageryLayer(rw, g);
-      if (DBG.indexOf('nolights') < 0) buildRunwayLights(rw, airport, g);
+      if (DBG.indexOf('norunway') < 0) addRunwayDeck(rw, airport, g);
+      if (g.hasLights) buildRunwayLights(rw, airport, g);
       var pLe = runwayPoint(rw, 140, -10), pHe = runwayPoint(rw, rw.length - 140, 10);
-      addRunwayDesignatorLabel(pLe.lat, pLe.lng, rw.le, airport.elev, g);
-      addRunwayDesignatorLabel(pHe.lat, pHe.lng, rw.he, airport.elev, g);
+      addRunwayDesignatorLabel(pLe.lat, pLe.lng, rw.le, airport, g);
+      addRunwayDesignatorLabel(pHe.lat, pHe.lng, rw.he, airport, g);
     });
     return g;
+  }
+  function updateAirportElevation(airport) {
+    if (!airport || !viewer) return;
+    var g = airportGroups[airport.id]; if (!g) return;
+    var se = (airport.safeElev != null ? airport.safeElev : airport.elev);
+    (g.decks || []).forEach(function (d) {
+      try {
+        if (d.body) { d.body.polygon.height = se - 0.02; d.body.polygon.extrudedHeight = se - DECK_DEPTH; }
+        if (d.top) d.top.polygon.height = se + 0.15;
+      } catch (e) {}
+    });
+    (g.labelDefs || []).forEach(function (ld) {
+      try { ld.e.position = C.Cartesian3.fromDegrees(ld.lng, ld.lat, se + 3); } catch (e) {}
+    });
+    if (g.hasLights) {
+      g.lights.forEach(function (col) { try { scene.primitives.remove(col); } catch (e) {} });
+      g.lights = [];
+      airport.runways.forEach(function (rw) { buildRunwayLights(rw, airport, g); });
+      var active = (currentAirportRef === airport);
+      g.lights.forEach(function (c) { c.show = active; });
+      healLightBounds();
+    }
   }
   function buildAirport(airport) {
     if (!airport) return;
@@ -1530,11 +1697,13 @@ body.view-cockpit #canopy{display:block}
       if (!g) return;
       var on = (ap === airport);
       g.layers.forEach(function (l) { l.show = on; });
+      (g.decks || []).forEach(function (d) { if (d.body) d.body.show = on; if (d.top) d.top.show = on; });
       g.lights.forEach(function (c) { c.show = on; });
       g.labels.forEach(function (e) { e.show = on; });
     });
     currentAirportRef = airport;
     raiseRunwayLayers();
+    scheduleSafeElevSampling(airport);
     setTimeout(healLightBounds, 60);
     setTimeout(healLightBounds, 400);
     setTimeout(healLightBounds, 1200);
@@ -1875,12 +2044,13 @@ body.view-cockpit #canopy{display:block}
       } catch (e) {}
     }
     if (airport) {
+      var base = (airport.safeElev != null) ? airport.safeElev : airport.elev;   // v2.3.1: 지형 위로 올린 평탄 데크 고도
       var d = haversineKm(lat, lng, airport.lat, airport.lng);
       if (d <= 4.0) {
-        h = airport.elev;                            // v2.3: 공항 4km 이내 평탄화 — 활주로 울퉁불퉁함 제거
+        h = base;                                    // 공항 4km 이내 평탄화 — 활주로 데크(safeElev)와 100% 통일
       } else if (d < 7.5) {
         var t = smoothstep01((d - 4.0) / 3.5);       // 4~7.5km: 실제 지형과 부드럽게 혼합
-        h = airport.elev * (1 - t) + h * t;
+        h = base * (1 - t) + h * t;
       }
     }
     return h;
@@ -2006,15 +2176,19 @@ body.view-cockpit #canopy{display:block}
       // 지상 조향 (저속에서 강하게)
       var steer = rollIn * clamp(1.0 - Vg / 110, 0.28, 1.0) * 0.85;  // rad/s (v2.2: 지상 선회 강화)
       sim.heading = (sim.heading + toDeg(steer) * h + 360) % 360;
-      // 회전(기수 들기): V > 0.7·V_ROT 에서만 가능
+      // 회전(기수 들기): V > 0.7·V_ROT 에서만 가능 + landRoll 동안은 완전 차단 (v2.3.1: 착지 후 튕김/재이륙 방지)
       var tp = 0;
-      if (pitchIn > 0.05 && Vg > AC.V_ROT * 0.7) {
-        tp = clamp(pitchIn, 0, 1) * 0.20 * clamp((Vg - AC.V_ROT * 0.7) / (AC.V_ROT * 0.35), 0, 1);
+      if (sim.landRoll > 0) {
+        sim.pitch = 0;
+      } else {
+        if (pitchIn > 0.05 && Vg > AC.V_ROT * 0.7) {
+          tp = clamp(pitchIn, 0, 1) * 0.20 * clamp((Vg - AC.V_ROT * 0.7) / (AC.V_ROT * 0.35), 0, 1);
+        }
+        sim.pitch += (tp - sim.pitch) * (1 - Math.exp(-h / 0.3));
       }
-      sim.pitch += (tp - sim.pitch) * (1 - Math.exp(-h / 0.3));
       sim.roll = 0;
       setAxesHPR(sim.heading, sim.pitch, 0);
-      if (pitchIn > 0.05) sim.pitchTrim = sim.pitchDeg;    // 이륙 직후에도 지금 기수 각도를 유지
+      if (sim.landRoll <= 0 && pitchIn > 0.05) sim.pitchTrim = sim.pitchDeg;    // 이륙 직후에도 지금 기수 각도를 유지
       var rhoG = 1.225 * Math.exp(-Math.max(0, altMSL) / 9000);
       var qG = 0.5 * rhoG * Vg * Vg;
       var alphaG = sim.pitch;
@@ -2022,7 +2196,17 @@ body.view-cockpit #canopy{display:block}
       var liftG = qG * AC.S * clG;
       var dragG = qG * AC.S * cdOf(clG, Vg);
       var weight = AC.MASS * AC.G;
-      var resist = 0.02 * weight + (sim.brake ? 0.45 * weight : 0) + (sim.landRoll > 0 ? 0.22 * weight : 0);
+      // v2.3.1 강력 지상 브레이크:
+      //  🛑 홀드 = 휠 브레이크 1.60×weight + 역추진 2.60×weight (500 km/h → ~3.3초 완전 정지)
+      //  일반 IDLE(버튼 없이 thr<0.05, !AB) = 0.55×weight 자동 감속
+      var resist;
+      if (sim.brake) {
+        resist = 1.60 * weight + (Vg > 0.02 ? 2.60 * weight : 0);
+      } else {
+        resist = 0.02 * weight;
+        if (sim.thr < 0.05 && !sim.abOn) resist += 0.55 * weight;
+      }
+      if (sim.landRoll > 0) resist += 0.22 * weight;
       if (sim.landRoll > 0) sim.landRoll = Math.max(0, sim.landRoll - h);
       var accG = (sim.eng - dragG - resist) / AC.MASS;
       var Vn = Vg + accG * h;
@@ -2030,18 +2214,20 @@ body.view-cockpit #canopy{display:block}
       sim.V = Vn;
       sim.alpha = alphaG; sim.beta = 0; sim.gLoad = 1 + (liftG - weight) / weight; sim.stalled = false;
       var np = destPoint(lat, lng, sim.heading, Vn * h);
-      if (liftG > weight && Vn > AC.V_ROT && sim.pitch > 0.02 && sim.landRoll <= 0) {
+      if (sim.landRoll <= 0 && liftG > weight && Vn > AC.V_ROT && sim.pitch > 0.02) {
         // 이륙!
         sim.onGround = false;
-        sim.pos = C.Cartesian3.fromDegrees(np.lng, np.lat, altMSL);
+        sim.pos = C.Cartesian3.fromDegrees(np.lng, np.lat, sim.groundH + AC.GEAR_H);
         C.Cartesian3.multiplyByScalar(sim.fwd, Vn, sim.vel);
         sim.qUp = 0.05; sim.p = 0; sim.r = 0;
-        sim.agl = altMSL - sim.groundH;
+        sim.agl = AC.GEAR_H;
         showToast('이륙! 🛫  스틱을 아래로 당겨 상승하세요');
         return;
       }
+      sim.groundH = groundHeightAt(np.lat, np.lng, sim.airport);
       sim.pos = C.Cartesian3.fromDegrees(np.lng, np.lat, sim.groundH + AC.GEAR_H);
       sim.agl = AC.GEAR_H;
+      sim.altMSL = sim.groundH + AC.GEAR_H;   // v2.3.1: 지상에서는 데크(safeElev)+GEAR_H에 찰싹 고정
       return;
     }
 
@@ -2060,11 +2246,11 @@ body.view-cockpit #canopy{display:block}
     var cl = clOf(alpha);
     var cd = cdOf(cl, V, Math.max(0, Math.abs(alpha) - AC.A_STALL));
     var lift = q * AC.S * cl;
-    // v2.3 공중 감속(에어브레이크): AB/고출력 순툉은 그대로, IDLE(2.5×)·브레이크 홀드(3.8×)만 항력 배수
+    // v2.3.1 공중 감속: 🛑 홀드 6.0×, IDLE 3.0× (AB/고출력 순항은 그대로 무영향)
     var dragMul = 1.0;
     if (!sim.abOn) {
-      if (sim.brake) dragMul = 3.8;
-      else if (sim.thr < 0.05) dragMul = 2.5;
+      if (sim.brake) dragMul = 6.0;
+      else if (sim.thr < 0.05) dragMul = 3.0;
     }
     var drag = q * AC.S * cd * dragMul;
     sim.stalled = Math.abs(alpha) > AC.A_STALL;
@@ -2191,13 +2377,17 @@ body.view-cockpit #canopy{display:block}
       if (vUp < -15 || sim.pitchDeg < -18 || Math.abs(sim.rollDeg) > 35 || V > 185) {
         crash();
       } else {
+        // v2.3.1 무바운스 착지: 속도 0.65×, 자세·각속도·속도벡터 초기화, 3초간 재이륙/튀어오름 완전 차단
         sim.onGround = true;
         sim.pitch = 0; sim.roll = 0;
-        sim.V = Math.max(0, Math.hypot(vf, vl) * 0.80);   // 접지 감속 보조
-        sim.landRoll = 1.6;                                // 1.6초간 롤링 저항 + 재이륙 방지
+        sim.qUp = 0; sim.p = 0; sim.r = 0;
+        var Vtd = C.Cartesian3.magnitude(sim.vel);
+        sim.V = Math.max(0, Vtd * 0.65);
+        sim.landRoll = 3.0;
         sim.pos = C.Cartesian3.fromRadians(carto2.longitude, carto2.latitude, gh + AC.GEAR_H);
         sim.vel.x = 0; sim.vel.y = 0; sim.vel.z = 0;
-        sim.p = 0; sim.qUp = 0; sim.r = 0; sim.alpha = 0; sim.beta = 0; sim.stalled = false; sim.gLoad = 1;
+        sim.alpha = 0; sim.beta = 0; sim.stalled = false; sim.gLoad = 1;
+        sim.groundH = gh; sim.agl = AC.GEAR_H; sim.altMSL = gh + AC.GEAR_H;
         setAxesHPR(sim.heading, 0, 0);
         showToast('착륙 성공! 🛬  🛑 브레이크로 세우세요');
       }
@@ -2283,6 +2473,7 @@ body.view-cockpit #canopy{display:block}
   function updateCamera(dt) {
     if (!C || !sim.pos) return;
     if (!(dt > 0)) dt = 0.016;
+    if (dt > 0.05) dt = 0.05;   // v2.3.1: 프레임률 지터(20fps 이하)에서 카메라·FOV가 튀지 않게 dt 상한
     var cw = (viewer.canvas && viewer.canvas.clientWidth) || window.innerWidth;
     var ch = (viewer.canvas && viewer.canvas.clientHeight) || window.innerHeight;
     var portrait = ch > cw;
@@ -2329,8 +2520,8 @@ body.view-cockpit #canopy{display:block}
       camState.init = false;
       return;
     }
-    // ---- 3인칭 체이스 ----
-    // Low pass (저고도 지면 스침): AGL < 120m 고속 → 카메라가 살짝 낮게 붙고 미세 셰이크 + 속도선 강화
+    // ---- 3인칭 체이스 (v2.3.1: 기체 기준 로컬 오프셋 평활 — 월드 좌표 lerp 제거로 프레임 지터에도 안 튐) ----
+    // Low pass (저고도 지면 스침): AGL < 120m 고속 → 카메라가 살짝 낮게 붙고 아주 미세한 셰이크 + 속도선 강화
     var lpTarget = 0;
     if (cineCam && !sim.crashed && !sim.onGround && sim.agl < 120 && sim.V > 70) {
       lpTarget = clamp((120 - sim.agl) / 120, 0, 1) * clamp((sim.V - 60) / 160, 0, 1);
@@ -2340,18 +2531,48 @@ body.view-cockpit #canopy{display:block}
 
     var back = 22 + clamp((sim.V - 60) * 0.025, 0, 8) + 3.0 * lp;
     var upOff = 5.6 - 2.3 * lp;
-    var desired = C.Cartesian3.clone(sim.pos, sc.c1);
-    C.Cartesian3.add(desired, C.Cartesian3.multiplyByScalar(sim.fwd, -back, sc.c2), desired);
-    C.Cartesian3.add(desired, C.Cartesian3.multiplyByScalar(sim.up, upOff, sc.c2), desired);
-    var lookT = C.Cartesian3.clone(sim.pos, sc.c3);
-    C.Cartesian3.add(lookT, C.Cartesian3.multiplyByScalar(sim.fwd, 24, sc.c2), lookT);
-    C.Cartesian3.add(lookT, C.Cartesian3.multiplyByScalar(sim.up, 0.6 + 0.5 * lp, sc.c2), lookT);
     var upW = C.Cartesian3.normalize(C.Cartesian3.clone(sim.pos, sc.c4), sc.c4);
+    if (!camTmp) camTmp = { p: new C.Cartesian3(), d: new C.Cartesian3(), e: new C.Cartesian3() };
+
+    if (!camState.init) {
+      camState.back = back; camState.upOff = upOff;
+      camState.lagL = 0; camState.lagU = 0;
+      camState.bankNow = cineCam ? clamp(0.35 * clamp(toRad(sim.rollDeg), -1.3, 1.3), -0.46, 0.46) : 0;
+      camState.lookF = 24; camState.lookU = 0.6 + 0.5 * lp;
+      camState.pos = camState.pos || new C.Cartesian3();
+      camState.look = camState.look || new C.Cartesian3();
+      camState.up = camState.up || new C.Cartesian3();
+      camState.init = true;
+    }
+    // 거리·높이·시선 오프셋은 스칼라 평활 (위치 자체는 매 프레임 현재 sim.pos 기준 → 앞뒤로 튐 없음)
+    var kOff = 1 - Math.exp(-dt / 0.16);
+    camState.back += (back - camState.back) * kOff;
+    camState.upOff += (upOff - camState.upOff) * kOff;
+    camState.lookF += (24 - camState.lookF) * kOff;
+    camState.lookU += ((0.6 + 0.5 * lp) - camState.lookU) * kOff;
+
+    // 관성 lag: 기체 로컬 프레임의 아주 작은 오프셋(≤ 3m)만 평활 — 선회·피치 변경 때만 살짝 뒤처짐
+    var tgtLagL = 0, tgtLagU = 0;
+    if (cineCam) {
+      tgtLagL = clamp(sim.r * 1.1 + sim.p * 0.20, -2.2, 2.2);
+      tgtLagU = clamp(-sim.qUp * 2.2, -1.5, 1.5);
+    } else {
+      camState.lagL = 0; camState.lagU = 0;
+    }
+    var kLag = 1 - Math.exp(-dt / 0.18);
+    camState.lagL += (tgtLagL - camState.lagL) * kLag;
+    camState.lagU += (tgtLagU - camState.lagU) * kLag;
+    var lagMag = Math.hypot(camState.lagL, camState.lagU);
+    if (lagMag > 3.0) { camState.lagL *= 3.0 / lagMag; camState.lagU *= 3.0 / lagMag; lagMag = 3.0; }
+    camFx.lagNow = cineCam ? lagMag : 0;
+
+    // 뱅크: 기체 뱅크 각도의 35%를 스칼라로 부드럽게 (월드 벡터 lerp 없음, 최대 ±26°)
     var targetUp;
     if (cineCam) {
-      // Banking: 지평선을 기체 뱅크 각도의 35%만큼 부드럽게 기울임 (최대 ±26°, 멀미 방지)
       var rollRad = clamp(toRad(sim.rollDeg), -1.3, 1.3);
-      var bankA = clamp(0.35 * rollRad, -0.46, 0.46);
+      var bankT = clamp(0.35 * rollRad, -0.46, 0.46);
+      camState.bankNow += (bankT - camState.bankNow) * (1 - Math.exp(-dt / 0.14));
+      var bankA = camState.bankNow;
       camFx.bankDeg = toDeg(bankA);
       var rgt = C.Cartesian3.cross(sim.fwd, upW, sc.c5);   // right = fwd × upW
       targetUp = new C.Cartesian3(
@@ -2360,68 +2581,35 @@ body.view-cockpit #canopy{display:block}
         upW.z * Math.cos(bankA) + rgt.z * Math.sin(bankA));
       C.Cartesian3.normalize(targetUp, targetUp);
     } else {
+      camState.bankNow = 0;
       camFx.bankDeg = 0;
       targetUp = C.Cartesian3.add(upW, C.Cartesian3.multiplyByScalar(sim.up, 0.42, sc.c2), sc.c5);
       C.Cartesian3.normalize(targetUp, targetUp);
     }
-    if (!camTmp) camTmp = { p: new C.Cartesian3(), d: new C.Cartesian3(), e: new C.Cartesian3() };
-    if (!camState.init || !camState.pos) {
-      camState.pos = C.Cartesian3.clone(desired, new C.Cartesian3());
-      camState.look = C.Cartesian3.clone(lookT, new C.Cartesian3());
-      camState.up = C.Cartesian3.clone(targetUp, new C.Cartesian3());
-      camState.init = true;
-    } else if (cineCam) {
-      // Camera lag: 지수 스프링 감쇠 + 속도 피드포워드 (순항 중엔 일정 거리 유지, 선회·가속·피치 변경에 살짝 뒤처짐)
-      var tauP = 0.21, tauL = 0.14, tauU = 0.17;
-      // 위치
-      C.Cartesian3.multiplyByScalar(sim.vel, tauP, camTmp.d);
-      C.Cartesian3.add(desired, camTmp.d, camTmp.d);
-      C.Cartesian3.lerp(camState.pos, camTmp.d, 1 - Math.exp(-dt / tauP), camState.pos);
-      C.Cartesian3.subtract(camState.pos, desired, camTmp.e);
-      var lagLen = C.Cartesian3.magnitude(camTmp.e);
-      if (lagLen > 9) {
-        C.Cartesian3.multiplyByScalar(camTmp.e, 9 / lagLen, camTmp.e);
-        C.Cartesian3.add(desired, camTmp.e, camState.pos);
-        lagLen = 9;
-      }
-      camFx.lagNow = lagLen;
-      // 시선
-      C.Cartesian3.multiplyByScalar(sim.vel, tauL, camTmp.d);
-      C.Cartesian3.add(lookT, camTmp.d, camTmp.d);
-      C.Cartesian3.lerp(camState.look, camTmp.d, 1 - Math.exp(-dt / tauL), camState.look);
-      C.Cartesian3.subtract(camState.look, lookT, camTmp.e);
-      var lagLook = C.Cartesian3.magnitude(camTmp.e);
-      if (lagLook > 16) {
-        C.Cartesian3.multiplyByScalar(camTmp.e, 16 / lagLook, camTmp.e);
-        C.Cartesian3.add(lookT, camTmp.e, camState.look);
-      }
-      // 상방(뱅크)
-      C.Cartesian3.lerp(camState.up, targetUp, 1 - Math.exp(-dt / tauU), camState.up);
-      C.Cartesian3.normalize(camState.up, camState.up);
-    } else {
-      // 시네마틱 카메라 OFF → v2.1 기존 체이스 스무딩 그대로
-      var kp = 1 - Math.exp(-dt / 0.12);
-      var kl = 1 - Math.exp(-dt / 0.10);
-      var ku = 1 - Math.exp(-dt / 0.14);
-      C.Cartesian3.lerp(camState.pos, desired, kp, camState.pos);
-      C.Cartesian3.lerp(camState.look, lookT, kl, camState.look);
-      C.Cartesian3.lerp(camState.up, targetUp, ku, camState.up);
-      C.Cartesian3.normalize(camState.up, camState.up);
-      camFx.lagNow = 0;
-    }
-    var camPos = C.Cartesian3.clone(camState.pos, camTmp.p);
-    // 저고도 미세 공기 흐름 셰이크 (속도·고도 비례, 아주 약하게 ±0.2m 이내)
+
+    // 카메라 위치 = 현재 프레임 sim.pos + 기체 로컬 오프셋 (월드 절대좌표 보간 없음 → dt 지터에도 안 튐)
+    var camPos = C.Cartesian3.clone(sim.pos, camTmp.p);
+    C.Cartesian3.add(camPos, C.Cartesian3.multiplyByScalar(sim.fwd, -camState.back, sc.c2), camPos);
+    C.Cartesian3.add(camPos, C.Cartesian3.multiplyByScalar(sim.left, camState.lagL, sc.c2), camPos);
+    C.Cartesian3.add(camPos, C.Cartesian3.multiplyByScalar(sim.up, camState.upOff + camState.lagU, sc.c2), camPos);
+
+    // 시선 = 현재 기체 기준 24m 앞 + 살짝 위 (로컬 평활만)
+    var lookT = C.Cartesian3.clone(sim.pos, camTmp.e);
+    C.Cartesian3.add(lookT, C.Cartesian3.multiplyByScalar(sim.fwd, camState.lookF, sc.c2), lookT);
+    C.Cartesian3.add(lookT, C.Cartesian3.multiplyByScalar(sim.up, camState.lookU, sc.c2), lookT);
+
+    // 저고도 미세 공기 흐름 셰이크 (v2.3.1: 진폭 절반 이하로 완화 — ±0.05m 수준)
     camFx.shake = 0;
     if (cineCam && lp > 0.01) {
       var tS = performance.now() * 0.001;
-      var amp = lp * (0.035 + 0.16 * clamp((sim.V - 80) / 280, 0, 1));
+      var amp = lp * (0.012 + 0.065 * clamp((sim.V - 80) / 280, 0, 1));
       camFx.shake = amp;
-      var sx = (Math.sin(tS * 41.3) + 0.6 * Math.sin(tS * 67.9 + 1.7)) * 0.5;
-      var sy = (Math.sin(tS * 53.7 + 0.9) + 0.6 * Math.sin(tS * 83.1 + 2.3)) * 0.5;
+      var sx = (Math.sin(tS * 31.3) + 0.6 * Math.sin(tS * 57.9 + 1.7)) * 0.5;
+      var sy = (Math.sin(tS * 43.7 + 0.9) + 0.6 * Math.sin(tS * 71.1 + 2.3)) * 0.5;
       C.Cartesian3.add(camPos, C.Cartesian3.multiplyByScalar(sim.left, sx * amp, sc.c2), camPos);
       C.Cartesian3.add(camPos, C.Cartesian3.multiplyByScalar(sim.up, sy * amp * 0.8, sc.c2), camPos);
     }
-    var dir = C.Cartesian3.subtract(camState.look, camPos, sc.c6);
+    var dir = C.Cartesian3.subtract(lookT, camPos, sc.c6);
     C.Cartesian3.normalize(dir, dir);
     // 안전 클램프: 시선이 기체에서 32° 넘게 벗어나면 기체 쪽으로 당김 (기체가 화면 밖으로 나가지 않게)
     if (cineCam) {
@@ -2435,7 +2623,10 @@ body.view-cockpit #canopy{display:block}
         }
       }
     }
-    camera.setView({ destination: camPos, orientation: { direction: dir, up: camState.up } });
+    C.Cartesian3.clone(camPos, camState.pos);
+    C.Cartesian3.clone(lookT, camState.look);
+    C.Cartesian3.clone(targetUp, camState.up);
+    camera.setView({ destination: camPos, orientation: { direction: dir, up: targetUp } });
   }
 
   function initWingtipParticles() {
@@ -3450,6 +3641,11 @@ body.view-cockpit #canopy{display:block}
     lastFpsAt = performance.now();
     setInterval(tickSlow, 500);
     setInterval(tickFast, 100);
+    // v2.3.1: 지형 타일이 늦게 로드되어도 활주로 데크가 지형보다 항상 높도록 주기적으로 재샘플
+    setInterval(function () {
+      if (!viewer || viewer.isDestroyed() || !currentAirportRef) return;
+      if (terrainMode === 'arcgis' || terrainMode === 'ion') refreshSafeElevFromRendered(currentAirportRef);
+    }, 800);
     tickSlow();
   }
 
@@ -3477,6 +3673,8 @@ body.view-cockpit #canopy{display:block}
         timeScale: camFx.timeScale, abRampT: camFx.rampT, bankDeg: camFx.bankDeg,
         lowPass: camFx.lowPass, shake: camFx.shake, lagNow: camFx.lagNow, fovDeg: camFx.fovDeg,
         groundH: sim.groundH, landRoll: sim.landRoll || 0,
+        safeElev: sim.airport ? sim.airport.safeElev : null,
+        elev: sim.airport ? sim.airport.elev : null,
         mmOpen: !!mm.open,
         fwd: sim.fwd ? [sim.fwd.x, sim.fwd.y, sim.fwd.z] : null,
         up: sim.up ? [sim.up.x, sim.up.y, sim.up.z] : null,
@@ -3539,6 +3737,22 @@ body.view-cockpit #canopy{display:block}
       return true;
     },
     groundAt: function (lat, lng) { return groundHeightAt(lat, lng, sim.airport); },
+    setGroundSpeed: function (kmh) {
+      if (!sim.onGround) return null;
+      sim.V = Math.max(0, (+kmh || 0) / 3.6);
+      return sim.V;
+    },
+    airportsInfo: function () {
+      return AIRPORTS.map(function (a) {
+        return { id: a.id, elev: a.elev, safeElev: a.safeElev,
+          meshMax: isFinite(a._meshMaxH) ? a._meshMaxH : null, detailMax: isFinite(a._detailMaxH) ? a._detailMaxH : null };
+      });
+    },
+    refreshSafeElev: function (apId) {
+      var ap = apId ? AIRPORTS.filter(function (a) { return a.id === apId; })[0] : currentAirportRef;
+      if (ap) { refreshSafeElevFromRendered(ap); sampleAirportTerrainDetailed(ap); }
+      return ap ? ap.safeElev : null;
+    },
     setCam: function (cfg) { camOverride = cfg || null; },
     setArcade: function (b) { setPitchArcade(b); },
     setCineGfx: function (b) { setCineGfx(b); },
@@ -3593,7 +3807,15 @@ body.view-cockpit #canopy{display:block}
       for (var i = 0; i < n; i++) physStep(1 / 60);
       updateModels(true); updateCamera(0.016); updateHudFrame(); updateInstruments();
       return this.state();
-    }
+    },
+    // v2.3.1 검증용: 실제 프레임처럼 물리(n스텝) + 모델 + 카메라(dt 그대로)를 한 번에 진행
+    frameStep: function (dt) {
+      dt = +dt || 0.016;
+      var n = Math.max(1, Math.round(dt * 60));
+      for (var i = 0; i < n; i++) physStep(1 / 60);
+      updateModels(true); updateCamera(dt); updateHudFrame(); updateInstruments();
+      return this.state();
+    },
   };
 
   /* ============================================================
