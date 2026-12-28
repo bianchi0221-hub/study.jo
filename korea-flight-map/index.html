@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>대한민국 비행 시뮬레이터 · Korea Flight Sim v2</title>
+<title>대한민국 비행 시뮬레이터 · Korea Flight Sim v2.1</title>
 <style>
 :root{
   --sat: env(safe-area-inset-top, 0px);
@@ -133,9 +133,9 @@ button{font-family:inherit;cursor:pointer}
 .st-v{left:50%;top:10px;bottom:10px;width:1px}
 .st-h{top:50%;left:10px;right:10px;height:1px}
 #stick::before{content:"";position:absolute;inset:22%;border-radius:50%;border:1px dashed rgba(255,255,255,.16);pointer-events:none}
-.st-lbl{position:absolute;font-size:8px;font-weight:800;color:rgba(255,255,255,.52);pointer-events:none;line-height:1;letter-spacing:.2px}
-.st-up{left:50%;top:7px;transform:translateX(-50%)}
-.st-dn{left:50%;bottom:7px;transform:translateX(-50%)}
+.st-lbl{position:absolute;font-size:7.5px;font-weight:800;color:rgba(255,255,255,.66);pointer-events:none;line-height:1;letter-spacing:0;white-space:nowrap}
+.st-up{left:50%;top:6px;transform:translateX(-50%)}
+.st-dn{left:50%;bottom:6px;transform:translateX(-50%)}
 .st-l{left:7px;top:50%;transform:translateY(-50%)}
 .st-r{right:7px;top:50%;transform:translateY(-50%)}
 #stickKnob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;
@@ -143,6 +143,13 @@ button{font-family:inherit;cursor:pointer}
   background:radial-gradient(circle at 35% 30%,#edf7ff,#7ac9ff 46%,#1b6ee0 100%);
   box-shadow:0 4px 14px rgba(0,30,80,.6),0 0 0 3px rgba(150,220,255,.22)}
 #stickKnob.rel{transition:transform .14s cubic-bezier(.2,.9,.3,1.2)}
+
+/* v2.1 속도감 연출: 고속·AB에서 시야 가장자리로 흐르는 속도선 */
+#speedfx{position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;will-change:opacity,transform;
+  background:radial-gradient(ellipse at 50% 50%,rgba(255,255,255,0) 36%,rgba(205,232,255,.10) 72%,rgba(225,242,255,.34) 100%),
+    repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,0) 0deg 5.2deg,rgba(255,255,255,.6) 5.2deg 5.75deg,rgba(255,255,255,0) 5.95deg 8deg);
+  -webkit-mask-image:radial-gradient(ellipse at 50% 50%,transparent 30%,rgba(0,0,0,.8) 80%,#000 100%);
+  mask-image:radial-gradient(ellipse at 50% 50%,transparent 30%,rgba(0,0,0,.8) 80%,#000 100%)}
 
 /* ============ 힌트 · 토스트 ============ */
 #hint{position:fixed;z-index:19;left:50%;top:calc(62px + var(--sat));transform:translateX(-50%);
@@ -275,6 +282,7 @@ body.view-cockpit #canopy{display:block}
 <body>
 
 <div id="cesiumContainer" aria-label="대한민국 3D 위성 지도"></div>
+<div id="speedfx" aria-hidden="true"></div>
 
 <!-- 콕핏 전용 레이어: HUD(SVG) + 캐노피 -->
 <div id="hud" aria-hidden="true"><svg id="hudSvg" xmlns="http://www.w3.org/2000/svg"></svg></div>
@@ -332,15 +340,15 @@ body.view-cockpit #canopy{display:block}
     <button id="resetBtn" class="miniBtn" title="활주로 리셋 (R)" aria-label="활주로 리셋">↺</button>
     <button id="brakeBtn" class="miniBtn" title="브레이크 (Space)" aria-label="브레이크">🛑</button>
   </div>
-  <div id="stick" aria-label="조향 스틱: 상하 피치, 좌우 롤">
+  <div id="stick" aria-label="조향 스틱: 아래로 당기면 기수 올림, 위로 밀면 기수 내림, 좌우 롤">
     <div class="st-axis st-v"></div><div class="st-axis st-h"></div>
-    <span class="st-lbl st-up">기수↑</span><span class="st-lbl st-dn">↓</span>
+    <span class="st-lbl st-up" id="stLblUp">▲ 기수 내림</span><span class="st-lbl st-dn" id="stLblDn">▼ 기수 올림</span>
     <span class="st-lbl st-l">◀</span><span class="st-lbl st-r">▶</span>
     <div id="stickKnob"></div>
   </div>
 </div>
 
-<div id="hint">스로틀 올리고 AB → 70 kt↑에서 스틱 위로 당겨 이륙 · 오른쪽 스틱으로 피치/롤</div>
+<div id="hint">스로틀 MAX·AB → 70 kt↑ 스틱 아래로 당겨 이륙 · 좌우로 기울여 선회</div>
 <div id="toast" role="status"></div>
 
 <!-- 설정 모달 -->
@@ -391,17 +399,26 @@ body.view-cockpit #canopy{display:block}
     </div>
 
     <div class="msec">
+      <div class="mtitle">🕹 피치 방향 — 리얼 스틱(기본) ↔ 아케이드</div>
+      <div class="rowline">
+        <span id="pitchModeInfo" class="note">리얼 스틱: 스틱을 <b>아래로 당기면 기수 ↑</b> · 위로 밀면 기수 ↓ (실제 비행기)</span>
+        <button id="pitchModeBtn" class="btn ghost">피치 반전 (아케이드)</button>
+      </div>
+      <div class="mnote" style="margin-top:6px">기본은 실제 비행기와 같은 <b>리얼 스틱</b>(아래로 당김 = 기수 올림, 키보드 <code>↓</code> = 기수 올림 · <code>↑</code> = 기수 내림)이에요. 예전처럼 위로 밀어 올리는 게 편하면 1탭으로 <b>아케이드</b>로 바꿀 수 있고, 설정은 이 기기에 저장됩니다.</div>
+    </div>
+
+    <div class="msec">
       <div class="mtitle">🎮 조작 방법</div>
       <ul class="mlist">
-        <li><b>폰(가로)</b> — 왼쪽 세로 <b>스로틀</b>(IDLE↔MAX) · <b>AB</b> 애프터버너 토글 · 오른쪽 <b>조향 스틱</b>(위=기수↑, 아래=기수↓, 좌우=롤) · <b>↺</b> 활주로 리셋 · <b>🛑</b> 브레이크(누르는 동안)</li>
-        <li><b>PC</b> — <b>W/S</b> 스로틀 · <b>Shift</b> AB(누르는 동안) · <b>↑/↓</b> 피치 · <b>←/→</b> 또는 <b>A/D</b> 롤 · <b>Space</b> 브레이크 · <b>V</b> 시점 전환 · <b>R</b> 리셋 · <b>M</b> 소리</li>
-        <li><b>이륙</b>: 스로틀 MAX 또는 AB → 70 kt 넘으면 스틱을 위로(기수 11°) → 약 160 kt에서 양력이 무게를 넘으면 자동 이륙. <b>착륙</b>: 완만히 접지(하강 7 m/s 미만, 뱅크 22° 미만) 후 브레이크. <b>실속</b>: 받음각 22° 넘으면 양력이 떨어지고 기수가 떨어져요.</li>
+        <li><b>폰(가로)</b> — 왼쪽 세로 <b>스로틀</b>(IDLE↔MAX) · <b>AB</b> 애프터버너 토글 · 오른쪽 <b>조향 스틱</b>(아래로 당김=기수↑, 위로 밂=기수↓, 좌우=롤) · <b>↺</b> 활주로 리셋 · <b>🛑</b> 브레이크(누르는 동안)</li>
+        <li><b>PC</b> — <b>W/S</b> 스로틀 · <b>Shift</b> AB(누르는 동안) · <b>↓</b> 기수↑ / <b>↑</b> 기수↓ · <b>←/→</b> 또는 <b>A/D</b> 롤 · <b>Space</b> 브레이크 · <b>V</b> 시점 전환 · <b>R</b> 리셋 · <b>M</b> 소리</li>
+        <li><b>이륙</b>: 스로틀 MAX 또는 AB → 70 kt 넘으면 스틱을 아래로 당겨(기수 11°) → 약 160 kt에서 양력이 무게를 넘으면 자동 이륙. <b>착륙</b>: 완만히 접지(하강 7 m/s 미만, 뱅크 22° 미만) 후 브레이크. <b>실속</b>: 받음각 22° 넘으면 양력이 떨어지고 기수가 떨어져요. <b>자동 안정</b>: 스틱을 놓으면 날개가 자동으로 수평을 잡고 기수 자세를 유지해요.</li>
       </ul>
     </div>
 
     <div class="msec">
       <div class="mtitle">🗺 데이터 · 크레딧</div>
-      <p class="mnote">위성: Esri World Imagery · VWorld WMTS Satellite(선택) · 3D 건물: Cesium OSM Buildings(ion, 토큰 시) · 지형: ArcGIS World Elevation 3D / Cesium World Terrain(ion) · 지역명: OpenStreetMap Nominatim + Natural Earth 10m 마스크 · 활주로: 자체 캔버스 오버레이(단일 타일 이미지) · 기체: 자체 제작 절차적 F-35B 스타일 low-poly GLB · 엔진: CesiumJS 1.148.1</p>
+      <p class="mnote">위성: Esri World Imagery · VWorld WMTS Satellite(선택) · 3D 건물: Cesium OSM Buildings(ion, 토큰 시) · 지형: ArcGIS World Elevation 3D / Cesium World Terrain(ion) · 지역명: OpenStreetMap Nominatim + Natural Earth 10m 마스크 · 활주로: 자체 캔버스 오버레이(단일 타일 이미지) · 기체: Mint <b>Stealth Fighter Jet</b>(CC0 1.0 · mint.gg) 19,190 tris · 랜딩기어·쌍발 애프터버너 화염: 자체 제작 절차적 GLB · 엔진: CesiumJS 1.148.1</p>
     </div>
   </div>
 </div>
@@ -418,7 +435,7 @@ body.view-cockpit #canopy{display:block}
 <!-- 스플래시 -->
 <div id="splash">
   <div class="spinner"></div>
-  <div id="splashTitle">✈️ 대한민국 비행 시뮬레이터 v2</div>
+  <div id="splashTitle">✈️ 대한민국 비행 시뮬레이터 v2.1</div>
   <div id="splashStep">엔진 불러오는 중…</div>
   <div id="splashErr">
     <div id="splashErrMsg" class="mnote">3D 엔진을 불러오지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.</div>
@@ -439,7 +456,7 @@ body.view-cockpit #canopy{display:block}
     'https://unpkg.com/cesium@' + CESIUM_VERSION + '/Build/Cesium/',
     'https://cesium.com/downloads/cesiumjs/releases/' + CESIUM_VERSION + '/Build/Cesium/'
   ];
-  var KS = { vworld: 'koreaFlightMap.vworldKey', ion: 'koreaFlightMap.ionToken', terrain: 'koreaFlightMap.terrainArc' };
+  var KS = { vworld: 'koreaFlightMap.vworldKey', ion: 'koreaFlightMap.ionToken', terrain: 'koreaFlightMap.terrainArc', arcade: 'koreaFlightMap.pitchArcade' };
   var ESRI_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
   var TERRAIN_URL = 'https://elevation3d.arcgis.com/arcgis/rest/services/WorldElevation3D/Terrain3D/ImageServer';
   var NOMINATIM_URL = 'https://nominatim.openstreetmap.org/reverse';
@@ -482,7 +499,7 @@ body.view-cockpit #canopy{display:block}
   /* ============================================================
    *  1. 키 (localStorage / ?key= / ?ion= — 저장소에 절대 커밋 안 함)
    * ============================================================ */
-  var vworldKey = null, ionToken = null;
+  var vworldKey = null, ionToken = null, pitchArcade = false;
   (function initKeys() {
     try {
       var u = new URL(location.href);
@@ -497,7 +514,8 @@ body.view-cockpit #canopy{display:block}
       }
       vworldKey = localStorage.getItem(KS.vworld) || null;
       ionToken = localStorage.getItem(KS.ion) || null;
-    } catch (e) { vworldKey = null; ionToken = null; }
+      pitchArcade = localStorage.getItem(KS.arcade) === '1';   // 기본 = 리얼 스틱(아래로 당김 = 기수↑)
+    } catch (e) { vworldKey = null; ionToken = null; pitchArcade = false; }
   })();
 
   /* ============================================================
@@ -690,7 +708,7 @@ body.view-cockpit #canopy{display:block}
     altMSL: 0, agl: 0, groundH: 0,
     V: 0, alpha: 0, beta: 0, gLoad: 1, stalled: false,
     thr: 0, ab: false, abOn: false, eng: 0, abLevel: 0,
-    p: 0, qUp: 0, r: 0,
+    p: 0, qUp: 0, r: 0, pitchTrim: 0,
     brake: false, brakeBtn: false, crashed: false, respawnAt: 0,
     airport: null, runway: null
   };
@@ -704,9 +722,9 @@ body.view-cockpit #canopy{display:block}
     MASS: 17000,           // kg
     S: 42.7,               // 날개 면적 m²
     G: 9.80665,
-    T_MIL: 125000,         // N (군용 추력)
-    T_AB: 191000,          // N (애프터버너)
-    CD0: 0.021,            // 영항력 항력계수
+    T_MIL: 185000,         // N (군용 추력 · v2.1: 125k→185k, 빠른 가속감)
+    T_AB: 340000,          // N (애프터버너 · v2.1: 191k→340k)
+    CD0: 0.015,            // 영항력 항력계수 (v2.1: 0.021→0.015)
     AR: 2.68,              // 종횡비
     OSWALD: 0.72,
     CLA: 4.2,              // 1/rad
@@ -714,8 +732,13 @@ body.view-cockpit #canopy{display:block}
     G_MAX: 9, G_MIN: -3,
     GEAR_H: 2.30,          // 기체 중심 ~ 바퀴 밑면 m
     V_ROT: 70,             // 회전 속도 m/s ≈ 136 kt
-    V_CAP: 720,
-    MAX_ALT: 21000
+    V_CAP: 900,            // 최대 속도 상한 m/s (v2.1: 720→900, AB 시 초음속 2,000+ km/h)
+    MAX_ALT: 21000,
+    /* v2.1 조종 감각 (부드럽고 용서하는 느낌) */
+    ROLL_RATE: 1.30,       // 최대 롤 각속도 rad/s (v2: 2.8 → 1.30)
+    AUTO_LEVEL: 0.70,      // 스틱 놓으면 자동 수평 복귀 최대 각속도 rad/s
+    BANK_SOFT: 68,         // 이 각도를 넘으면 롤에 부드러운 저항 (deg)
+    STICK_DZ: 0.08         // 스틱 데드존
   };
   AC.K_IND = 1 / (Math.PI * AC.OSWALD * AC.AR);
 
@@ -916,12 +939,36 @@ body.view-cockpit #canopy{display:block}
     initStats();
 
     // 렌더 오류 자동 복구 안전망
-    var reCount = 0, reT0 = performance.now();
+    var reCount = 0, reT0 = performance.now(), reTimer = null;
     scene.renderError.addEventListener(function () {
       try {
         var nowMs = performance.now();
         if (nowMs - reT0 > 4000) { reT0 = nowMs; reCount = 0; }
         reCount++;
+        if (DBG.indexOf('redbg') >= 0) {
+          try {
+            var fs = scene._frameState, badCmds = [], badPrims = [], nb = 0;
+            if (fs && fs.commandList) {
+              for (var ci = 0; ci < fs.commandList.length; ci++) {
+                var cmd = fs.commandList[ci], bv = cmd.boundingVolume;
+                if (bv && bv.center && (!isFinite(bv.center.x) || !isFinite(bv.center.y) || !isFinite(bv.center.z) || !isFinite(bv.radius))) {
+                  nb++;
+                  if (badCmds.length < 2) badCmds.push({ i: ci, pass: cmd.pass, ctor: cmd.constructor && cmd.constructor.name, owner: cmd.owner && cmd.owner.constructor && cmd.owner.constructor.name, cx: bv.center.x, cy: bv.center.y, cz: bv.center.z, rad: bv.radius });
+                }
+              }
+            }
+            for (var pi2 = 0; pi2 < scene.primitives.length; pi2++) {
+              var pp = scene.primitives.get(pi2);
+              try {
+                var bs = pp.boundingSphere;
+                if (bs && (!isFinite(bs.center.x) || !isFinite(bs.center.y) || !isFinite(bs.center.z) || !isFinite(bs.radius))) badPrims.push({ i: pi2, ctor: pp.constructor && pp.constructor.name });
+                if (pp._baseVolume && !isFinite(pp._baseVolume.radius) && badPrims.length < 6) badPrims.push({ i: pi2, base: [pp._baseVolume.center.x, pp._baseVolume.radius], mx: pp._maxPixelSize });
+              } catch (ep) {}
+            }
+            var ctx = scene.context, cam = scene.camera;
+            console.warn('REDBG reCount=' + reCount + ' cmdList=' + (fs && fs.commandList ? fs.commandList.length : -1) + ' nb=' + nb + ' bad=' + JSON.stringify(badCmds) + ' prims=' + JSON.stringify(badPrims) + ' db=' + ctx.drawingBufferWidth + 'x' + ctx.drawingBufferHeight + ' pxr=' + scene.pixelRatio + ' cam=[' + cam.positionWC.x + ',' + cam.positionWC.y + ',' + cam.positionWC.z + '] dir=[' + cam.directionWC.x + ',' + cam.directionWC.y + ',' + cam.directionWC.z + '] near=' + cam.frustum.near + ' far=' + cam.frustum.far);
+          } catch (ed) {}
+        }
         // Cesium 오류 패널은 항상 치운다
         var panels = document.querySelectorAll('.cesium-widget-errorPanel');
         for (var pi = 0; pi < panels.length; pi++) panels[pi].parentNode && panels[pi].parentNode.removeChild(panels[pi]);
@@ -935,9 +982,26 @@ body.view-cockpit #canopy{display:block}
           wingtips.forEach(function (ps) { try { ps.show = false; ps.emissionRate = 0; } catch (e4) {} });
         }
         try { healLightBounds(); } catch (e5) {}
+        // v2.1: WebGL 컨텍스트가 손실되면 drawingBuffer 가 0×0 이 되어 Cesium 이 NaN 경계구를 만들고 오류가 폭주한다.
+        // 이때는 webglcontextlost 핸들러의 새로고침에 맡기고, 잠시 뒤 크기를 다시 맞춰 조용히 재시도한다.
+        var dbw = 0, dbh = 0;
+        try { dbw = scene.context.drawingBufferWidth; dbh = scene.context.drawingBufferHeight; } catch (e6) {}
+        if (dbw === 0 || dbh === 0) {
+          if (reCount <= 8) {
+            if (reTimer) clearTimeout(reTimer);
+            reTimer = setTimeout(function () {
+              reTimer = null;
+              try { if (viewer && !viewer.isDestroyed()) { viewer.resize(); viewer.useDefaultRenderLoop = true; } } catch (e2) {}
+            }, 300);
+          }
+          return;
+        }
         if (reCount <= 60) {   // 4초당 최대 60회까지 자동 재개 (보통 1~2회로 끝)
-          viewer.useDefaultRenderLoop = true;
-          try { scene.requestRender(); } catch (e2) {}
+          if (reTimer) clearTimeout(reTimer);
+          reTimer = setTimeout(function () {
+            reTimer = null;
+            try { if (viewer && !viewer.isDestroyed()) { viewer.useDefaultRenderLoop = true; scene.requestRender(); } } catch (e2) {}
+          }, 0);
         }
       } catch (e3) {}
     });
@@ -1443,9 +1507,9 @@ body.view-cockpit #canopy{display:block}
     if (DBG.indexOf('nomodel') >= 0) return Promise.resolve(true);
     if (!C.Model || !C.Model.fromGltfAsync) return Promise.resolve(false);
     var base = 'assets/';
-    var p1 = C.Model.fromGltfAsync({ url: base + 'f35b.glb' });
-    var p2 = C.Model.fromGltfAsync({ url: base + 'f35b-gear.glb' });
-    var p3 = C.Model.fromGltfAsync({ url: base + 'f35b-flame.glb' });
+    var p1 = C.Model.fromGltfAsync({ url: base + 'stealth-fighter.glb' });        // Mint 'Stealth Fighter Jet' (CC0 1.0)
+    var p2 = C.Model.fromGltfAsync({ url: base + 'stealth-fighter-gear.glb' });
+    var p3 = C.Model.fromGltfAsync({ url: base + 'stealth-fighter-flame.glb' });
     return Promise.all([p1, p2, p3]).then(function (models) {
       if (!viewer || viewer.isDestroyed()) return false;
       jetModel = scene.primitives.add(models[0]);
@@ -1455,6 +1519,9 @@ body.view-cockpit #canopy{display:block}
         try { m.shadows = C.ShadowMode.DISABLED; } catch (e) {}
         try { m.minimumPixelSize = 0; } catch (e) {}
       });
+      // v2.1: 어두운 위장 텍스처가 위성 배경에서도 읽히도록 밝힘 (선형 승수 → 주변광이 없어도 기체가 보임)
+      try { jetModel.color = new C.Color(2.05, 2.08, 2.18, 1.0); } catch (e) {}
+      try { jetModel.imageBasedLightingFactor = new C.Cartesian2(1.0, 1.0); } catch (e) {}
       return true;
     }).catch(function (err) {
       console.error('aircraft model load failed', err);
@@ -1528,7 +1595,7 @@ body.view-cockpit #canopy{display:block}
     sim.V = 0; sim.alpha = 0; sim.beta = 0; sim.gLoad = 1; sim.stalled = false;
     sim.p = 0; sim.qUp = 0; sim.r = 0; sim.pitch = 0; sim.roll = 0;
     sim.groundH = gh; sim.agl = AC.GEAR_H; sim.altMSL = gh + AC.GEAR_H;
-    sim.pitchDeg = 0; sim.rollDeg = 0;
+    sim.pitchDeg = 0; sim.rollDeg = 0; sim.pitchTrim = 0;
     setAxesHPR(sim.heading, 0, 0);
     camState.init = false;
     input.stickX = 0; input.stickY = 0; input.rollT = 0; input.pitchT = 0; input.rollS = 0; input.pitchS = 0;
@@ -1569,18 +1636,21 @@ body.view-cockpit #canopy{display:block}
     input.pitchS += (input.pitchT - input.pitchS) * kSm;
     var k = input.keys;
     var rollIn = clamp(input.rollS + (k['arrowright'] || k['d'] ? 1 : 0) - (k['arrowleft'] || k['a'] ? 1 : 0), -1, 1);
-    var pitchIn = clamp(input.pitchS + (k['arrowup'] ? 1 : 0) - (k['arrowdown'] ? 1 : 0), -1, 1);
+    // v2.1 리얼 스틱 기본: ↓(아래로 당김) = 기수 ↑, ↑(위로 밀기) = 기수 ↓. 아케이드 토글이면 반대.
+    var kp = (k['arrowdown'] ? 1 : 0) - (k['arrowup'] ? 1 : 0);
+    if (pitchArcade) kp = -kp;
+    var pitchIn = clamp(input.pitchS + kp, -1, 1);
     sim.brake = !!k[' '] || !!sim.brakeBtn;
 
-    // 엔진 스풀 (밀 → AB 지연)
+    // 엔진 스풀 (밀 → AB 지연 · v2.1 빠른 응답 tau 0.35s)
     var abOn = sim.ab || k['shift'];
     sim.abOn = abOn;
     var tgt = abOn ? AC.T_AB : sim.thr * AC.T_MIL;
-    var tau = (tgt > sim.eng) ? (abOn && sim.eng < AC.T_MIL ? 0.85 : 0.5) : 0.4;
+    var tau = (tgt > sim.eng) ? (abOn && sim.eng < AC.T_MIL ? 0.35 : 0.30) : 0.30;
     sim.eng += (tgt - sim.eng) * (1 - Math.exp(-h / tau));
     if (sim.eng < 1) sim.eng = Math.max(0, sim.eng);
-    var abTarget = (abOn && sim.eng > AC.T_MIL * 0.8) ? 1 : 0;
-    sim.abLevel += (abTarget - sim.abLevel) * (1 - Math.exp(-h / 0.22));
+    var abTarget = (abOn && sim.eng > AC.T_MIL * 0.72) ? 1 : 0;
+    sim.abLevel += (abTarget - sim.abLevel) * (1 - Math.exp(-h / 0.18));
 
     var carto = C.Cartographic.fromCartesian(sim.pos);
     var lat = C.Math.toDegrees(carto.latitude), lng = C.Math.toDegrees(carto.longitude);
@@ -1601,6 +1671,7 @@ body.view-cockpit #canopy{display:block}
       sim.pitch += (tp - sim.pitch) * (1 - Math.exp(-h / 0.3));
       sim.roll = 0;
       setAxesHPR(sim.heading, sim.pitch, 0);
+      if (pitchIn > 0.05) sim.pitchTrim = sim.pitchDeg;    // 이륙 직후에도 지금 기수 각도를 유지
       var rhoG = 1.225 * Math.exp(-Math.max(0, altMSL) / 9000);
       var qG = 0.5 * rhoG * Vg * Vg;
       var alphaG = sim.pitch;
@@ -1622,7 +1693,7 @@ body.view-cockpit #canopy{display:block}
         C.Cartesian3.multiplyByScalar(sim.fwd, Vn, sim.vel);
         sim.qUp = 0.05; sim.p = 0; sim.r = 0;
         sim.agl = altMSL - sim.groundH;
-        showToast('이륙! 🛫  스틱 위로 기수를 올려 상승하세요');
+        showToast('이륙! 🛫  스틱을 아래로 당겨 상승하세요');
         return;
       }
       sim.pos = C.Cartesian3.fromDegrees(np.lng, np.lat, sim.groundH + AC.GEAR_H);
@@ -1660,25 +1731,57 @@ body.view-cockpit #canopy{display:block}
     C.Cartesian3.subtract(acc, C.Cartesian3.multiplyByScalar(upW, gAcc, sc.v5), acc);
     C.Cartesian3.add(sim.vel, C.Cartesian3.multiplyByScalar(acc, h, sc.v5), sim.vel);
     C.Cartesian3.add(sim.pos, C.Cartesian3.multiplyByScalar(sim.vel, h, sc.v5), sim.pos);
+    var vNow = C.Cartesian3.magnitude(sim.vel);
+    if (vNow > AC.V_CAP) C.Cartesian3.multiplyByScalar(sim.vel, AC.V_CAP / vNow, sim.vel);
 
-    // --- 각속도 제어 (세미리얼 · G 명령 피치, 가용 양력·동압으로 제한) ---
-    var qFac = clamp(q / 3600, 0.18, 1.12);          // 조종 권한 (동압 비례)
+    // --- 각속도 제어 (세미리얼 · v2.1 스틱 = 기수 각속도 명령 + 자세 유지/자동 수평) ---
+    var qFac = clamp(q / 3600, 0.20, 1.0);            // 조종 권한 (동압 비례)
     var gCur = lift / (AC.MASS * AC.G);
-    var gCmd = pitchIn >= 0 ? 1 + pitchIn * (AC.G_MAX - 1) : 1 + pitchIn * (1 - AC.G_MIN);
-    if (pitchIn > 0) {
+    var qCmd;
+    if (Math.abs(pitchIn) < 0.05) {
+      // 스틱 중립: 기수 자세를 부드럽게 잡아 줌 (attitude hold + 감쇠) — 놓으면 완만한 활공/상승 유지
+      var pErr = toRad(sim.pitchDeg - sim.pitchTrim);
+      qCmd = clamp(-pErr * 1.8, -0.30 * qFac, 0.30 * qFac);
+      if (sim.stalled || alpha > AC.A_STALL) qCmd = Math.min(qCmd, -0.10);   // 실속이면 기수가 자연히 내려 회복
+    } else {
+      // 스틱 = 기수 각속도 명령. 최대 9G / 가용양력(실속 전) / -3G 한도로 제한해 빠른 속도에서도 적당히 둔해짐
+      var vRef = Math.max(V, 55);
       var gAvail = q * AC.S * (AC.CLA * AC.A_STALL) / (AC.MASS * AC.G);   // 지금 속도에서 낼 수 있는 최대 하중배수
-      gCmd = Math.min(gCmd, Math.max(1.0, gAvail * 0.9));
+      var qMaxPos = Math.min(0.85, (AC.G_MAX - 1) * AC.G / vRef, Math.max(0.03, (Math.max(1.0, gAvail * 0.9) - 1) * AC.G / vRef));
+      var qMaxNeg = Math.min(0.70, (1 - AC.G_MIN) * AC.G / vRef);
+      qCmd = pitchIn > 0 ? pitchIn * qMaxPos * qFac : pitchIn * qMaxNeg * qFac;
+      if (pitchIn > 0 && alpha > AC.A_STALL - 0.05) {
+        // 실속: 기수가 떨어짐
+        qCmd = Math.min(qCmd, -(alpha - (AC.A_STALL - 0.05)) * 4);
+      }
+      sim.pitchTrim = sim.pitchDeg;                     // 스틱을 놓는 순간의 기수 각도를 기억
     }
-    var qRate = 0.62 * qFac;                          // 최대 피치 각속도 rad/s
-    var qCmd = clamp((gCmd - gCur) * AC.G / Math.max(V, 55), -0.55 * qFac, qRate);
-    if (pitchIn > 0 && alpha > AC.A_STALL - 0.05) {
-      // 실속: 기수가 떨어짐
-      qCmd = Math.min(qCmd, -(alpha - (AC.A_STALL - 0.05)) * 4);
+    sim.qUp += (qCmd - sim.qUp) * (1 - Math.exp(-h / 0.12));
+
+    // --- 롤: 차분한 최대 각속도 + ±68° 부근 저항 + 손을 떼면 자동 수평 ---
+    var rollRad = toRad(sim.rollDeg);
+    var pCmd;
+    if (Math.abs(rollIn) < 0.05) {
+      pCmd = clamp(-rollRad * 1.9, -AC.AUTO_LEVEL, AC.AUTO_LEVEL) * qFac;    // 스틱 놓으면 자동 수평
+    } else {
+      var bankRes = 1;
+      if (rollIn * rollRad > 0) {
+        var over = (Math.abs(sim.rollDeg) - 60) / 25;          // 60°→85° 에서 1→0.12
+        if (over > 0) bankRes = clamp(1 - over, 0.12, 1);
+      }
+      pCmd = rollIn * AC.ROLL_RATE * bankRes * qFac;
+      if (Math.abs(sim.rollDeg) > AC.BANK_SOFT + 4) {
+        pCmd -= (sim.rollDeg > 0 ? 1 : -1) * 0.60 * qFac * clamp((Math.abs(sim.rollDeg) - (AC.BANK_SOFT + 4)) / 10, 0, 1.5);
+      }
     }
-    sim.qUp += (qCmd - sim.qUp) * (1 - Math.exp(-h / 0.10));
-    var pCmd = rollIn * 2.8 * qFac;
-    sim.p += (pCmd - sim.p) * (1 - Math.exp(-h / 0.13));
-    var rCmd = clamp(beta * 1.1, -0.4, 0.4) * qFac;
+    sim.p += (pCmd - sim.p) * (1 - Math.exp(-h / 0.16));
+
+    // --- 요: 방향 안정 + 협조 선회 보조 (뱅크 방향으로 자연스럽게 돌아감) ---
+    var turnRate = 0;
+    if (Math.abs(sim.rollDeg) > 3 && V > 40) {
+      turnRate = AC.G * Math.tan(clamp(rollRad, -1.15, 1.15)) / Math.max(V, 60);
+    }
+    var rCmd = clamp(beta * 1.1 - turnRate, -0.42, 0.42) * Math.max(0.55, qFac);
     sim.r += (rCmd - sim.r) * (1 - Math.exp(-h / 0.22));
 
     // ω = fwd·p − left·qUp + up·r
@@ -1741,6 +1844,19 @@ body.view-cockpit #canopy{display:block}
    *  15. 모델 · 카메라 · 효과 갱신
    * ============================================================ */
   var modelRot = null;
+  // v2.1: Mint 'Stealth Fighter Jet' GLB (CC0 1.0) — glTF +Z = 기수 → Cesium 모델 프레임 +X = fwd 와 일치(검증 완료).
+  // 실측 크기 1.90(폭) × 0.509(높이) × 1.80(길이) m → S 배율로 약 13 m 기체, Zc = gy*S + tz.
+  var JET_FIT = { S: 7.2, tx: 0.10, tz: 0.72 };     // Xc [-6.42, 6.56] · Zc [-1.08, 2.58] (바퀴 밑면 -GEAR_H = -2.30)
+  var FLAME_POS = null;                              // 쌍발 노즐 출구 (-6.05, 0, 0.36) — Cesium 로드 후 생성
+  var fitMat = null, flameLocal = null, flameOut = null;
+  function getFitMat() {
+    if (!fitMat) {
+      fitMat = C.Matrix4.fromTranslationQuaternionRotationScale(
+        new C.Cartesian3(JET_FIT.tx, 0, JET_FIT.tz), C.Quaternion.IDENTITY,
+        new C.Cartesian3(JET_FIT.S, JET_FIT.S, JET_FIT.S), new C.Matrix4());
+    }
+    return fitMat;
+  }
   function updateModels(force) {
     if (!C || !sim.pos || !sim.fwd) return;
     if (!modelRot) { modelRot = new C.Matrix3(); }
@@ -1751,19 +1867,22 @@ body.view-cockpit #canopy{display:block}
       sim.up.x, sim.up.y, sim.up.z
     ], 0, modelRot);
     var mat4 = C.Matrix4.fromRotationTranslation(modelRot, sim.pos, new C.Matrix4());
+    var jetMat = C.Matrix4.multiply(mat4, getFitMat(), new C.Matrix4());
     var showJet = !sim.crashed && viewMode !== 'cockpit';
-    if (jetModel) { jetModel.modelMatrix = mat4; jetModel.show = showJet; }
+    if (jetModel) { jetModel.modelMatrix = jetMat; jetModel.show = showJet; }
     if (gearModel) { gearModel.modelMatrix = mat4; gearModel.show = showJet && sim.onGround; }
     if (flameModel) {
       var on = sim.abLevel > 0.04 && !sim.crashed;
       flameModel.show = on;
       if (on) {
-        var fl = 0.25 + 1.0 * sim.abLevel + 0.04 * Math.sin(performance.now() * 0.05);
-        var s = 1 + 0.12 * sim.abLevel;
-        var local = C.Matrix4.fromTranslationQuaternionRotationScale(new C.Cartesian3(-7.82, 0, 0), C.Quaternion.IDENTITY, new C.Cartesian3(fl, s, s), new C.Matrix4());
-        var out = new C.Matrix4();
-        C.Matrix4.multiply(mat4, local, out);
-        flameModel.modelMatrix = out;
+        var fl = 0.20 + 0.52 * sim.abLevel + 0.04 * Math.sin(performance.now() * 0.045);
+        var fs = 0.94 + 0.05 * sim.abLevel;
+        if (!flameLocal) flameLocal = new C.Matrix4();
+        if (!flameOut) flameOut = new C.Matrix4();
+        if (!FLAME_POS) FLAME_POS = new C.Cartesian3(-6.05, 0, 0.36);
+        C.Matrix4.fromTranslationQuaternionRotationScale(FLAME_POS, C.Quaternion.IDENTITY, new C.Cartesian3(fl, fs, fs), flameLocal);
+        C.Matrix4.multiply(mat4, flameLocal, flameOut);
+        flameModel.modelMatrix = flameOut;
       }
     }
     // 고도 3,000m+ 시 OSM 건물 OFF
@@ -1773,12 +1892,36 @@ body.view-cockpit #canopy{display:block}
     }
   }
 
+  var camOverride = null;   // 검증용 자유 카메라 (기체 로컬 fwd/left/up 오프셋 m; up은 지평선 수직 유지)
   function updateCamera(dt) {
     if (!C || !sim.pos) return;
+    // v2.1 동적 FOV — 애프터버너/고속에서 시원하게 넓어짐 (+0~10°)
+    if (DBG.indexOf('fov60') < 0 && camera && camera.frustum) {
+      var cw = (viewer.canvas && viewer.canvas.clientWidth) || window.innerWidth;
+      var ch = (viewer.canvas && viewer.canvas.clientHeight) || window.innerHeight;
+      var portrait = ch > cw;
+      var fovBase = viewMode === 'cockpit' ? (portrait ? 82 : 96) : (portrait ? 58 : 68);
+      var fovKick = sim.abLevel * 8.0 + clamp((sim.V - 150) / 250, 0, 1) * 2.5;
+      var fovWant = fovBase + fovKick * (viewMode === 'cockpit' ? 0.75 : 1);
+      if (Math.abs(toDeg(camera.frustum.fov) - fovWant) > 0.05) { try { camera.frustum.fov = toRad(fovWant); } catch (e) {} }
+    }
+    if (camOverride) {
+      var o = camOverride, cp = C.Cartesian3.clone(sim.pos, sc.c1), lt = C.Cartesian3.clone(sim.pos, sc.c3);
+      C.Cartesian3.add(cp, C.Cartesian3.multiplyByScalar(sim.fwd, o.fwd || 0, sc.c2), cp);
+      C.Cartesian3.add(cp, C.Cartesian3.multiplyByScalar(sim.left, o.left || 0, sc.c2), cp);
+      C.Cartesian3.add(cp, C.Cartesian3.multiplyByScalar(sim.up, o.up || 0, sc.c2), cp);
+      C.Cartesian3.add(lt, C.Cartesian3.multiplyByScalar(sim.fwd, o.lookFwd || 0, sc.c2), lt);
+      C.Cartesian3.add(lt, C.Cartesian3.multiplyByScalar(sim.left, o.lookLeft || 0, sc.c2), lt);
+      C.Cartesian3.add(lt, C.Cartesian3.multiplyByScalar(sim.up, o.lookUp || 0, sc.c2), lt);
+      var d = C.Cartesian3.subtract(lt, cp, sc.c6); C.Cartesian3.normalize(d, d);
+      var upv = o.rollUp ? C.Cartesian3.clone(sim.up, sc.c4) : C.Cartesian3.normalize(C.Cartesian3.clone(sim.pos, sc.c4), sc.c4);
+      camera.setView({ destination: cp, orientation: { direction: d, up: upv } });
+      return;
+    }
     if (viewMode === 'cockpit') {
       var eye = C.Cartesian3.clone(sim.pos, sc.c1);
-      C.Cartesian3.add(eye, C.Cartesian3.multiplyByScalar(sim.fwd, 5.45, sc.c2), eye);
-      C.Cartesian3.add(eye, C.Cartesian3.multiplyByScalar(sim.up, 1.02, sc.c2), eye);
+      C.Cartesian3.add(eye, C.Cartesian3.multiplyByScalar(sim.fwd, 2.30, sc.c2), eye);
+      C.Cartesian3.add(eye, C.Cartesian3.multiplyByScalar(sim.up, 1.72, sc.c2), eye);
       camera.setView({ destination: eye, orientation: { direction: sim.fwd, up: sim.up } });
       camState.init = false;
       return;
@@ -1843,6 +1986,19 @@ body.view-cockpit #canopy{display:block}
       } catch (e) { /* ParticleSystem 미지원 시 생략 */ }
     }
   }
+  /* ---------- v2.1 속도감 피드백 (속도선·바람 연출 오버레이) ---------- */
+  var speedFxEl = null, lastSpeedFx = -1, lastSpeedFxScale = -1;
+  function updateSpeedFx() {
+    if (!speedFxEl) speedFxEl = $('speedfx');
+    if (!speedFxEl) return;
+    var vf = clamp((sim.V - 90) / 260, 0, 1);              // 90→350 m/s
+    var op = sim.crashed ? 0 : (vf * 0.42 + sim.abLevel * 0.22);
+    if (viewMode === 'cockpit') op *= 0.55;
+    if (Math.abs(op - lastSpeedFx) > 0.008) { lastSpeedFx = op; speedFxEl.style.opacity = op.toFixed(2); }
+    var scl = 1 + 0.10 * vf + 0.04 * sim.abLevel;
+    if (Math.abs(scl - lastSpeedFxScale) > 0.004) { lastSpeedFxScale = scl; speedFxEl.style.transform = 'scale(' + scl.toFixed(3) + ')'; }
+  }
+
   function updateEffects() {
     if (!wingtips.length || !sim.fwd) return;
     var active = !sim.crashed && (Math.abs(sim.gLoad) > 2.6 || (sim.V > 230 && sim.altMSL < 6000)) && viewMode !== 'cockpit';
@@ -1878,6 +2034,7 @@ body.view-cockpit #canopy{display:block}
     updateModels(false);
     if (DBG.indexOf('nocam') < 0) updateCamera(dt);
     updateEffects();
+    updateSpeedFx();
     if (DBG.indexOf('noadi') < 0) updateAdi();
     updateHudFrame();
   }
@@ -2281,6 +2438,11 @@ body.view-cockpit #canopy{display:block}
     k.style.transform = 'translate(0px,0px)';
   }
   function expo(v) { var a = Math.abs(v); return (v < 0 ? -1 : 1) * (0.38 * a + 0.62 * a * a * a); }
+  function deadzone(v) {
+    var a = Math.abs(v), dz = AC.STICK_DZ;
+    if (a <= dz) return 0;
+    return (v > 0 ? 1 : -1) * (a - dz) / (1 - dz);
+  }
   function bindStick() {
     var el = $('stick'), knob = $('stickKnob'); var pid = null;
     function upd(e) {
@@ -2292,8 +2454,11 @@ body.view-cockpit #canopy{display:block}
       if (d > maxR) { dx *= maxR / d; dy *= maxR / d; }
       knob.classList.remove('rel');
       knob.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
-      input.stickX = dx / maxR; input.stickY = -dy / maxR;
-      input.rollT = expo(input.stickX); input.pitchT = expo(input.stickY);
+      // v2.1 기본 = 리얼 스틱: 아래로 당김(dy > 0) → 기수 ↑ (+). 아케이드 토글이면 반대로.
+      var sx = deadzone(dx / maxR);
+      var sy = deadzone((pitchArcade ? -dy : dy) / maxR);
+      input.stickX = sx; input.stickY = sy;
+      input.rollT = expo(sx); input.pitchT = expo(sy);
     }
     el.addEventListener('pointerdown', function (e) {
       e.preventDefault(); e.stopPropagation();
@@ -2397,6 +2562,32 @@ body.view-cockpit #canopy{display:block}
     }
   }
   function openModal(id) { modalOpen = true; var m = $(id); if (m) m.classList.add('open'); }
+
+  /* ---------- v2.1 피치 방향 설정: 리얼 스틱(기본) ↔ 아케이드 반전 (localStorage 저장) ---------- */
+  function updatePitchModeUI() {
+    var up = $('stLblUp'), dn = $('stLblDn');
+    if (up) up.textContent = pitchArcade ? '기수 ↑' : '▲ 기수 내림';
+    if (dn) dn.textContent = pitchArcade ? '기수 ↓' : '▼ 기수 올림';
+    var info = $('pitchModeInfo'), btn = $('pitchModeBtn');
+    if (info) info.innerHTML = pitchArcade
+      ? '아케이드 스틱: 스틱을 <b>위로 밀면 기수 ↑</b> · 아래로 당기면 기수 ↓ (게임식)'
+      : '리얼 스틱: 스틱을 <b>아래로 당기면 기수 ↑</b> · 위로 밀면 기수 ↓ (실제 비행기)';
+    if (btn) btn.textContent = pitchArcade ? '리얼 스틱으로 전환' : '피치 반전 (아케이드)';
+    var hint = $('hint');
+    if (hint) hint.textContent = pitchArcade
+      ? '스로틀 MAX·AB → 70 kt↑ 스틱 위로 밀어 이륙 · 좌우로 기울여 선회'
+      : '스로틀 MAX·AB → 70 kt↑ 스틱 아래로 당겨 이륙 · 좌우로 기울여 선회';
+  }
+  function setPitchArcade(on) {
+    pitchArcade = !!on;
+    try { localStorage.setItem(KS.arcade, pitchArcade ? '1' : '0'); } catch (e) {}
+    input.stickY = 0; input.pitchT = 0; input.pitchS = 0;
+    updatePitchModeUI();
+  }
+  function togglePitchMode() {
+    setPitchArcade(!pitchArcade);
+    showToast(pitchArcade ? '🕹 피치 반전: 아케이드 스틱 (위로 밀면 기수 ↑)' : '🕹 리얼 스틱 (아래로 당기면 기수 ↑)', 2000);
+  }
   function closeModals() {
     modalOpen = false;
     ['settingsModal', 'airportModal'].forEach(function (id) { var m = $(id); if (m) m.classList.remove('open'); });
@@ -2447,6 +2638,8 @@ body.view-cockpit #canopy{display:block}
     });
     $('viewBtn').addEventListener('click', function (e) { e.stopPropagation(); toggleView(); });
     $('soundBtn').addEventListener('click', function (e) { e.stopPropagation(); toggleSound(); });
+    var pmb = $('pitchModeBtn');
+    if (pmb) pmb.addEventListener('click', function (e) { e.stopPropagation(); togglePitchMode(); });
 
     var closeBtns = document.querySelectorAll('[data-close]');
     for (var i = 0; i < closeBtns.length; i++) closeBtns[i].addEventListener('click', closeModals);
@@ -2514,6 +2707,7 @@ body.view-cockpit #canopy{display:block}
     window.addEventListener('orientationchange', function () { setTimeout(onResize, 250); });
 
     updateVwStatus(); updateIonStatus(); setTerrainInfo(); updateAirportUI();
+    updatePitchModeUI();
     updateThrUI();
   }
 
@@ -2536,6 +2730,7 @@ body.view-cockpit #canopy{display:block}
         heading: sim.heading, pitchDeg: sim.pitchDeg, rollDeg: sim.rollDeg,
         g: sim.gLoad, alphaDeg: toDeg(sim.alpha), thr: sim.thr, ab: sim.ab, abOn: sim.abOn,
         engPct: sim.eng / AC.T_MIL * 100, abLevel: sim.abLevel, view: viewMode,
+        pitchTrim: sim.pitchTrim, arcade: pitchArcade, fov: (camera && camera.frustum) ? toDeg(camera.frustum.fov) : 0,
         airport: sim.airport && sim.airport.id, runway: sim.runway && sim.runway.label,
         ion: ionStatus, terrain: terrainMode, source: source, fps: fps,
         lat: c ? C.Math.toDegrees(c.latitude) : null, lng: c ? C.Math.toDegrees(c.longitude) : null,
@@ -2560,6 +2755,26 @@ body.view-cockpit #canopy{display:block}
       placeOnRunway(ap, ap.runways[rwIdx || 0]);
     },
     setStick: function (pitch, roll) { input.pitchT = clamp(+pitch || 0, -1, 1); input.rollT = clamp(+roll || 0, -1, 1); },
+    // 검증용: 특정 좌표·고도·방위로 순간이동 (ion 건물·지형 확인용)
+    teleport: function (lat, lng, alt, hdgDeg, spd) {
+      var h = alt == null ? 500 : alt;
+      sim.pos = C.Cartesian3.fromDegrees(lng, lat, h);
+      if (hdgDeg != null) sim.heading = hdgDeg;
+      sim.onGround = false; sim.crashed = false; sim.pitch = 0; sim.roll = 0; sim.pitchTrim = 0;
+      setAxesHPR(sim.heading, 0, 0);
+      var v = spd == null ? 180 : spd;
+      C.Cartesian3.multiplyByScalar(sim.fwd, v, sim.vel);
+      sim.V = v; sim.alpha = 0; sim.beta = 0; sim.stalled = false; sim.gLoad = 1;
+      sim.p = 0; sim.qUp = 0; sim.r = 0; sim.thr = Math.max(sim.thr, 0.7);
+      sim.eng = sim.thr * AC.T_MIL; sim.ab = false; sim.abLevel = 0;
+      sim.agl = h - groundHeightAt(lat, lng, sim.airport); sim.altMSL = h;
+      camState.init = false;
+      updateModels(true);
+      return true;
+    },
+    inputInfo: function () { return { stickX: input.stickX, stickY: input.stickY, rollT: input.rollT, pitchT: input.pitchT, rollS: input.rollS, pitchS: input.pitchS, arcade: pitchArcade }; },
+    setCam: function (cfg) { camOverride = cfg || null; },
+    setArcade: function (b) { setPitchArcade(b); },
     _scene: function () { return scene; }, _viewer: function () { return viewer; },
     diag: function () {
       var out = [];
