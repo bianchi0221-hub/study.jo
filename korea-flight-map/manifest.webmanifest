@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "한국 비행 시뮬",
+  "short_name": "비행시뮬",
+  "description": "대한민국 전역을 3D 위성지도 위에서 비행하는 비행 시뮬레이터",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
