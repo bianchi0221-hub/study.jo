@@ -199,8 +199,8 @@
   /* v2.4 이식: 베이퍼 콘 (화면 오버레이 — 3인칭 기체 화면 위치 추적) */
   #fVaporCone{position:absolute;left:50%;top:50%;width:200px;height:200px;z-index:-1;pointer-events:none;opacity:0;
     transform:translate(-50%,-50%);border-radius:50%;
-    background:radial-gradient(circle at 50% 50%,rgba(255,255,255,0) 0%,rgba(255,255,255,0) 30%,rgba(240,250,255,.34) 46%,rgba(255,255,255,.75) 54%,rgba(235,248,255,.34) 63%,rgba(255,255,255,0) 72%);
-    filter:blur(1.5px);will-change:opacity}
+    background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.62) 0%,rgba(244,251,255,.5) 34%,rgba(255,255,255,.58) 48%,rgba(232,247,255,.24) 64%,rgba(255,255,255,0) 76%);
+    filter:blur(5px);will-change:opacity}
   body.flight-on.view-chase #fJet{display:none}
   @keyframes speedSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 
@@ -1869,7 +1869,7 @@
     if(target === 0 && machFx.coneAlpha < 0.005) machFx.coneAlpha = 0;
     var a = machFx.coneAlpha;
     if(a <= 0.004){ if(el.style.opacity !== '0') el.style.opacity = '0'; return; }
-    el.style.opacity = (0.85 * a).toFixed(3);
+    el.style.opacity = (0.72 * a).toFixed(3);
     try{
       if(state.viewer && C.SceneTransforms && C.SceneTransforms.wgs84ToWindowCoordinates && fs.pos){
         var scene = state.viewer.scene;
@@ -1881,11 +1881,11 @@
           var dia = 120;
           if(sp2){
             var half = Math.sqrt((sp2.x - sp.x) * (sp2.x - sp.x) + (sp2.y - sp.y) * (sp2.y - sp.y));
-            dia = Math.max(40, half * 2 * 2.4);
+            dia = Math.max(40, half * 2 * 1.35);
           }
           el.style.width = dia.toFixed(0) + 'px'; el.style.height = dia.toFixed(0) + 'px';
           el.style.left = (sp.x / w * 100).toFixed(2) + '%';
-          el.style.top = ((sp.y - dia * 0.14) / h * 100).toFixed(2) + '%';
+          el.style.top = ((sp.y - dia * 0.12) / h * 100).toFixed(2) + '%';
         }
       }
     }catch(e){}
@@ -2519,11 +2519,28 @@
    * scene.pickFromRay/drillPickFromRay는 이 타일셋을 보지 못한다(실측).
    * 대신 진행 방향인 화면 중앙의 scene.pick으로 건물 타일셋을 확인하고,
    * pickPosition(깊이 버퍼)으로 충돌 거리를 잽니다.                               */
-  function isBuildingTileset(p){
+  function tilesetOfPick(pk){
+    if(!pk) return null;
+    var C = state.C;
     try{
-      if(!p) return false;
-      if(!(p instanceof state.C.Cesium3DTileset)) return false;
-      var u = String(p._url || '');
+      if(pk instanceof C.Cesium3DTileset) return pk;
+      var p = pk.primitive || pk.object || pk;
+      if(p instanceof C.Cesium3DTileset) return p;
+      // Cesium3DTileFeature(기물 조각) → content → tileset
+      var cont = p._content || p.content;
+      if(cont){
+        var ts = cont._tileset || cont.tileset || (cont._tile && cont._tile._tileset) || null;
+        if(ts) return ts;
+        if(p._batchId !== undefined) return { feature: true };
+      }
+    }catch(e){}
+    return null;
+  }
+  function isBuildingTileset(pk){
+    try{
+      var ts = tilesetOfPick(pk);
+      if(!ts) return false;
+      var u = String(ts._url || ts.url || '');
       if(/POI/i.test(u)) return false;
       return true;
     }catch(e){ return false; }
@@ -2531,18 +2548,22 @@
   function checkBuildingCollision(lookDist){
     var C = state.C, scene = state.viewer.scene, fs = fstate;
     var pos = fs.pos || state.viewer.camera.positionWC;
+    // 3인칭에서는 기체 모델·와류가 화면 중앙 픽셀을 가릴 수 있으니 잠시 숨기고 건물을 고른다
+    var hidden = [];
+    try{
+      [jetModel, gearModel, flameModel].forEach(function(m){ if(m && m.show){ m.show = false; hidden.push(m); } });
+      if(fxTrails.ents){ for(var ti = 0; ti < fxTrails.ents.length; ti++){ var te = fxTrails.ents[ti]; if(te && te.show){ te.show = false; hidden.push(te); } } }
+    }catch(e){}
+    var result = null;
     try{
       var cv = scene.canvas;
       var win = new C.Cartesian2(Math.floor(cv.clientWidth / 2), Math.floor(cv.clientHeight / 2));
-      // 3인칭에서는 기체 모델이 안장에 걸릴 수 있으니 drillPick으로 밑에 깔린 건물 타일셋을 찾는다
       var hits = null;
       if(typeof scene.drillPick === 'function'){ hits = scene.drillPick(win, 6); }
       else { var pk0 = scene.pick(win); hits = pk0 ? [pk0] : []; }
       var bld = null;
       for(var hi = 0; hi < (hits || []).length; hi++){
-        var hh = hits[hi];
-        var hprim = hh && (hh.primitive || hh.object);
-        if(isBuildingTileset(hprim)){ bld = hh; break; }
+        if(isBuildingTileset(hits[hi])){ bld = hits[hi]; break; }
       }
       if(bld){
         var d = null;
@@ -2552,10 +2573,12 @@
             if(pp) d = C.Cartesian3.distance(pos, pp);
           }catch(e){}
         }
-        if(d !== null && d <= lookDist) return { dist: d, what: 'building-tileset' };
+        if(d !== null && d <= lookDist) result = { dist: d, what: 'building-tileset' };
       }
-      return null;
     }catch(e){}
+    try{ for(var ri = 0; ri < hidden.length; ri++){ hidden[ri].show = true; } }catch(e){}
+    if(result) return result;
+    if(!hidden.length || true){ /* fallbacks below use no screen pixels */ }
     // fallback 1: ray pick (works on builds where the building tileset is ray-pickable)
     try{
       var dirC = toC3(fs.dir);
@@ -3303,13 +3326,35 @@
         try{
           var hs = scene.drillPick(win, 6);
           for(var i = 0; i < (hs || []).length; i++){
-            var h = hs[i]; var p = h && (h.primitive || h.object);
-            res.hits.push(p && p.constructor ? p.constructor.name + (isBuildingTileset(p) ? ':BUILDING' : '') : String(p));
+            var h = hs[i]; var p = h && (h.primitive || h.object || h);
+            res.hits.push((h && h.constructor ? h.constructor.name : '?') + '/' + (p && p.constructor ? p.constructor.name : '?') + (isBuildingTileset(h) ? ':BUILDING' : ''));
           }
           if(scene.pickPositionSupported){ var pp = scene.pickPosition(win); if(pp){ res.pickPos = [pp.x, pp.y, pp.z]; if(fstate.pos) res.dist = C.Cartesian3.distance(fstate.pos, pp); } }
         }catch(e){ res.err = String(e); }
         return res;
-      }
+      },
+      pickAt: function(fx, fy){
+        var C = state.C, scene = state.viewer.scene; var cv = scene.canvas;
+        var w = new C.Cartesian2(Math.floor(cv.clientWidth * fx), Math.floor(cv.clientHeight * fy));
+        var out = { pick: null, drill: [], dist: null };
+        function desc(pk){
+          if(!pk) return null;
+          var o = pk.primitive || pk.object || pk;
+          var d = { pkCtor: pk.constructor && pk.constructor.name, oCtor: o && o.constructor && o.constructor.name };
+          try{ d.instTileset = pk instanceof C.Cesium3DTileset; }catch(e){}
+          try{ d.oInstTileset = o instanceof C.Cesium3DTileset; }catch(e){}
+          try{ d.oIsModel = o instanceof C.Model; }catch(e){}
+          try{ d.url = String((o && (o._url || o.url)) || '').slice(-70); }catch(e){}
+          try{ var c = pk._content || pk.content; if(c){ d.content = true; var ts = c._tileset || c.tileset || (c._tile && c._tile._tileset); if(ts) d.tsUrl = String(ts._url || ts.url || '').slice(-70); d.tsInst = !!(ts && ts instanceof C.Cesium3DTileset); } }catch(e){}
+          try{ d.building = isBuildingTileset(pk); }catch(e){}
+          return d;
+        }
+        try{ out.pick = desc(scene.pick(w)); }catch(e){ out.pickErr = String(e); }
+        try{ var hs = scene.drillPick(w, 6) || []; for(var i = 0; i < hs.length; i++) out.drill.push(desc(hs[i])); }catch(e){ out.drillErr = String(e); }
+        try{ var pp = scene.pickPosition(w); if(pp && fstate.pos) out.dist = C.Cartesian3.distance(fstate.pos, pp); }catch(e){}
+        return out;
+      },
+      collision: function(look){ return checkBuildingCollision(look || 30); }
     };
   }
 })();
