@@ -744,10 +744,16 @@ body.view-cockpit #canopy{display:block}
     V_ROT: 70,             // 회전 속도 m/s ≈ 136 kt
     V_CAP: 900,            // 최대 속도 상한 m/s (v2.1: 720→900, AB 시 초음속 2,000+ km/h)
     MAX_ALT: 21000,
-    /* v2.1 조종 감각 (부드럽고 용서하는 느낌) */
-    ROLL_RATE: 1.30,       // 최대 롤 각속도 rad/s (v2: 2.8 → 1.30)
+    /* v2.1 조종 감각 (부드럽고 용서하는 느낌) — v2.2 좌우 조향 개선 */
+    ROLL_RATE: 2.00,       // 최대 롤 각속도 rad/s (v2.1: 1.30 → v2.2: 2.00, 좌우 즉각 반응)
+    ROLL_TAU: 0.10,        // 롤 응답 시간상수 s (v2.1: 0.16 → 0.10)
     AUTO_LEVEL: 0.70,      // 스틱 놓으면 자동 수평 복귀 최대 각속도 rad/s
     BANK_SOFT: 68,         // 이 각도를 넘으면 롤에 부드러운 저항 (deg)
+    TURN_BANK: 0.72,       // 뱅크 기반 협조 선회율 rad/s (sin(bank)×0.72: 45°≈29°/s, 60°≈36°/s, 속도 무관)
+    TURN_STICK: 0.28,      // 스틱 좌우 직접 선회 보조 rad/s (밀자마자 기수 회전)
+    TURN_MAX: 1.00,        // 최대 요 각속도 rad/s
+    TURN_TAU: 0.16,        // 요 응답 시간상수 s (v2.1: 0.22)
+    TURN_COUPLE_TAU: 0.12, // 속도 벡터 수평 방향이 기수(수평)를 따라오는 시간상수 s (곡선 선회 궤적)
     STICK_DZ: 0.08         // 스틱 데드존
   };
   AC.K_IND = 1 / (Math.PI * AC.OSWALD * AC.AR);
@@ -1671,7 +1677,7 @@ body.view-cockpit #canopy{display:block}
     if (sim.onGround) {
       var Vg = Math.max(0, sim.V);
       // 지상 조향 (저속에서 강하게)
-      var steer = rollIn * clamp(1.0 - Vg / 90, 0.12, 1.0) * 0.5;  // rad/s
+      var steer = rollIn * clamp(1.0 - Vg / 110, 0.28, 1.0) * 0.85;  // rad/s (v2.2: 지상 선회 강화)
       sim.heading = (sim.heading + toDeg(steer) * h + 360) % 360;
       // 회전(기수 들기): V > 0.7·V_ROT 에서만 가능
       var tp = 0;
@@ -1784,20 +1790,22 @@ body.view-cockpit #canopy{display:block}
         pCmd -= (sim.rollDeg > 0 ? 1 : -1) * 0.60 * qFac * clamp((Math.abs(sim.rollDeg) - (AC.BANK_SOFT + 4)) / 10, 0, 1.5);
       }
     }
-    sim.p += (pCmd - sim.p) * (1 - Math.exp(-h / 0.16));
+    sim.p += (pCmd - sim.p) * (1 - Math.exp(-h / AC.ROLL_TAU));
 
-    // --- 요: 방향 안정 + 협조 선회 보조 (뱅크 방향으로 자연스럽게 돌아감) ---
-    var turnRate = 0;
-    if (Math.abs(sim.rollDeg) > 3 && V > 40) {
-      turnRate = AC.G * Math.tan(clamp(rollRad, -1.15, 1.15)) / Math.max(V, 60);
+    // --- 요: 방향 안정 + 뱅크 기반 협조 선회 + 스틱 직접 보조 (v2.2: 속도와 무관하게 쾌적한 선회) ---
+    // 부호: sim.rollDeg>0 = 우뱅크(우날개 아래). 우선회는 heading 증가(시계방향)이고
+    // ω = fwd·p − left·qUp + upW·r 에서 +r은 수직축 오른손 회전 = 좌선회(fwd→left) → 우선회는 r 음수.
+    var turnFromBank = 0;
+    if (Math.abs(sim.rollDeg) > 3) {
+      turnFromBank = Math.sin(clamp(rollRad, -1.3, 1.3)) * AC.TURN_BANK;
     }
-    var rCmd = clamp(beta * 1.1 - turnRate, -0.42, 0.42) * Math.max(0.55, qFac);
-    sim.r += (rCmd - sim.r) * (1 - Math.exp(-h / 0.22));
+    var rCmd = clamp(beta * 1.1 - turnFromBank - rollIn * AC.TURN_STICK, -AC.TURN_MAX, AC.TURN_MAX) * Math.max(0.55, qFac);
+    sim.r += (rCmd - sim.r) * (1 - Math.exp(-h / AC.TURN_TAU));
 
-    // ω = fwd·p − left·qUp + up·r
-    var wx = sim.fwd.x * sim.p - sim.left.x * sim.qUp + sim.up.x * sim.r;
-    var wy = sim.fwd.y * sim.p - sim.left.y * sim.qUp + sim.up.y * sim.r;
-    var wz = sim.fwd.z * sim.p - sim.left.z * sim.qUp + sim.up.z * sim.r;
+    // ω = fwd·p − left·qUp + upW·r  (v2.2: 선회 요는 기체 up축이 아니라 국소 수직축(upW) 회전 → 뱅크 중에도 기수 자세 유지)
+    var wx = sim.fwd.x * sim.p - sim.left.x * sim.qUp + upW.x * sim.r;
+    var wy = sim.fwd.y * sim.p - sim.left.y * sim.qUp + upW.y * sim.r;
+    var wz = sim.fwd.z * sim.p - sim.left.z * sim.qUp + upW.z * sim.r;
     var om = sc.v6; om.x = wx; om.y = wy; om.z = wz;
     rotateAxis(sim.fwd, om, h); rotateAxis(sim.left, om, h); rotateAxis(sim.up, om, h);
     // 재직교화: left = up × fwd, up = fwd × left
@@ -1805,6 +1813,35 @@ body.view-cockpit #canopy{display:block}
     C.Cartesian3.normalize(sim.left, sim.left);
     C.Cartesian3.cross(sim.fwd, sim.left, sim.up);
     C.Cartesian3.normalize(sim.up, sim.up);
+
+    // --- 선회 궤적 결합 (v2.2): 속도 벡터의 수평 성분을 기수의 수평 방향으로 부드럽게 회전 ---
+    // 옆으로 미끄러지지 않고 날아가는 궤적 자체가 곡선으로 따라돈다 (수직 성분·속력은 보존).
+    if (V > 20) {
+      var vUpC = C.Cartesian3.dot(sim.vel, upW);
+      var vhx = sim.vel.x - upW.x * vUpC, vhy = sim.vel.y - upW.y * vUpC, vhz = sim.vel.z - upW.z * vUpC;
+      var vh2 = vhx * vhx + vhy * vhy + vhz * vhz;
+      var fUpC = C.Cartesian3.dot(sim.fwd, upW);
+      var fhx = sim.fwd.x - upW.x * fUpC, fhy = sim.fwd.y - upW.y * fUpC, fhz = sim.fwd.z - upW.z * fUpC;
+      var fh2 = fhx * fhx + fhy * fhy + fhz * fhz;
+      if (vh2 > 4 && fh2 > 1e-6) {
+        var vhm = Math.sqrt(vh2), fhm = Math.sqrt(fh2);
+        var vnx = vhx / vhm, vny = vhy / vhm, vnz = vhz / vhm;
+        var fnx = fhx / fhm, fny = fhy / fhm, fnz = fhz / fhm;
+        // 수평면에서 vhat → fhat 부호 있는 각 (upW 오른손 양수)
+        var sinA = (vny * fnz - vnz * fny) * upW.x + (vnz * fnx - vnx * fnz) * upW.y + (vnx * fny - vny * fnx) * upW.z;
+        var cosA = vnx * fnx + vny * fny + vnz * fnz;
+        var ang = Math.atan2(sinA, cosA);
+        var kc = (1 - Math.exp(-h / AC.TURN_COUPLE_TAU)) * clamp(V / 60, 0, 1);
+        var phi = ang * kc;
+        if (Math.abs(phi) > 1e-6) {
+          var cph = Math.cos(phi), sph = Math.sin(phi);
+          // Rodrigues: v' = v cosφ + (upW × v) sinφ  (upW·vHor = 0)
+          var crx = upW.y * vhz - upW.z * vhy, cry = upW.z * vhx - upW.x * vhz, crz = upW.x * vhy - upW.y * vhx;
+          var nvhx = vhx * cph + crx * sph, nvhy = vhy * cph + cry * sph, nvhz = vhz * cph + crz * sph;
+          sim.vel.x = nvhx + upW.x * vUpC; sim.vel.y = nvhy + upW.y * vUpC; sim.vel.z = nvhz + upW.z * vUpC;
+        }
+      }
+    }
 
     // --- 지면 충돌 / 착륙 ---
     var carto2 = C.Cartographic.fromCartesian(sim.pos);
