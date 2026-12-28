@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
-<title>대한민국 비행 시뮬레이터 · Korea Flight Sim v2.1</title>
+<title>대한민국 비행 시뮬레이터 · Korea Flight Sim v2.3</title>
 <style>
 :root{
   --sat: env(safe-area-inset-top, 0px);
@@ -152,6 +152,23 @@ button{font-family:inherit;cursor:pointer}
     repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,0) 0deg 5.2deg,rgba(255,255,255,.6) 5.2deg 5.75deg,rgba(255,255,255,0) 5.95deg 8deg);
   -webkit-mask-image:radial-gradient(ellipse at 50% 50%,transparent 30%,rgba(0,0,0,.8) 80%,#000 100%);
   mask-image:radial-gradient(ellipse at 50% 50%,transparent 30%,rgba(0,0,0,.8) 80%,#000 100%)}
+
+/* ============ v2.3 한반도 위치 미니맵 팝업 ============ */
+#minimapOverlay{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;
+  background:rgba(2,6,14,.42);padding:10px}
+#minimapOverlay.open{display:flex}
+#minimap{width:min(230px,72vw);display:flex;flex-direction:column;gap:6px;padding:9px 9px 7px;border-radius:16px;
+  background:rgba(7,13,26,.94);border:1px solid rgba(255,255,255,.16);box-shadow:0 18px 50px rgba(0,0,0,.6);
+  touch-action:pan-y;overscroll-behavior:contain}
+.mm-head{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11.5px;font-weight:800;color:#eaf5ff;line-height:1.2}
+.mm-head .xbtn{width:24px;height:24px;font-size:11px}
+#minimapCanvas{width:100%;height:auto;aspect-ratio:1/1;display:block;border-radius:10px;background:#07182c;
+  border:1px solid rgba(101,208,255,.25)}
+#minimapInfo{font-size:10px;font-weight:700;color:#cfe3ff;line-height:1.35;text-align:center;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-height:440px){
+  #minimap{width:min(196px,64vw);padding:7px 7px 6px;gap:4px}
+}
 
 /* ============ 힌트 · 토스트 ============ */
 #hint{position:fixed;z-index:19;left:50%;top:calc(62px + var(--sat));transform:translateX(-50%);
@@ -312,6 +329,7 @@ body.view-cockpit #canopy{display:block}
   </div>
 
   <div class="tb-right">
+    <button id="mapBtn" class="chip icon" aria-label="한국 지도 · 현재 위치" title="한국 지도 (현재 위치)">🗺️</button>
     <button id="viewBtn" class="chip" title="시점 전환 (V)"><span class="ic">🎥</span><span id="viewTxt">3인칭</span></button>
     <button id="soundBtn" class="chip icon" aria-label="엔진음 켜기" title="엔진음 (M)">🔇</button>
   </div>
@@ -352,6 +370,15 @@ body.view-cockpit #canopy{display:block}
 
 <div id="hint">스로틀 MAX·AB → 70 kt↑ 스틱 아래로 당겨 이륙 · 좌우로 기울여 선회</div>
 <div id="toast" role="status"></div>
+
+<!-- v2.3 한반도 위치 미니맵 팝업 -->
+<div id="minimapOverlay" aria-hidden="true">
+  <div id="minimap" role="dialog" aria-modal="false" aria-label="한국 위치 지도">
+    <div class="mm-head"><span>🗺️ 한국 상공 · 현재 위치</span><button id="minimapClose" class="xbtn" aria-label="지도 닫기">✕</button></div>
+    <canvas id="minimapCanvas" width="520" height="520"></canvas>
+    <div id="minimapInfo" class="mono">—</div>
+  </div>
+</div>
 
 <!-- 설정 모달 -->
 <div id="settingsModal" class="modal" role="dialog" aria-modal="true" aria-label="설정과 도움말">
@@ -418,6 +445,23 @@ body.view-cockpit #canopy{display:block}
     </div>
 
     <div class="msec">
+      <div class="mtitle">🎬 시네마틱 그래픽 · 🎥 카메라</div>
+      <div class="rowline">
+        <span id="cineGfxInfo" class="note">시네마틱 그래픽: <b>ACES · Glow · 안개 · 림</b></span>
+        <button id="cineGfxBtn" class="btn ghost">🎬 그래픽 ON</button>
+      </div>
+      <div class="rowline" style="margin-top:6px">
+        <span id="cineCamInfo" class="note">시네마틱 카메라: <b>추격 지연 · 뱅크 · FOV 킥 · 저고도 · AB 램프</b></span>
+        <button id="cineCamBtn" class="btn ghost">🎥 카메라 ON</button>
+      </div>
+      <div class="rowline" style="margin-top:6px">
+        <span id="softShadowInfo" class="note">부드러운 그림자: 근거리 260m · 프레임 부담 ↑</span>
+        <button id="softShadowBtn" class="btn ghost">🌑 그림자 OFF</button>
+      </div>
+      <div class="mnote" style="margin-top:6px">시네마틱 그래픽은 ACES Filmic 톤 매핑(커스텀 GLSL), 경량 Emissive Glow(Bloom 대체), 고도·태양각 연동 대기 안개·헤이즈, 기체 Fresnel 림 라이트(CustomShader), 지구 조명·수면 스페큘러를 켜요. Cesium 기본 Bloom 스테이지와 HBAO(Ambient Occlusion)는 지구 조명 HDR 지형에서 색이 깨지거나(보라색 반점/검은 화면) 장면이 검게 나오는 파이프라인 충돌이 있어 안전하게 OFF 폴백했고, Bloom은 자체 Emissive Glow로 대체했어요. Planar Reflection · Water Caustics · SSS도 위성 지형 한계로 미구현이에요. 설정은 이 기기에 저장됩니다.</div>
+    </div>
+
+    <div class="msec">
       <div class="mtitle">🎮 조작 방법</div>
       <ul class="mlist">
         <li><b>폰(가로)</b> — 왼쪽 세로 <b>스로틀</b>(IDLE↔MAX) · <b>AB</b> 애프터버너 토글 · 오른쪽 <b>조향 스틱</b>(아래로 당김=기수↑, 위로 밂=기수↓, 좌우=롤) · <b>↺</b> 활주로 리셋 · <b>🛑</b> 브레이크(누르는 동안)</li>
@@ -445,7 +489,7 @@ body.view-cockpit #canopy{display:block}
 <!-- 스플래시 -->
 <div id="splash">
   <div class="spinner"></div>
-  <div id="splashTitle">✈️ 대한민국 비행 시뮬레이터 v2.1</div>
+  <div id="splashTitle">✈️ 대한민국 비행 시뮬레이터 v2.3</div>
   <div id="splashStep">엔진 불러오는 중…</div>
   <div id="splashErr">
     <div id="splashErrMsg" class="mnote">3D 엔진을 불러오지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.</div>
@@ -466,7 +510,8 @@ body.view-cockpit #canopy{display:block}
     'https://unpkg.com/cesium@' + CESIUM_VERSION + '/Build/Cesium/',
     'https://cesium.com/downloads/cesiumjs/releases/' + CESIUM_VERSION + '/Build/Cesium/'
   ];
-  var KS = { vworld: 'koreaFlightMap.vworldKey', ion: 'koreaFlightMap.ionToken', terrain: 'koreaFlightMap.terrainArc', arcade: 'koreaFlightMap.pitchArcade' };
+  var KS = { vworld: 'koreaFlightMap.vworldKey', ion: 'koreaFlightMap.ionToken', terrain: 'koreaFlightMap.terrainArc', arcade: 'koreaFlightMap.pitchArcade',
+             cineGfx: 'koreaFlightMap.cineGfx', cineCam: 'koreaFlightMap.cineCam', softShadow: 'koreaFlightMap.softShadow' };
   var ESRI_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
   var TERRAIN_URL = 'https://elevation3d.arcgis.com/arcgis/rest/services/WorldElevation3D/Terrain3D/ImageServer';
   var NOMINATIM_URL = 'https://nominatim.openstreetmap.org/reverse';
@@ -510,6 +555,7 @@ body.view-cockpit #canopy{display:block}
    *  1. 키 (localStorage / ?key= / ?ion= — 저장소에 절대 커밋 안 함)
    * ============================================================ */
   var vworldKey = null, ionToken = null, pitchArcade = false;
+  var cineGfx = true, cineCam = true, softShadow = false;   // v2.3 시네마틱 토글 (기본: 그래픽 ON · 카메라 ON · 그림자 OFF)
   (function initKeys() {
     try {
       var u = new URL(location.href);
@@ -525,7 +571,10 @@ body.view-cockpit #canopy{display:block}
       vworldKey = localStorage.getItem(KS.vworld) || null;
       ionToken = localStorage.getItem(KS.ion) || null;
       pitchArcade = localStorage.getItem(KS.arcade) === '1';   // 기본 = 리얼 스틱(아래로 당김 = 기수↑)
-    } catch (e) { vworldKey = null; ionToken = null; pitchArcade = false; }
+      cineGfx = localStorage.getItem(KS.cineGfx) !== '0';
+      cineCam = localStorage.getItem(KS.cineCam) !== '0';
+      softShadow = localStorage.getItem(KS.softShadow) === '1';
+    } catch (e) { vworldKey = null; ionToken = null; pitchArcade = false; cineGfx = true; cineCam = true; softShadow = false; }
   })();
 
   /* ============================================================
@@ -719,11 +768,18 @@ body.view-cockpit #canopy{display:block}
     V: 0, alpha: 0, beta: 0, gLoad: 1, stalled: false,
     thr: 0, ab: false, abOn: false, eng: 0, abLevel: 0,
     p: 0, qUp: 0, r: 0, pitchTrim: 0,
-    brake: false, brakeBtn: false, crashed: false, respawnAt: 0,
+    brake: false, brakeBtn: false, crashed: false, respawnAt: 0, landRoll: 0,
     airport: null, runway: null
   };
   var input = { keys: {}, stickX: 0, stickY: 0, rollT: 0, pitchT: 0, rollS: 0, pitchS: 0 };
   var camState = { init: false, pos: null, look: null, up: null };
+
+  /* ---------- v2.3 시네마틱 그래픽 · 카메라 상태 ---------- */
+  var CINE_TIME_MS = Date.UTC(2026, 11, 28, 6, 10, 0);   // 15:10 KST -- 겨울 오후 골든아워 고정 (실제 시각과 무관하게 항상 보기 좋은 조명)
+  var cine = { stage: null, rim: null, rimOK: false, aoOK: false, bloomOK: false, sunEl: 16, timeMs: CINE_TIME_MS };
+  var camFx = { fovDeg: 68, bankDeg: 0, lowPass: 0, shake: 0, rampT: -1, abPrev: false, timeScale: 1, lagNow: 0 };
+  var camTmp = null;
+  var _cineAtmosAt = 0;
 
   /* ============================================================
    *  5. 비행 물리 상수 (세미리얼 · ChatGPT 설계 반영)
@@ -913,6 +969,7 @@ body.view-cockpit #canopy{display:block}
       if (scene.postProcessStages && scene.postProcessStages.fxaa) scene.postProcessStages.fxaa.enabled = true;
     }
     scene.screenSpaceCameraController.enableInputs = false;
+    setupCinematic();
     if (LOWQ) {
       viewer.resolutionScale = 0.6;
       scene.globe.maximumScreenSpaceError = 12;
@@ -950,6 +1007,7 @@ body.view-cockpit #canopy{display:block}
     initWingtipParticles();
     buildAirport(AIRPORTS[0]);
     placeOnRunway(AIRPORTS[0], AIRPORTS[0].runways[0]);
+    applyCineGfx();
 
     initUI();
     initStats();
@@ -996,6 +1054,14 @@ body.view-cockpit #canopy{display:block}
           }
           if (osmTileset) osmTileset.show = false;
           wingtips.forEach(function (ps) { try { ps.show = false; ps.emissionRate = 0; } catch (e4) {} });
+        }
+        // v2.3: 시네마틱 후처리 단계별 안전 폴백 (AO → Bloom → ACES 커스텀 스테이지)
+        if (cineGfx) {
+          try {
+            if (cine.aoOK) { cine.aoOK = false; scene.postProcessStages.ambientOcclusion.enabled = false; console.warn('cine fallback: AO off'); }
+            else if (cine.bloomOK) { cine.bloomOK = false; scene.postProcessStages.bloom.enabled = false; console.warn('cine fallback: bloom off'); }
+            else if (cine.stage && cine.stage.enabled) { cine.stage.enabled = false; console.warn('cine fallback: ACES stage off'); }
+          } catch (eCine) {}
         }
         try { healLightBounds(); } catch (e5) {}
         // v2.1: WebGL 컨텍스트가 손실되면 drawingBuffer 가 0×0 이 되어 Cesium 이 NaN 경계구를 만들고 오류가 폭주한다.
@@ -1538,6 +1604,8 @@ body.view-cockpit #canopy{display:block}
       // v2.1: 어두운 위장 텍스처가 위성 배경에서도 읽히도록 밝힘 (선형 승수 → 주변광이 없어도 기체가 보임)
       try { jetModel.color = new C.Color(2.05, 2.08, 2.18, 1.0); } catch (e) {}
       try { jetModel.imageBasedLightingFactor = new C.Cartesian2(1.0, 1.0); } catch (e) {}
+      initJetRim();
+      applyCineGfx();
       return true;
     }).catch(function (err) {
       console.error('aircraft model load failed', err);
@@ -1547,8 +1615,257 @@ body.view-cockpit #canopy{display:block}
   }
 
   /* ============================================================
+   *  13.5 v2.3 시네마틱 그래픽 (ACES Filmic · Bloom · 대기 원근감 · 림 라이트 · AO · 그림자)
+   * ============================================================ */
+  // 커스텀 GLSL PostProcessStage: ACES Filmic 톤 매핑 + 대비/채도 밸런스 + 대기 헤이즈/글로우
+  // (HDR 파이프라인: Cesium 중립 톤맵 + 역감마 이후 표시용 색을 선형화 → 노출 → ACES → 감마 복귀)
+  var CINE_ACES_FS = [
+    'uniform sampler2D colorTexture;',
+    'uniform float uExposure;',
+    'uniform float uContrast;',
+    'uniform float uSaturation;',
+    'uniform float uHaze;',
+    'uniform float uWarm;',
+    'uniform float uGlow;',
+    'uniform vec3 uHazeColor;',
+    'in vec2 v_textureCoordinates;',
+    'vec3 kfmAces(vec3 x) {',
+    '  // ACES Filmic (Narkowicz 2015)',
+    '  return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);',
+    '}',
+    'float kfmLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }',
+    'void main() {',
+    '  vec4 src = texture(colorTexture, v_textureCoordinates);',
+    '  vec3 c = max(src.rgb, 0.0);',
+    '  // Emissive glow (경량 Bloom): 밝은 화소(활주로 등·애프터버너 화염·태양 반사) 주위에 은은한 헤일로',
+    '  vec3 glow = vec3(0.0);',
+    '  if (uGlow > 0.001) {',
+    '    vec2 px = 1.0 / czm_viewport.zw;',
+    '    const float TH = 0.78;',
+    '    vec2 d1[8]; d1[0]=vec2(1.0,0.0); d1[1]=vec2(-1.0,0.0); d1[2]=vec2(0.0,1.0); d1[3]=vec2(0.0,-1.0);',
+    '    d1[4]=vec2(0.707,0.707); d1[5]=vec2(-0.707,0.707); d1[6]=vec2(0.707,-0.707); d1[7]=vec2(-0.707,-0.707);',
+    '    for (int i = 0; i < 8; i++) {',
+    '      vec3 s1 = texture(colorTexture, v_textureCoordinates + d1[i] * px * 7.0).rgb;',
+    '      glow += s1 * max(kfmLum(s1) - TH, 0.0) * (i < 4 ? 1.0 : 0.75);',
+    '    }',
+    '    for (int j = 0; j < 4; j++) {',
+    '      vec3 s2 = texture(colorTexture, v_textureCoordinates + d1[j] * px * 18.0).rgb;',
+    '      glow += s2 * max(kfmLum(s2) - TH, 0.0) * 0.55;',
+    '    }',
+    '    glow /= 8.0;',
+    '  }',
+    '  vec3 lin = pow(c, vec3(2.2)) * uExposure;',
+    '  lin += glow * glow * uGlow * 1.15;',
+    '  c = pow(kfmAces(lin), vec3(1.0 / 2.2));',
+    '  c = (c - 0.5) * uContrast + 0.5;',
+    '  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));',
+    '  c = mix(vec3(l), c, uSaturation);',
+    '  // 대기 헤이즈/글로우: 화면 위쪽(하늘·지평선)에 옅은 따뜻한 산란광',
+    '  float hband = smoothstep(0.42, 0.98, v_textureCoordinates.y);',
+    '  c += uHazeColor * (uHaze * (0.30 + 0.70 * hband) * (0.70 + 0.30 * uWarm));',
+    '  // 아주 옅은 시네마틱 비네트',
+    '  vec2 q = v_textureCoordinates - vec2(0.5);',
+    '  c *= 1.0 - dot(q, q) * (0.10 + 0.12 * uWarm);',
+    '  out_FragColor = vec4(clamp(c, 0.0, 1.0), src.a);',
+    '}'
+  ].join('\n');
+
+  // 기체 Fresnel 림 라이트 (CustomShader): 역광·어두운 배경에서도 가장자리가 또렷하게
+  var CINE_RIM_FS = [
+    'void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {',
+    '  vec3 nEC = normalize(fsInput.attributes.normalEC);',
+    '  vec3 pEC = fsInput.attributes.positionEC;',
+    '  float ndv = clamp(dot(nEC, normalize(-pEC)), 0.0, 1.0);',
+    '  float rim = pow(1.0 - ndv, 3.0);',
+    '  material.emissive += u_rimColor * (rim * u_rimStrength);',
+    '}'
+  ].join('\n');
+
+  function sunElevationDeg(ms, latDeg, lngDeg) {
+    // 태양 적위·시간각 (천문 근사식) — 고도·태양각 연동 안개/대기 산란용
+    var n = ms / 86400000 + 2440587.5 - 2451545.0;
+    var L = ((280.460 + 0.9856474 * n) % 360 + 360) % 360;
+    var g = toRad(((357.528 + 0.9856003 * n) % 360 + 360) % 360);
+    var lam = toRad(L + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g));
+    var eps = toRad(23.439 - 0.0000004 * n);
+    var dec = Math.asin(clamp(Math.sin(eps) * Math.sin(lam), -1, 1));
+    var ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam));
+    var gmst = toRad(((280.46061837 + 360.98564736629 * n) % 360 + 360) % 360);
+    var ha = gmst + toRad(lngDeg) - ra;
+    var lat = toRad(latDeg);
+    var sinEl = Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(ha);
+    return toDeg(Math.asin(clamp(sinEl, -1, 1)));
+  }
+
+  function initJetRim() {
+    if (!jetModel || !C) return;
+    try {
+      if (C.CustomShader && C.CustomShaderMode && C.UniformType) {
+        cine.rim = new C.CustomShader({
+          mode: C.CustomShaderMode.MODIFY_MATERIAL,
+          uniforms: {
+            u_rimStrength: { type: C.UniformType.FLOAT, value: 0.09 },
+            u_rimColor: { type: C.UniformType.VEC3, value: new C.Cartesian3(0.30, 0.52, 0.88) }
+          },
+          fragmentShaderText: CINE_RIM_FS
+        });
+        jetModel.customShader = cine.rim;
+        cine.rimOK = true;
+      }
+    } catch (e) { console.warn('rim shader init failed:', e && e.message); cine.rim = null; cine.rimOK = false; }
+  }
+
+  function setupCinematic() {
+    if (!scene || !C) return;
+    try {
+      viewer.clock.shouldAnimate = false;
+      viewer.clock.currentTime = C.JulianDate.fromDate(new Date(CINE_TIME_MS));
+    } catch (e) {}
+    // 1) ACES Filmic + 대비/채도 + 대기 헤이즈 커스텀 PostProcessStage
+    try {
+      var stage = new C.PostProcessStage({
+        name: 'kfm_cinematic_aces',
+        fragmentShader: CINE_ACES_FS,
+        uniforms: {
+          uExposure: function () { return 1.06; },
+          uContrast: function () { return 1.06; },
+          uSaturation: function () { return 1.10; },
+          uHaze: function () { return cine.haze || 0; },
+          uWarm: function () { return cine.warm || 0; },
+          uGlow: function () { return cineGfx ? 1.0 : 0.0; },
+          uHazeColor: new C.Cartesian3(1.0, 0.70, 0.42)
+        }
+      });
+      cine.stage = scene.postProcessStages.add(stage);
+      cine.stage.enabled = false;
+    } catch (e) { cine.stage = null; }
+    // 2) Emissive Bloom — Cesium 기본 bloom 스테이지는 지구 조명 HDR 지형에서 색이 깨져(보라색 반점) 자체 ACES 스테이지의 경량 Emissive Glow로 대체 → 기본 bloom은 OFF 폴백
+    cine.bloomOK = false;
+    // 3) Ambient Occlusion — 이 파이프라인에서 Bloom과 동시에 켜면 장면이 검게 나와(SwiftShader/합성 텍스처 충돌) 안전하게 OFF 폴백
+    cine.aoOK = false;
+    // 4) Soft Directional Shadows 파라미터 (토글 OFF여도 미리 준비)
+    try {
+      if (scene.shadowMap) {
+        scene.shadowMap.softShadows = true;
+        scene.shadowMap.maximumDistance = 260;
+        scene.shadowMap.size = 1024;
+        scene.shadowMap.darkness = 0.35;
+        scene.shadowMap.normalOffset = true;
+      }
+    } catch (e) {}
+    applyCineGfx();
+  }
+
+  function applyCineGfx() {
+    if (!scene || !C) return;
+    var on = !!cineGfx;
+    try { if (cine.stage) cine.stage.enabled = on; } catch (e) {}
+    try { if (scene.postProcessStages.bloom) scene.postProcessStages.bloom.enabled = on && cine.bloomOK; } catch (e) {}
+    try { if (scene.postProcessStages.ambientOcclusion) scene.postProcessStages.ambientOcclusion.enabled = on && cine.aoOK; } catch (e) {}
+    try {
+      scene.globe.enableLighting = on;
+      scene.globe.dynamicAtmosphereLighting = on;
+      scene.globe.dynamicAtmosphereLightingFromSun = true;
+      if (!on) {
+        scene.globe.lambertDiffuseMultiplier = 1.0;
+        scene.globe.showWaterEffect = false;
+      }
+    } catch (e) {}
+    try {
+      if (jetModel) {
+        jetModel.silhouetteSize = 0.0;
+        jetModel.imageBasedLightingFactor = new C.Cartesian2(on ? 0.85 : 1.0, on ? 0.85 : 1.0);
+      }
+      if (cine.rim) {
+        cine.rim.setUniform('u_rimStrength', on ? 0.09 : 0.0);
+        cine.rim.setUniform('u_rimColor', on ? new C.Cartesian3(0.30, 0.52, 0.88) : new C.Cartesian3(0.0, 0.0, 0.0));
+      }
+    } catch (e) { console.warn('cine rim apply', e && e.message); }
+    applySoftShadow();
+    updateCineAtmos(true);
+  }
+
+  function applySoftShadow() {
+    if (!viewer || !scene || !C) return;
+    var on = !!softShadow && !!cineGfx;
+    try {
+      viewer.shadows = on;
+      viewer.terrainShadows = on ? C.ShadowMode.RECEIVE_ONLY : C.ShadowMode.DISABLED;
+      if (scene.shadowMap) {
+        scene.shadowMap.softShadows = true;
+        scene.shadowMap.maximumDistance = 260;
+      }
+      if (jetModel) jetModel.shadows = on ? C.ShadowMode.ENABLED : C.ShadowMode.DISABLED;
+      if (gearModel) gearModel.shadows = on ? C.ShadowMode.ENABLED : C.ShadowMode.DISABLED;
+      if (osmTileset) osmTileset.shadows = on ? C.ShadowMode.RECEIVE_ONLY : C.ShadowMode.DISABLED;
+    } catch (e) { softShadow = false; }
+    if (typeof updateCineUI === 'function') updateCineUI();
+  }
+
+  function updateCineAtmos(force) {
+    if (!scene || !C || !sim.pos) return;
+    var now = performance.now();
+    if (!force && now - _cineAtmosAt < 150) return;
+    _cineAtmosAt = now;
+    var carto = C.Cartographic.fromCartesian(sim.pos);
+    var lat = C.Math.toDegrees(carto.latitude), lng = C.Math.toDegrees(carto.longitude);
+    var sunEl = sunElevationDeg(cine.timeMs, lat, lng);
+    cine.sunEl = sunEl;
+    var golden = clamp((26 - sunEl) / 22, 0, 1);     // 0 = 한낮, 1 = 일출·노을(낮은 태양고도)
+    var lowAlt = clamp(1 - Math.max(0, sim.agl) / 2200, 0, 1);
+    cine.warm = golden;
+    if (!cineGfx) {
+      // 시네마틱 OFF → 기본(v2.1) 대기값 복원
+      cine.haze = 0;
+      try {
+        scene.fog.enabled = true;
+        scene.fog.density = 0.00008;
+        scene.fog.visualDensityScalar = 0.22;
+        scene.fog.screenSpaceErrorFactor = 2.0;
+        if (scene.skyAtmosphere) {
+          scene.skyAtmosphere.atmosphereLightIntensity = 10.0;
+          scene.skyAtmosphere.hueShift = 0.0;
+          scene.skyAtmosphere.saturationShift = 0.0;
+          scene.skyAtmosphere.brightnessShift = 0.0;
+        }
+      } catch (e) {}
+      return;
+    }
+    // 대기 헤이즈: 저고도 + 골든아워일 때 화면 상단에 옅은 따뜻한 산란광 (0 ~ 0.12)
+    cine.haze = 0.012 + golden * (0.032 + 0.070 * lowAlt);
+    try {
+      var sinEl = Math.max(0.05, Math.sin(toRad(sunEl)));
+      // 1) 고도·태양각 연동 안개 (Volumetric Fog / 대기 원근감)
+      scene.fog.enabled = true;
+      scene.fog.density = 0.000045 + 0.000095 * lowAlt + 0.00005 * golden;
+      scene.fog.visualDensityScalar = 0.22 + 0.28 * lowAlt + 0.14 * golden;
+      scene.fog.screenSpaceErrorFactor = 2.0;
+      // 2) 지구 조명: 낮은 태양고도에서도 위성사진이 너무 어둡지 않게 램버트 보정
+      scene.globe.enableLighting = true;
+      scene.globe.lambertDiffuseMultiplier = clamp(0.92 / sinEl, 1.0, 3.4);
+      scene.globe.dynamicAtmosphereLighting = true;
+      scene.globe.dynamicAtmosphereLightingFromSun = true;
+      scene.globe.atmosphereLightIntensity = 12.0 + 8.0 * golden;
+      scene.globe.atmosphereHueShift = 0.012 * golden;
+      scene.globe.atmosphereSaturationShift = 0.06 * golden;
+      scene.globe.atmosphereBrightnessShift = 0.03 * golden;
+      scene.globe.vertexShadowDarkness = 0.55;
+      scene.globe.showWaterEffect = true;
+      // 3) 하늘 대기 산란 (태양각 연동)
+      var sa = scene.skyAtmosphere;
+      if (sa) {
+        sa.atmosphereLightIntensity = 10.0 + 10.0 * golden;
+        sa.hueShift = 0.018 * golden;
+        sa.saturationShift = 0.05 + 0.10 * golden;
+        sa.brightnessShift = 0.02 * golden;
+      }
+    } catch (e) {}
+  }
+
+  /* ============================================================
    *  14. 비행 물리 (세미리얼 · 고정 스텝)
    * ============================================================ */
+  function smoothstep01(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
   function groundHeightAt(lat, lng, airport) {
     var h = 0;
     if (scene && terrainMode !== 'ellipsoid') {
@@ -1557,7 +1874,15 @@ body.view-cockpit #canopy{display:block}
         if (Number.isFinite(gh)) h = gh;
       } catch (e) {}
     }
-    if (airport && haversineKm(lat, lng, airport.lat, airport.lng) < 14) h = Math.max(h, airport.elev);
+    if (airport) {
+      var d = haversineKm(lat, lng, airport.lat, airport.lng);
+      if (d <= 4.0) {
+        h = airport.elev;                            // v2.3: 공항 4km 이내 평탄화 — 활주로 울퉁불퉁함 제거
+      } else if (d < 7.5) {
+        var t = smoothstep01((d - 4.0) / 3.5);       // 4~7.5km: 실제 지형과 부드럽게 혼합
+        h = airport.elev * (1 - t) + h * t;
+      }
+    }
     return h;
   }
 
@@ -1611,9 +1936,11 @@ body.view-cockpit #canopy{display:block}
     sim.V = 0; sim.alpha = 0; sim.beta = 0; sim.gLoad = 1; sim.stalled = false;
     sim.p = 0; sim.qUp = 0; sim.r = 0; sim.pitch = 0; sim.roll = 0;
     sim.groundH = gh; sim.agl = AC.GEAR_H; sim.altMSL = gh + AC.GEAR_H;
-    sim.pitchDeg = 0; sim.rollDeg = 0; sim.pitchTrim = 0;
+    sim.pitchDeg = 0; sim.rollDeg = 0; sim.pitchTrim = 0; sim.landRoll = 0;
     setAxesHPR(sim.heading, 0, 0);
     camState.init = false;
+    if (camFx) { camFx.rampT = -1; camFx.abPrev = false; camFx.timeScale = 1; camFx.lowPass = 0; camFx.shake = 0; camFx.lagNow = 0; }
+    mm.trail.length = 0; mm.lastTrailAt = 0;
     input.stickX = 0; input.stickY = 0; input.rollT = 0; input.pitchT = 0; input.rollS = 0; input.pitchS = 0;
     sim.brakeBtn = false; sim.brake = false;
     resetStickKnob();
@@ -1695,14 +2022,15 @@ body.view-cockpit #canopy{display:block}
       var liftG = qG * AC.S * clG;
       var dragG = qG * AC.S * cdOf(clG, Vg);
       var weight = AC.MASS * AC.G;
-      var resist = 0.02 * weight + (sim.brake ? 0.45 * weight : 0);
+      var resist = 0.02 * weight + (sim.brake ? 0.45 * weight : 0) + (sim.landRoll > 0 ? 0.22 * weight : 0);
+      if (sim.landRoll > 0) sim.landRoll = Math.max(0, sim.landRoll - h);
       var accG = (sim.eng - dragG - resist) / AC.MASS;
       var Vn = Vg + accG * h;
       if (Vn < 0) Vn = 0;
       sim.V = Vn;
       sim.alpha = alphaG; sim.beta = 0; sim.gLoad = 1 + (liftG - weight) / weight; sim.stalled = false;
       var np = destPoint(lat, lng, sim.heading, Vn * h);
-      if (liftG > weight && Vn > AC.V_ROT && sim.pitch > 0.02) {
+      if (liftG > weight && Vn > AC.V_ROT && sim.pitch > 0.02 && sim.landRoll <= 0) {
         // 이륙!
         sim.onGround = false;
         sim.pos = C.Cartesian3.fromDegrees(np.lng, np.lat, altMSL);
@@ -1732,7 +2060,13 @@ body.view-cockpit #canopy{display:block}
     var cl = clOf(alpha);
     var cd = cdOf(cl, V, Math.max(0, Math.abs(alpha) - AC.A_STALL));
     var lift = q * AC.S * cl;
-    var drag = q * AC.S * cd;
+    // v2.3 공중 감속(에어브레이크): AB/고출력 순툉은 그대로, IDLE(2.5×)·브레이크 홀드(3.8×)만 항력 배수
+    var dragMul = 1.0;
+    if (!sim.abOn) {
+      if (sim.brake) dragMul = 3.8;
+      else if (sim.thr < 0.05) dragMul = 2.5;
+    }
+    var drag = q * AC.S * cd * dragMul;
     sim.stalled = Math.abs(alpha) > AC.A_STALL;
     var liftDir = C.Cartesian3.normalize(C.Cartesian3.cross(vhat, sim.left, sc.v2), sc.v2);
     var mach = V / 300;
@@ -1853,12 +2187,14 @@ body.view-cockpit #canopy{display:block}
     deriveAttitude();
     if (sim.agl <= AC.GEAR_H) {
       var vUp = C.Cartesian3.dot(sim.vel, upW);
-      if (vUp < -7 || sim.pitchDeg < -8 || Math.abs(sim.rollDeg) > 22 || V > 120) {
+      // v2.3 착륙 완화: 수직낙하 -15m/s, 기수 -18°, 뱅크 35°, 속도 185m/s(666km/h)까지 성공
+      if (vUp < -15 || sim.pitchDeg < -18 || Math.abs(sim.rollDeg) > 35 || V > 185) {
         crash();
       } else {
         sim.onGround = true;
         sim.pitch = 0; sim.roll = 0;
-        sim.V = Math.max(0, Math.hypot(vf, vl));
+        sim.V = Math.max(0, Math.hypot(vf, vl) * 0.80);   // 접지 감속 보조
+        sim.landRoll = 1.6;                                // 1.6초간 롤링 저항 + 재이륙 방지
         sim.pos = C.Cartesian3.fromRadians(carto2.longitude, carto2.latitude, gh + AC.GEAR_H);
         sim.vel.x = 0; sim.vel.y = 0; sim.vel.z = 0;
         sim.p = 0; sim.qUp = 0; sim.r = 0; sim.alpha = 0; sim.beta = 0; sim.stalled = false; sim.gLoad = 1;
@@ -1940,17 +2276,36 @@ body.view-cockpit #canopy{display:block}
   }
 
   var camOverride = null;   // 검증용 자유 카메라 (기체 로컬 fwd/left/up 오프셋 m; up은 지평선 수직 유지)
+  function baseFovDeg(mode, portrait) {
+    if (mode === 'cockpit') return portrait ? 82 : (cineCam ? 94 : 96);
+    return portrait ? 58 : 68;
+  }
   function updateCamera(dt) {
     if (!C || !sim.pos) return;
-    // v2.1 동적 FOV — 애프터버너/고속에서 시원하게 넓어짐 (+0~10°)
+    if (!(dt > 0)) dt = 0.016;
+    var cw = (viewer.canvas && viewer.canvas.clientWidth) || window.innerWidth;
+    var ch = (viewer.canvas && viewer.canvas.clientHeight) || window.innerHeight;
+    var portrait = ch > cw;
+    var baseFov = baseFovDeg(viewMode, portrait);
+    // ---- v2.3 FOV kick: AB + 고속 진입 시 3인칭 68→84 (+16°), 콕핏 94→106 (+12°), 감속 시 천천히 복귀 ----
     if (DBG.indexOf('fov60') < 0 && camera && camera.frustum) {
-      var cw = (viewer.canvas && viewer.canvas.clientWidth) || window.innerWidth;
-      var ch = (viewer.canvas && viewer.canvas.clientHeight) || window.innerHeight;
-      var portrait = ch > cw;
-      var fovBase = viewMode === 'cockpit' ? (portrait ? 82 : 96) : (portrait ? 58 : 68);
-      var fovKick = sim.abLevel * 8.0 + clamp((sim.V - 150) / 250, 0, 1) * 2.5;
-      var fovWant = fovBase + fovKick * (viewMode === 'cockpit' ? 0.75 : 1);
-      if (Math.abs(toDeg(camera.frustum.fov) - fovWant) > 0.05) { try { camera.frustum.fov = toRad(fovWant); } catch (e) {} }
+      var fovWant = baseFov;
+      if (cineCam) {
+        if (!sim.crashed) {
+          var spdN = clamp((sim.V - 130) / 260, 0, 1);
+          var kick = clamp(sim.abLevel * 0.88 + spdN * 0.52, 0, 1);
+          fovWant = baseFov + (viewMode === 'cockpit' ? 12 : 16) * kick;
+        }
+        var tauF = fovWant > camFx.fovDeg ? 0.22 : 0.42;
+        camFx.fovDeg += (fovWant - camFx.fovDeg) * (1 - Math.exp(-dt / tauF));
+        if (Math.abs(toDeg(camera.frustum.fov) - camFx.fovDeg) > 0.03) { try { camera.frustum.fov = toRad(camFx.fovDeg); } catch (e) {} }
+      } else {
+        // 시네마틱 카메라 OFF → v2.1 기존 FOV 동작 그대로
+        var fovKickOld = sim.abLevel * 8.0 + clamp((sim.V - 150) / 250, 0, 1) * 2.5;
+        fovWant = baseFov + fovKickOld * (viewMode === 'cockpit' ? 0.75 : 1);
+        camFx.fovDeg = fovWant;
+        if (Math.abs(toDeg(camera.frustum.fov) - fovWant) > 0.05) { try { camera.frustum.fov = toRad(fovWant); } catch (e) {} }
+      }
     }
     if (camOverride) {
       var o = camOverride, cp = C.Cartesian3.clone(sim.pos, sc.c1), lt = C.Cartesian3.clone(sim.pos, sc.c3);
@@ -1970,28 +2325,81 @@ body.view-cockpit #canopy{display:block}
       C.Cartesian3.add(eye, C.Cartesian3.multiplyByScalar(sim.fwd, 2.30, sc.c2), eye);
       C.Cartesian3.add(eye, C.Cartesian3.multiplyByScalar(sim.up, 1.72, sc.c2), eye);
       camera.setView({ destination: eye, orientation: { direction: sim.fwd, up: sim.up } });
+      camFx.lowPass += (0 - camFx.lowPass) * (1 - Math.exp(-dt / 0.3));
       camState.init = false;
       return;
     }
-    // 3인칭 체이스
-    var back = 22 + clamp((sim.V - 60) * 0.025, 0, 8);
-    var upOff = 5.6;
+    // ---- 3인칭 체이스 ----
+    // Low pass (저고도 지면 스침): AGL < 120m 고속 → 카메라가 살짝 낮게 붙고 미세 셰이크 + 속도선 강화
+    var lpTarget = 0;
+    if (cineCam && !sim.crashed && !sim.onGround && sim.agl < 120 && sim.V > 70) {
+      lpTarget = clamp((120 - sim.agl) / 120, 0, 1) * clamp((sim.V - 60) / 160, 0, 1);
+    }
+    camFx.lowPass += (lpTarget - camFx.lowPass) * (1 - Math.exp(-dt / 0.35));
+    var lp = cineCam ? camFx.lowPass : 0;
+
+    var back = 22 + clamp((sim.V - 60) * 0.025, 0, 8) + 3.0 * lp;
+    var upOff = 5.6 - 2.3 * lp;
     var desired = C.Cartesian3.clone(sim.pos, sc.c1);
     C.Cartesian3.add(desired, C.Cartesian3.multiplyByScalar(sim.fwd, -back, sc.c2), desired);
     C.Cartesian3.add(desired, C.Cartesian3.multiplyByScalar(sim.up, upOff, sc.c2), desired);
     var lookT = C.Cartesian3.clone(sim.pos, sc.c3);
     C.Cartesian3.add(lookT, C.Cartesian3.multiplyByScalar(sim.fwd, 24, sc.c2), lookT);
-    C.Cartesian3.add(lookT, C.Cartesian3.multiplyByScalar(sim.up, 0.6, sc.c2), lookT);
+    C.Cartesian3.add(lookT, C.Cartesian3.multiplyByScalar(sim.up, 0.6 + 0.5 * lp, sc.c2), lookT);
     var upW = C.Cartesian3.normalize(C.Cartesian3.clone(sim.pos, sc.c4), sc.c4);
-    // 목표 up: 세계 수직 + 기체 up 일부 (뱅크 시 카메라가 살짝 기울음)
-    var targetUp = C.Cartesian3.add(upW, C.Cartesian3.multiplyByScalar(sim.up, 0.42, sc.c2), sc.c5);
-    C.Cartesian3.normalize(targetUp, targetUp);
+    var targetUp;
+    if (cineCam) {
+      // Banking: 지평선을 기체 뱅크 각도의 35%만큼 부드럽게 기울임 (최대 ±26°, 멀미 방지)
+      var rollRad = clamp(toRad(sim.rollDeg), -1.3, 1.3);
+      var bankA = clamp(0.35 * rollRad, -0.46, 0.46);
+      camFx.bankDeg = toDeg(bankA);
+      var rgt = C.Cartesian3.cross(sim.fwd, upW, sc.c5);   // right = fwd × upW
+      targetUp = new C.Cartesian3(
+        upW.x * Math.cos(bankA) + rgt.x * Math.sin(bankA),
+        upW.y * Math.cos(bankA) + rgt.y * Math.sin(bankA),
+        upW.z * Math.cos(bankA) + rgt.z * Math.sin(bankA));
+      C.Cartesian3.normalize(targetUp, targetUp);
+    } else {
+      camFx.bankDeg = 0;
+      targetUp = C.Cartesian3.add(upW, C.Cartesian3.multiplyByScalar(sim.up, 0.42, sc.c2), sc.c5);
+      C.Cartesian3.normalize(targetUp, targetUp);
+    }
+    if (!camTmp) camTmp = { p: new C.Cartesian3(), d: new C.Cartesian3(), e: new C.Cartesian3() };
     if (!camState.init || !camState.pos) {
       camState.pos = C.Cartesian3.clone(desired, new C.Cartesian3());
       camState.look = C.Cartesian3.clone(lookT, new C.Cartesian3());
       camState.up = C.Cartesian3.clone(targetUp, new C.Cartesian3());
       camState.init = true;
+    } else if (cineCam) {
+      // Camera lag: 지수 스프링 감쇠 + 속도 피드포워드 (순항 중엔 일정 거리 유지, 선회·가속·피치 변경에 살짝 뒤처짐)
+      var tauP = 0.21, tauL = 0.14, tauU = 0.17;
+      // 위치
+      C.Cartesian3.multiplyByScalar(sim.vel, tauP, camTmp.d);
+      C.Cartesian3.add(desired, camTmp.d, camTmp.d);
+      C.Cartesian3.lerp(camState.pos, camTmp.d, 1 - Math.exp(-dt / tauP), camState.pos);
+      C.Cartesian3.subtract(camState.pos, desired, camTmp.e);
+      var lagLen = C.Cartesian3.magnitude(camTmp.e);
+      if (lagLen > 9) {
+        C.Cartesian3.multiplyByScalar(camTmp.e, 9 / lagLen, camTmp.e);
+        C.Cartesian3.add(desired, camTmp.e, camState.pos);
+        lagLen = 9;
+      }
+      camFx.lagNow = lagLen;
+      // 시선
+      C.Cartesian3.multiplyByScalar(sim.vel, tauL, camTmp.d);
+      C.Cartesian3.add(lookT, camTmp.d, camTmp.d);
+      C.Cartesian3.lerp(camState.look, camTmp.d, 1 - Math.exp(-dt / tauL), camState.look);
+      C.Cartesian3.subtract(camState.look, lookT, camTmp.e);
+      var lagLook = C.Cartesian3.magnitude(camTmp.e);
+      if (lagLook > 16) {
+        C.Cartesian3.multiplyByScalar(camTmp.e, 16 / lagLook, camTmp.e);
+        C.Cartesian3.add(lookT, camTmp.e, camState.look);
+      }
+      // 상방(뱅크)
+      C.Cartesian3.lerp(camState.up, targetUp, 1 - Math.exp(-dt / tauU), camState.up);
+      C.Cartesian3.normalize(camState.up, camState.up);
     } else {
+      // 시네마틱 카메라 OFF → v2.1 기존 체이스 스무딩 그대로
       var kp = 1 - Math.exp(-dt / 0.12);
       var kl = 1 - Math.exp(-dt / 0.10);
       var ku = 1 - Math.exp(-dt / 0.14);
@@ -1999,10 +2407,35 @@ body.view-cockpit #canopy{display:block}
       C.Cartesian3.lerp(camState.look, lookT, kl, camState.look);
       C.Cartesian3.lerp(camState.up, targetUp, ku, camState.up);
       C.Cartesian3.normalize(camState.up, camState.up);
+      camFx.lagNow = 0;
     }
-    var dir = C.Cartesian3.subtract(camState.look, camState.pos, sc.c6);
+    var camPos = C.Cartesian3.clone(camState.pos, camTmp.p);
+    // 저고도 미세 공기 흐름 셰이크 (속도·고도 비례, 아주 약하게 ±0.2m 이내)
+    camFx.shake = 0;
+    if (cineCam && lp > 0.01) {
+      var tS = performance.now() * 0.001;
+      var amp = lp * (0.035 + 0.16 * clamp((sim.V - 80) / 280, 0, 1));
+      camFx.shake = amp;
+      var sx = (Math.sin(tS * 41.3) + 0.6 * Math.sin(tS * 67.9 + 1.7)) * 0.5;
+      var sy = (Math.sin(tS * 53.7 + 0.9) + 0.6 * Math.sin(tS * 83.1 + 2.3)) * 0.5;
+      C.Cartesian3.add(camPos, C.Cartesian3.multiplyByScalar(sim.left, sx * amp, sc.c2), camPos);
+      C.Cartesian3.add(camPos, C.Cartesian3.multiplyByScalar(sim.up, sy * amp * 0.8, sc.c2), camPos);
+    }
+    var dir = C.Cartesian3.subtract(camState.look, camPos, sc.c6);
     C.Cartesian3.normalize(dir, dir);
-    camera.setView({ destination: camState.pos, orientation: { direction: dir, up: camState.up } });
+    // 안전 클램프: 시선이 기체에서 32° 넘게 벗어나면 기체 쪽으로 당김 (기체가 화면 밖으로 나가지 않게)
+    if (cineCam) {
+      var toJet = C.Cartesian3.subtract(sim.pos, camPos, sc.c2);
+      var tjLen = C.Cartesian3.magnitude(toJet);
+      if (tjLen > 1e-3) {
+        C.Cartesian3.normalize(toJet, toJet);
+        if (C.Cartesian3.dot(dir, toJet) < 0.85) {
+          C.Cartesian3.lerp(dir, toJet, 0.6, dir);
+          C.Cartesian3.normalize(dir, dir);
+        }
+      }
+    }
+    camera.setView({ destination: camPos, orientation: { direction: dir, up: camState.up } });
   }
 
   function initWingtipParticles() {
@@ -2039,10 +2472,11 @@ body.view-cockpit #canopy{display:block}
     if (!speedFxEl) speedFxEl = $('speedfx');
     if (!speedFxEl) return;
     var vf = clamp((sim.V - 90) / 260, 0, 1);              // 90→350 m/s
-    var op = sim.crashed ? 0 : (vf * 0.42 + sim.abLevel * 0.22);
+    var lp = cineCam ? camFx.lowPass : 0;
+    var op = sim.crashed ? 0 : (vf * 0.42 + sim.abLevel * 0.22 + lp * 0.30);
     if (viewMode === 'cockpit') op *= 0.55;
     if (Math.abs(op - lastSpeedFx) > 0.008) { lastSpeedFx = op; speedFxEl.style.opacity = op.toFixed(2); }
-    var scl = 1 + 0.10 * vf + 0.04 * sim.abLevel;
+    var scl = 1 + 0.10 * vf + 0.04 * sim.abLevel + 0.07 * lp;
     if (Math.abs(scl - lastSpeedFxScale) > 0.004) { lastSpeedFxScale = scl; speedFxEl.style.transform = 'scale(' + scl.toFixed(3) + ')'; }
   }
 
@@ -2064,6 +2498,32 @@ body.view-cockpit #canopy{display:block}
    *  16. 메인 루프
    * ============================================================ */
   var FIXED_DT = 1 / 60;
+  function updateAbRamp(dt) {
+    // v2.3 Speed ramp (AB 점화 램프): AB ON 순간 0.28초 슬로모(0.34x) → 0.30초 1.15x 펀치 → 1.0x
+    var abNow = !!(sim.ab || (input.keys && input.keys['shift'])) && !sim.crashed;
+    if (!cineCam) {
+      camFx.abPrev = abNow; camFx.rampT = -1; camFx.timeScale = 1;
+      return 1;
+    }
+    if (abNow && !camFx.abPrev) { camFx.rampT = 0; }
+    camFx.abPrev = abNow;
+    var ts = 1;
+    if (camFx.rampT >= 0) {
+      camFx.rampT += dt;
+      var t = camFx.rampT, T1 = 0.28, T2 = 0.30;
+      if (t < T1) {
+        var u = t / T1;
+        ts = 1 - 0.66 * Math.sin(Math.min(1, u * 1.25) * Math.PI * 0.5);   // 1.0 → 0.34 (느리게 웅— 모으기)
+      } else if (t < T1 + T2) {
+        var v = (t - T1) / T2;
+        ts = 1 + 0.15 * Math.sin(Math.PI * v);                              // 1.0 → 1.15 → 1.0 (탁! 치고 나가기)
+      } else {
+        camFx.rampT = -1; ts = 1;
+      }
+    }
+    camFx.timeScale = ts;
+    return ts;
+  }
   function frame(now) {
     if (!viewer || viewer.isDestroyed()) return;
     window.requestAnimationFrame(frame);
@@ -2072,7 +2532,8 @@ body.view-cockpit #canopy{display:block}
     if (!(dt > 0)) dt = 0.016;
     if (dt > 0.1) dt = 0.1;
     frames++;
-    lap.acc += dt;
+    var ts = updateAbRamp(dt);
+    lap.acc += dt * ts;
     var iter = 0;
     if (DBG.indexOf('nophys') < 0) {
       while (lap.acc >= FIXED_DT && iter < 7) { physStep(FIXED_DT); lap.acc -= FIXED_DT; iter++; }
@@ -2080,6 +2541,7 @@ body.view-cockpit #canopy{display:block}
     }
     updateModels(false);
     if (DBG.indexOf('nocam') < 0) updateCamera(dt);
+    updateCineAtmos(false);
     updateEffects();
     updateSpeedFx();
     if (DBG.indexOf('noadi') < 0) updateAdi();
@@ -2109,6 +2571,7 @@ body.view-cockpit #canopy{display:block}
     updateInstruments();
     updateHudText();
     updateAudio();
+    updateMinimap(false);
   }
 
 
@@ -2569,8 +3032,9 @@ body.view-cockpit #canopy{display:block}
     if (camera && viewer) {
       var w = viewer.canvas.clientWidth || window.innerWidth, h = viewer.canvas.clientHeight || window.innerHeight;
       var portrait = h > w;
-      var fovDeg = viewMode === 'cockpit' ? (portrait ? 82 : 96) : (portrait ? 58 : 68);
+      var fovDeg = baseFovDeg(viewMode, portrait);
       if (DBG.indexOf('fov60') < 0) { try { camera.frustum.fov = toRad(fovDeg); } catch (e) {} }
+      camFx.fovDeg = fovDeg;
     }
     if (viewMode === 'cockpit') buildHudSvg();
     camState.init = false;
@@ -2689,6 +3153,160 @@ body.view-cockpit #canopy{display:block}
     setPitchArcade(!pitchArcade);
     showToast(pitchArcade ? '🕹 피치 반전: 아케이드 스틱 (위로 밀면 기수 ↑)' : '🕹 리얼 스틱 (아래로 당기면 기수 ↑)', 2000);
   }
+
+  /* ---------- v2.3 시네마틱 그래픽 · 카메라 · 그림자 토글 (localStorage 저장) ---------- */
+  function updateCineUI() {
+    var gb = $('cineGfxBtn'), gi = $('cineGfxInfo');
+    if (gb) { gb.textContent = cineGfx ? '🎬 그래픽 ON' : '🎬 그래픽 OFF'; gb.classList.toggle('primary', !!cineGfx); }
+    if (gi) gi.innerHTML = cineGfx
+      ? '시네마틱 그래픽: <b>ON</b> — ACES · Glow · 안개 · 림'
+      : '시네마틱 그래픽: <b>OFF</b> — 기본(v2.1) 렌더링';
+    var cb = $('cineCamBtn'), ci = $('cineCamInfo');
+    if (cb) { cb.textContent = cineCam ? '🎥 카메라 ON' : '🎥 카메라 OFF'; cb.classList.toggle('primary', !!cineCam); }
+    if (ci) ci.innerHTML = cineCam
+      ? '시네마틱 카메라: <b>ON</b> — 추격 지연 · 뱅크 · FOV 킥 · 저고도 · AB 램프'
+      : '시네마틱 카메라: <b>OFF</b> — 기본(v2.1) 추격 카메라';
+    var sb = $('softShadowBtn'), si = $('softShadowInfo');
+    if (sb) { sb.textContent = softShadow ? '🌑 그림자 ON' : '🌑 그림자 OFF'; sb.classList.toggle('primary', !!softShadow); }
+    if (si) si.innerHTML = '부드러운 그림자(Soft Directional): <b>' + ((softShadow && cineGfx) ? 'ON' : 'OFF') + '</b> — 근거리 260m · 1024 · 프레임 부담 ↑';
+  }
+  function setCineGfx(on) {
+    cineGfx = !!on;
+    try { localStorage.setItem(KS.cineGfx, cineGfx ? '1' : '0'); } catch (e) {}
+    applyCineGfx();
+    updateCineUI();
+  }
+  function toggleCineGfx() {
+    setCineGfx(!cineGfx);
+    showToast(cineGfx ? '🎬 시네마틱 그래픽 ON — ACES · Bloom · 안개 · 림 라이트' : '🎬 시네마틱 그래픽 OFF — 기본 렌더링', 1900);
+  }
+  function setCineCam(on) {
+    cineCam = !!on;
+    try { localStorage.setItem(KS.cineCam, cineCam ? '1' : '0'); } catch (e) {}
+    camFx.rampT = -1; camFx.timeScale = 1; camFx.abPrev = false; camFx.lowPass = 0; camFx.shake = 0; camFx.lagNow = 0;
+    if (camera && camera.frustum) camFx.fovDeg = toDeg(camera.frustum.fov);
+    camState.init = false;
+    updateCineUI();
+  }
+  function toggleCineCam() {
+    setCineCam(!cineCam);
+    showToast(cineCam ? '🎥 시네마틱 카메라 ON — 추격 지연 · 뱅크 · FOV 킥 · AB 램프' : '🎥 시네마틱 카메라 OFF — 기본 추격 카메라', 1900);
+  }
+  function setSoftShadow(on) {
+    softShadow = !!on;
+    try { localStorage.setItem(KS.softShadow, softShadow ? '1' : '0'); } catch (e) {}
+    applySoftShadow();
+    updateCineUI();
+  }
+  function toggleSoftShadow() {
+    setSoftShadow(!softShadow);
+    showToast(softShadow ? '🌑 부드러운 그림자 ON (근거리 260m · 프레임 부담 ↑)' : '🌑 부드러운 그림자 OFF', 1900);
+  }
+
+  /* ---------- v2.3 한반도 위치 미니맵 팝업 (🗺️ 버튼) ---------- */
+  var mm = { open: false, canvas: null, trail: [], lastTrailAt: 0, lastDraw: 0 };
+  var MM_B = { latMin: 33.0, latMax: 39.2, lngMin: 124.0, lngMax: 131.0 };
+  function mmProject(lat, lng, W, H) {
+    return [
+      (lng - MM_B.lngMin) / (MM_B.lngMax - MM_B.lngMin) * W,
+      (MM_B.latMax - lat) / (MM_B.latMax - MM_B.latMin) * H
+    ];
+  }
+  function drawMinimap() {
+    if (!mm.open) return;
+    var cv = mm.canvas || (mm.canvas = $('minimapCanvas'));
+    if (!cv) return;
+    var g = cv.getContext('2d'), W = cv.width, H = cv.height;
+    // 바다
+    g.fillStyle = '#07182c'; g.fillRect(0, 0, W, H);
+    // 육지: 내장 Natural Earth 10m landmask 재사용
+    var NX = 120, NY = 107;
+    g.fillStyle = '#2c4d68';
+    for (var iy = 0; iy < NY; iy++) {
+      var lat = MM_B.latMax - (iy + 0.5) / NY * (MM_B.latMax - MM_B.latMin);
+      for (var ix = 0; ix < NX; ix++) {
+        var lng = MM_B.lngMin + (ix + 0.5) / NX * (MM_B.lngMax - MM_B.lngMin);
+        if (isLand(lat, lng) === true) g.fillRect(ix * W / NX, iy * H / NY, W / NX + 1.2, H / NY + 1.2);
+      }
+    }
+    // 옅은 위경도 격자
+    g.strokeStyle = 'rgba(140,190,255,.13)'; g.lineWidth = 1; g.setLineDash([4, 6]);
+    g.beginPath();
+    [35, 37].forEach(function (la) { var y = mmProject(la, 0, W, H)[1]; g.moveTo(0, y); g.lineTo(W, y); });
+    [126, 128, 130].forEach(function (ln) { var x = mmProject(0, ln, W, H)[0]; g.moveTo(x, 0); g.lineTo(x, H); });
+    g.stroke(); g.setLineDash([]);
+    // 최근 비행 궤적 점선
+    if (mm.trail.length > 1) {
+      g.strokeStyle = 'rgba(101,208,255,.8)'; g.lineWidth = 2; g.setLineDash([4, 5]);
+      g.beginPath();
+      for (var ti = 0; ti < mm.trail.length; ti++) {
+        var q = mmProject(clamp(mm.trail[ti][0], MM_B.latMin, MM_B.latMax), clamp(mm.trail[ti][1], MM_B.lngMin, MM_B.lngMax), W, H);
+        if (ti === 0) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]);
+      }
+      g.stroke(); g.setLineDash([]);
+    }
+    // 공항 4곳 + 서울(강남)
+    g.font = '700 21px -apple-system, "Noto Sans KR", sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
+    AIRPORTS.forEach(function (ap) {
+      var p = mmProject(ap.lat, ap.lng, W, H);
+      g.fillStyle = '#86ffbf'; g.beginPath(); g.arc(p[0], p[1], 6.5, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#04121f'; g.beginPath(); g.arc(p[0], p[1], 2.3, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#dff5ff'; g.fillText(ap.icao, p[0] + 9, p[1] + 1);
+    });
+    (function () {
+      var p = mmProject(37.5009, 127.0489, W, H);
+      g.fillStyle = '#ffd84d'; g.beginPath(); g.arc(p[0], p[1], 4.5, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#ffe89a'; g.fillText('강남', p[0] + 8, p[1] - 10);
+    })();
+    // 내 비행기 실시간 위치 + 기수 방향 화살표
+    if (sim.pos && C) {
+      var c = C.Cartographic.fromCartesian(sim.pos);
+      var la = C.Math.toDegrees(c.latitude), ln = C.Math.toDegrees(c.longitude);
+      var pp = mmProject(clamp(la, MM_B.latMin, MM_B.latMax), clamp(ln, MM_B.lngMin, MM_B.lngMax), W, H);
+      g.save(); g.translate(pp[0], pp[1]); g.rotate(toRad(sim.heading || 0));
+      g.strokeStyle = 'rgba(255,90,77,.6)'; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, 14, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = '#ff5a4d'; g.strokeStyle = '#ffffff'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(0, -19); g.lineTo(12, 13); g.lineTo(0, 6); g.lineTo(-12, 13); g.closePath(); g.fill(); g.stroke();
+      g.restore();
+    }
+    // 하단 요약: 위도·경도·지역명·고도·속도
+    var info = $('minimapInfo');
+    if (info && sim.pos && C) {
+      var c2 = C.Cartographic.fromCartesian(sim.pos);
+      var la2 = C.Math.toDegrees(c2.latitude), ln2 = C.Math.toDegrees(c2.longitude);
+      var nmEl = $('locName');
+      var nm = (nmEl && nmEl.textContent) || '';
+      info.textContent = la2.toFixed(2) + '°N ' + ln2.toFixed(2) + '°E · ' + nm + ' · ' + fmtInt(sim.altMSL || 0) + 'm · ' + Math.round(sim.V * 3.6) + ' km/h';
+    }
+  }
+  function updateMinimap(force) {
+    if (!mm.open) return;
+    var now = performance.now();
+    if (!force && now - mm.lastDraw < 220) return;
+    mm.lastDraw = now;
+    if (sim.pos && C) {
+      var c = C.Cartographic.fromCartesian(sim.pos);
+      var la = C.Math.toDegrees(c.latitude), ln = C.Math.toDegrees(c.longitude);
+      if (!mm.trail.length || now - mm.lastTrailAt > 1000) {
+        mm.lastTrailAt = now;
+        mm.trail.push([la, ln]);
+        if (mm.trail.length > 40) mm.trail.shift();
+      }
+    }
+    drawMinimap();
+  }
+  function openMinimap() {
+    var ov = $('minimapOverlay'); if (!ov) return;
+    mm.open = true; ov.classList.add('open'); ov.setAttribute('aria-hidden', 'false');
+    var mb = $('mapBtn'); if (mb) mb.classList.add('on');
+    mm.lastDraw = 0; updateMinimap(true);
+  }
+  function closeMinimap() {
+    var ov = $('minimapOverlay'); if (!ov) return;
+    mm.open = false; ov.classList.remove('open'); ov.setAttribute('aria-hidden', 'true');
+    var mb = $('mapBtn'); if (mb) mb.classList.remove('on');
+  }
+  function toggleMinimap() { if (mm.open) closeMinimap(); else openMinimap(); }
   function closeModals() {
     modalOpen = false;
     ['settingsModal', 'airportModal'].forEach(function (id) { var m = $(id); if (m) m.classList.remove('open'); });
@@ -2722,8 +3340,9 @@ body.view-cockpit #canopy{display:block}
     try { viewer.resize(); } catch (e) {}
     if (viewMode === 'cockpit') buildHudSvg();
     var w = viewer.canvas.clientWidth, h = viewer.canvas.clientHeight, portrait = h > w;
-    var fovDeg = viewMode === 'cockpit' ? (portrait ? 82 : 96) : (portrait ? 58 : 68);
+    var fovDeg = baseFovDeg(viewMode, portrait);
     try { camera.frustum.fov = toRad(fovDeg); } catch (e) {}
+    camFx.fovDeg = fovDeg;
     updateThrUI();
   }
 
@@ -2743,6 +3362,18 @@ body.view-cockpit #canopy{display:block}
     if (pmb) pmb.addEventListener('click', function (e) { e.stopPropagation(); togglePitchMode(); });
     var pib = $('pwaInstallBtn');
     if (pib) pib.addEventListener('click', function (e) { e.stopPropagation(); onPwaInstallClick(); });
+    var cgb = $('cineGfxBtn');
+    if (cgb) cgb.addEventListener('click', function (e) { e.stopPropagation(); toggleCineGfx(); });
+    var ccb = $('cineCamBtn');
+    if (ccb) ccb.addEventListener('click', function (e) { e.stopPropagation(); toggleCineCam(); });
+    var ssb = $('softShadowBtn');
+    if (ssb) ssb.addEventListener('click', function (e) { e.stopPropagation(); toggleSoftShadow(); });
+    var mb2 = $('mapBtn');
+    if (mb2) mb2.addEventListener('click', function (e) { e.stopPropagation(); toggleMinimap(); });
+    var mmc = $('minimapClose');
+    if (mmc) mmc.addEventListener('click', function (e) { e.stopPropagation(); closeMinimap(); });
+    var mmo = $('minimapOverlay');
+    if (mmo) mmo.addEventListener('pointerdown', function (e) { if (e.target === mmo) closeMinimap(); });
 
     var closeBtns = document.querySelectorAll('[data-close]');
     for (var i = 0; i < closeBtns.length; i++) closeBtns[i].addEventListener('click', closeModals);
@@ -2811,6 +3442,7 @@ body.view-cockpit #canopy{display:block}
 
     updateVwStatus(); updateIonStatus(); setTerrainInfo(); updateAirportUI();
     updatePitchModeUI();
+    updateCineUI();
     updateThrUI();
   }
 
@@ -2838,6 +3470,14 @@ body.view-cockpit #canopy{display:block}
         ion: ionStatus, terrain: terrainMode, source: source, fps: fps,
         lat: c ? C.Math.toDegrees(c.latitude) : null, lng: c ? C.Math.toDegrees(c.longitude) : null,
         modelLoaded: !!jetModel, hudBuilt: !!hudRefs,
+        cineGfx: cineGfx, cineCam: cineCam, softShadow: softShadow,
+        cineAoOK: cine.aoOK, cineBloomOK: cine.bloomOK, cineRimOK: cine.rimOK,
+        cineStage: !!(cine.stage && cine.stage.enabled),
+        sunEl: cine.sunEl, haze: cine.haze || 0, warm: cine.warm || 0,
+        timeScale: camFx.timeScale, abRampT: camFx.rampT, bankDeg: camFx.bankDeg,
+        lowPass: camFx.lowPass, shake: camFx.shake, lagNow: camFx.lagNow, fovDeg: camFx.fovDeg,
+        groundH: sim.groundH, landRoll: sim.landRoll || 0,
+        mmOpen: !!mm.open,
         fwd: sim.fwd ? [sim.fwd.x, sim.fwd.y, sim.fwd.z] : null,
         up: sim.up ? [sim.up.x, sim.up.y, sim.up.z] : null,
         left: sim.left ? [sim.left.x, sim.left.y, sim.left.z] : null,
@@ -2876,8 +3516,40 @@ body.view-cockpit #canopy{display:block}
       return true;
     },
     inputInfo: function () { return { stickX: input.stickX, stickY: input.stickY, rollT: input.rollT, pitchT: input.pitchT, rollS: input.rollS, pitchS: input.pitchS, arcade: pitchArcade }; },
+    // v2.3 검증용: 자세·속도(수직성분 포함) 지정
+    setAir: function (lat, lng, alt, hdgDeg, pitchDeg, rollDeg, spd, vUp) {
+      sim.pos = C.Cartesian3.fromDegrees(lng, lat, alt);
+      sim.heading = hdgDeg;
+      sim.onGround = false; sim.crashed = false; sim.landRoll = 0;
+      setAxesHPR(sim.heading, toRad(pitchDeg || 0), toRad(rollDeg || 0));
+      var v = spd == null ? 150 : spd;
+      C.Cartesian3.multiplyByScalar(sim.fwd, v, sim.vel);
+      if (vUp != null) {
+        var upW = C.Cartesian3.normalize(C.Cartesian3.clone(sim.pos, new C.Cartesian3()), new C.Cartesian3());
+        var curUp = C.Cartesian3.dot(sim.vel, upW);
+        C.Cartesian3.add(sim.vel, C.Cartesian3.multiplyByScalar(upW, vUp - curUp, new C.Cartesian3()), sim.vel);
+      }
+      sim.V = C.Cartesian3.magnitude(sim.vel);
+      sim.alpha = 0; sim.beta = 0; sim.stalled = false; sim.gLoad = 1;
+      sim.p = 0; sim.qUp = 0; sim.r = 0; sim.pitchTrim = pitchDeg || 0;
+      sim.thr = 0; sim.eng = 0; sim.ab = false; sim.abOn = false; sim.abLevel = 0;
+      sim.agl = alt - groundHeightAt(lat, lng, sim.airport); sim.altMSL = alt;
+      camState.init = false;
+      updateModels(true);
+      return true;
+    },
+    groundAt: function (lat, lng) { return groundHeightAt(lat, lng, sim.airport); },
     setCam: function (cfg) { camOverride = cfg || null; },
     setArcade: function (b) { setPitchArcade(b); },
+    setCineGfx: function (b) { setCineGfx(b); },
+    setCineCam: function (b) { setCineCam(b); },
+    setSoftShadow: function (b) { setSoftShadow(b); },
+    setSunTime: function (hourKst) {
+      cine.timeMs = Date.UTC(2026, 11, 28, 0, 0, 0) + (+hourKst) * 3600000;
+      try { viewer.clock.currentTime = C.JulianDate.fromDate(new Date(cine.timeMs)); } catch (e) {}
+      updateCineAtmos(true);
+      return cine.sunEl;
+    },
     _scene: function () { return scene; }, _viewer: function () { return viewer; },
     diag: function () {
       var out = [];
