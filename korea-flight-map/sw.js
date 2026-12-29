@@ -2,7 +2,7 @@
  * 원칙: network-first. 앱 셸과 정적 로컬 파일만 캐시하고,
  * 외부 요청(Esri / Cesium CDN·ion / VWorld / Nominatim 등)과 쿼리스트링(?ion=, ?key= ...)은
  * 절대 가로채거나 캐시하지 않는다. */
-var CACHE = 'kfm-pwa-v6';
+var CACHE = 'kfm-pwa-v7';
 
 self.addEventListener('install', function () {
   self.skipWaiting();

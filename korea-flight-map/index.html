@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
-<title>대한민국 비행 시뮬레이터 · Korea Flight Sim v2.9</title>
+<title>대한민국 비행 시뮬레이터 · Korea Flight Sim v3.0</title>
 <style>
 :root{
   --sat: env(safe-area-inset-top, 0px);
@@ -174,21 +174,26 @@ button{font-family:inherit;cursor:pointer}
   box-shadow:0 0 26px rgba(200,230,255,.9),inset 0 0 26px rgba(200,230,255,.65);
   opacity:0;transform:scale(.2);will-change:transform,opacity}
 
-/* ============ v2.3 한반도 위치 미니맵 팝업 ============ */
+/* ============ v3.0 세계 지도 미니맵 팝업 (🌍 세계 ↔ 🇰🇷 한국) ============ */
 #minimapOverlay{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;
   background:rgba(2,6,14,.42);padding:10px}
 #minimapOverlay.open{display:flex}
-#minimap{width:min(230px,72vw);display:flex;flex-direction:column;gap:6px;padding:9px 9px 7px;border-radius:16px;
+#minimap{width:min(420px,86vw);display:flex;flex-direction:column;gap:6px;padding:9px 9px 7px;border-radius:16px;
   background:rgba(7,13,26,.94);border:1px solid rgba(255,255,255,.16);box-shadow:0 18px 50px rgba(0,0,0,.6);
   touch-action:pan-y;overscroll-behavior:contain}
 .mm-head{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11.5px;font-weight:800;color:#eaf5ff;line-height:1.2}
 .mm-head .xbtn{width:24px;height:24px;font-size:11px}
-#minimapCanvas{width:100%;height:auto;aspect-ratio:1/1;display:block;border-radius:10px;background:#07182c;
-  border:1px solid rgba(101,208,255,.25)}
+.mm-acts{display:flex;align-items:center;gap:4px;flex:0 0 auto}
+.mm-toggle{appearance:none;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.07);color:#eaf3ff;
+  font-size:10.5px;font-weight:800;padding:0 8px;height:24px;white-space:nowrap}
+.mm-toggle:active{transform:scale(.96)}
+#minimapCanvas{display:block;max-width:100%;max-height:min(58dvh,300px);width:auto;height:auto;margin:0 auto;
+  border-radius:10px;background:#07182c;border:1px solid rgba(101,208,255,.25)}
 #minimapInfo{font-size:10px;font-weight:700;color:#cfe3ff;line-height:1.35;text-align:center;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-height:440px){
-  #minimap{width:min(196px,64vw);padding:7px 7px 6px;gap:4px}
+  #minimap{width:min(440px,80vw);padding:7px 8px 6px;gap:4px}
+  #minimapCanvas{max-height:52dvh}
 }
 
 /* ============ v2.6 무장: 좌측 스로틀 옆 2×2 클러스터 (왼손 엄지 전투) + CCIP 조준점 ============ */
@@ -320,9 +325,15 @@ body.view-cockpit #canopy{display:block}
 .rwBtn small{display:block;font-size:10px;font-weight:600;color:var(--dim);margin-top:2px}
 .rwBtn.active{border-color:rgba(101,208,255,.7);background:rgba(59,130,246,.28)}
 .rwBtn:active{transform:scale(.98)}
-/* v2.9 협곡 출격 프리셋 */
+/* v2.9 협곡 출격 프리셋 (v3.0 공중 프리셋 공통) */
 .cyBtn{border-color:rgba(255,196,84,.5);background:rgba(255,170,60,.12)}
 .cyBtn.active{border-color:rgba(255,196,84,.9);background:rgba(255,170,60,.32)}
+/* v3.0 세계 워프 프리셋 — 2열 컴팩트 그리드 (스크롤 최소) */
+.wGrid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.wBtn{flex:none;min-width:0;width:100%;padding:6px 8px;font-size:11px;line-height:1.25;
+  border-color:rgba(120,200,255,.42);background:rgba(70,150,255,.12)}
+.wBtn small{font-size:9.5px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wBtn.active{border-color:rgba(120,220,255,.95);background:rgba(70,160,255,.34)}
 
 /* ============ 스플래시 ============ */
 #splash{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;
@@ -399,7 +410,7 @@ body.view-cockpit #canopy{display:block}
   </div>
 
   <div class="tb-right">
-    <button id="mapBtn" class="chip icon" aria-label="한국 지도 · 현재 위치" title="한국 지도 (현재 위치)">🗺️</button>
+    <button id="mapBtn" class="chip icon" aria-label="세계 지도 · 현재 위치" title="세계 지도 (현재 위치)">🗺️</button>
     <button id="viewBtn" class="chip" title="시점 전환 (V)"><span class="ic">🎥</span><span id="viewTxt">3인칭</span></button>
     <button id="soundBtn" class="chip icon on" aria-label="엔진음 끄기" title="엔진음 (M)">🔊</button>
   </div>
@@ -449,11 +460,11 @@ body.view-cockpit #canopy{display:block}
 <div id="hint">스로틀 MAX·AB → 70 kt↑ 스틱 아래로 당겨 이륙 · 좌측 🔫🚀💣 무장</div>
 <div id="toast" role="status"></div>
 
-<!-- v2.3 한반도 위치 미니맵 팝업 -->
+<!-- v3.0 세계 지도 미니맵 팝업 (🌍 세계 ↔ 🇰🇷 한국) -->
 <div id="minimapOverlay" aria-hidden="true">
-  <div id="minimap" role="dialog" aria-modal="false" aria-label="한국 위치 지도">
-    <div class="mm-head"><span>🗺️ 한국 상공 · 현재 위치</span><button id="minimapClose" class="xbtn" aria-label="지도 닫기">✕</button></div>
-    <canvas id="minimapCanvas" width="520" height="520"></canvas>
+  <div id="minimap" role="dialog" aria-modal="false" aria-label="세계 위치 지도">
+    <div class="mm-head"><span id="mmTitle">🗺️ 세계 지도 · 현재 위치</span><span class="mm-acts"><button id="mmModeBtn" class="mm-toggle" aria-label="세계·한국 지도 전환">🇰🇷 한국</button><button id="minimapClose" class="xbtn" aria-label="지도 닫기">✕</button></span></div>
+    <canvas id="minimapCanvas" width="520" height="204"></canvas>
     <div id="minimapInfo" class="mono">—</div>
   </div>
 </div>
@@ -564,19 +575,19 @@ body.view-cockpit #canopy{display:block}
   </div>
 </div>
 
-<!-- 공항 · 협곡 선택 모달 -->
-<div id="airportModal" class="modal" role="dialog" aria-modal="true" aria-label="출발 공항·협곡 선택">
+<!-- 공항 · 협곡 · 세계 워프 선택 모달 -->
+<div id="airportModal" class="modal" role="dialog" aria-modal="true" aria-label="출발 공항·협곡·세계 워프 선택">
   <div class="card">
-    <h2>🛫 출발 활주로 · 🏔️ 협곡 출격 <button class="xbtn" data-close="airportModal" aria-label="닫기">✕</button></h2>
+    <h2>🛫 출발 활주로 · 🏔️ 협곡 · 🌍 세계 워프 <button class="xbtn" data-close="airportModal" aria-label="닫기">✕</button></h2>
     <div id="airportList"></div>
-    <p class="mnote" style="margin-top:4px">활주로를 고르면 시작점에 정지 상태로, 🏔️ 협곡을 고르면 공중에서 기어를 올리고 순항 속도로 협곡 안에 바로 진입해요.</p>
+    <p class="mnote" style="margin-top:4px">활주로를 고르면 시작점에 정지 상태로, 🏔️ 협곡이나 🌍 세계 워프를 고르면 공중에서 기어를 올리고 순항 속도로 바로 진입해요.</p>
   </div>
 </div>
 
 <!-- 스플래시 -->
 <div id="splash">
   <div class="spinner"></div>
-  <div id="splashTitle">✈️ 대한민국 비행 시뮬레이터 v2.9</div>
+  <div id="splashTitle">✈️ 대한민국 비행 시뮬레이터 v3.0</div>
   <div id="splashStep">엔진 불러오는 중…</div>
   <div id="splashErr">
     <div id="splashErrMsg" class="mnote">3D 엔진을 불러오지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.</div>
@@ -635,6 +646,9 @@ body.view-cockpit #canopy{display:block}
   var LOWQ = DBG.indexOf('lowq') >= 0;
   var IS_COARSE = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   var IS_MOBILE = IS_COARSE || Math.min(window.innerWidth, window.innerHeight) < 560;
+  // v3.0 모바일 성능 모드: 터치 기기 또는 좁은 화면(가로 폰 844px 포함)
+  var IS_TOUCH = (navigator.maxTouchPoints || 0) > 0;
+  var IS_MOB_PERF = IS_MOBILE || IS_TOUCH || window.innerWidth < 950;
   var C = null;                        // Cesium namespace (after load)
   var sc = {};                         // scratch objects
 
@@ -658,10 +672,11 @@ body.view-cockpit #canopy{display:block}
       vworldKey = localStorage.getItem(KS.vworld) || null;
       ionToken = localStorage.getItem(KS.ion) || null;
       pitchArcade = localStorage.getItem(KS.arcade) === '1';   // 기본 = 리얼 스틱(아래로 당김 = 기수↑)
-      cineGfx = localStorage.getItem(KS.cineGfx) !== '0';
+      var cgSaved = localStorage.getItem(KS.cineGfx);
+      cineGfx = (cgSaved == null) ? !IS_MOB_PERF : (cgSaved !== '0');   // v3.0: 모바일 기본 OFF (ACES 풀스크린 후처리 패스 제거)
       cineCam = localStorage.getItem(KS.cineCam) !== '0';
       softShadow = localStorage.getItem(KS.softShadow) === '1';
-    } catch (e) { vworldKey = null; ionToken = null; pitchArcade = false; cineGfx = true; cineCam = true; softShadow = false; }
+    } catch (e) { vworldKey = null; ionToken = null; pitchArcade = false; cineGfx = !IS_MOB_PERF; cineCam = true; softShadow = false; }
   })();
 
   /* ============================================================
@@ -820,9 +835,10 @@ body.view-cockpit #canopy{display:block}
   })();
 
   /* ============================================================
-   *  3-b. v2.9 협곡 출격 프리셋 (공중 스폰 · 활주로 없음 · 지형 평탄화 없음)
+   *  3-b. v3.0 공중 프리셋 — 🏔️ 협곡 출격(3) + 🌍 세계 워프(12)
+   *       (공중 스폰 · 활주로 없음 · 지형 평탄화 없음 · 안전 고도 보장)
    * ============================================================ */
-  var CANYON_CLEARANCE = 120;          // 스폰 지점 지형(주변 900m 격자 최고점) 위 최소 여유 m — 절대 지하 스폰 금지
+  var AIRBORNE_CLEARANCE = 120;        // 스폰 지점 지형(주변 900m 격자 최고점) 위 최소 여유 m — 절대 지하 스폰 금지
   var CANYONS = [
     { id: 'canyon-us', name: '그랜드캐니언', flag: '🇺🇸', desc: '미국 콜로라도강 협곡',
       lat: 36.1069, lng: -112.1129, alt: 2380, heading: 250, speed: 220, throttle: 0.78,
@@ -834,44 +850,86 @@ body.view-cockpit #canopy{display:block}
       lat: 46.5935, lng: 7.9091, alt: 1700, heading: 180, speed: 210, throttle: 0.78,
       label: '🇨🇭 라우터브루넨 계곡 · 융프라우', toast: '🇨🇭 알프스 협곡 진입!', radiusKm: 30 }
   ];
-  CANYONS.forEach(function (cy) {
-    cy.isCanyon = true;
+  var WORLDS = [
+    { id: 'world-us-ny', name: '뉴욕 (맨해튼)', flag: '🇺🇸', desc: '자유의 여신상 → 맨해튼',
+      lat: 40.700, lng: -74.020, alt: 700, heading: 15, speed: 220, throttle: 0.78,
+      label: '🇺🇸 뉴욕 · 맨해튼', toast: '🇺🇸 뉴욕 맨해튼 진입!', radiusKm: 30 },
+    { id: 'world-us-sf', name: '샌프란시스코 (금문교)', flag: '🇺🇸', desc: '금문교 · 샌프란시스코만',
+      lat: 37.800, lng: -122.495, alt: 450, heading: 60, speed: 220, throttle: 0.78,
+      label: '🇺🇸 샌프란시스코 · 금문교', toast: '🇺🇸 샌프란시스코 금문교 진입!', radiusKm: 30 },
+    { id: 'world-jp-tokyo', name: '도쿄 (도쿄타워·신주쿠)', flag: '🇯🇵', desc: '도쿄타워 → 시부야·신주쿠',
+      lat: 35.642, lng: 139.750, alt: 650, heading: 340, speed: 220, throttle: 0.78,
+      label: '🇯🇵 도쿄 · 도쿄타워', toast: '🇯🇵 도쿄 진입!', radiusKm: 35 },
+    { id: 'world-jp-fuji', name: '후지산', flag: '🇯🇵', desc: '후지산 정상·화구 접근',
+      lat: 35.280, lng: 138.727, alt: 4300, heading: 0, speed: 220, throttle: 0.78,
+      label: '🇯🇵 후지산', toast: '🇯🇵 후지산 접근!', radiusKm: 45 },
+    { id: 'world-fr-paris', name: '파리 (에펠탑)', flag: '🇫🇷', desc: '에펠탑 · 샹드마르스',
+      lat: 48.842, lng: 2.275, alt: 550, heading: 52, speed: 220, throttle: 0.78,
+      label: '🇫🇷 파리 · 에펠탑', toast: '🇫🇷 파리 에펠탑 진입!', radiusKm: 25 },
+    { id: 'world-uk-london', name: '런던 (템즈강·빅벤)', flag: '🇬🇧', desc: '템즈강 → 빅벤·런던아이',
+      lat: 51.498, lng: -0.155, alt: 500, heading: 80, speed: 220, throttle: 0.78,
+      label: '🇬🇧 런던 · 템즈강', toast: '🇬🇧 런던 템즈강 진입!', radiusKm: 25 },
+    { id: 'world-ae-dubai', name: '두바이 (부르즈 할리파)', flag: '🇦🇪', desc: '부르즈 할리파 스카이라인',
+      lat: 25.172, lng: 55.262, alt: 950, heading: 35, speed: 220, throttle: 0.78,
+      label: '🇦🇪 두바이 · 부르즈 할리파', toast: '🇦🇪 두바이 진입!', radiusKm: 30 },
+    { id: 'world-eg-giza', name: '이집트 (피라미드)', flag: '🇪🇬', desc: '기자 피라미드 저공 비행',
+      lat: 29.960, lng: 31.118, alt: 500, heading: 30, speed: 220, throttle: 0.78,
+      label: '🇪🇬 기자 피라미드', toast: '🇪🇬 기자 피라미드 진입!', radiusKm: 30 },
+    { id: 'world-it-rome', name: '로마 (콜로세움)', flag: '🇮🇹', desc: '콜로세움 · 로마 구시가지',
+      lat: 41.882, lng: 12.480, alt: 500, heading: 45, speed: 220, throttle: 0.78,
+      label: '🇮🇹 로마 · 콜로세움', toast: '🇮🇹 로마 콜로세움 진입!', radiusKm: 25 },
+    { id: 'world-au-sydney', name: '시드니 (오페라하우스)', flag: '🇦🇺', desc: '하버브리지 → 오페라하우스',
+      lat: -33.852, lng: 151.198, alt: 450, heading: 105, speed: 220, throttle: 0.78,
+      label: '🇦🇺 시드니 · 오페라하우스', toast: '🇦🇺 시드니 하버 진입!', radiusKm: 25 },
+    { id: 'world-br-rio', name: '리우 (거대 예수상)', flag: '🇧🇷', desc: '코르코바두 예수상',
+      lat: -22.970, lng: -43.225, alt: 950, heading: 30, speed: 220, throttle: 0.78,
+      label: '🇧🇷 리우 · 예수상', toast: '🇧🇷 리우 예수상 진입!', radiusKm: 30 },
+    { id: 'world-np-everest', name: '히말라야 (에베레스트)', flag: '🇳🇵', desc: '에베레스트 정상 접근',
+      lat: 27.910, lng: 86.925, alt: 9300, heading: 0, speed: 220, throttle: 0.78,
+      label: '🇳🇵 에베레스트', toast: '🇳🇵 히말라야 에베레스트 접근!', radiusKm: 50 }
+  ];
+  var AIRBORNE = CANYONS.concat(WORLDS);
+  AIRBORNE.forEach(function (cy) {
+    cy.isAirborne = true;                // v3.0 공중 프리셋 공통 플래그
+    cy.isCanyon = true;                  // v2.9 호환
+    cy.isWorld = WORLDS.indexOf(cy) !== -1;
     cy.elev = cy.alt;
     cy.safeElev = cy.alt;
     cy.runways = [];
     cy.full = cy.flag + ' ' + cy.name + ' (' + cy.desc + ')';
     cy._meshMaxH = -Infinity; cy._detailMaxH = -Infinity;
   });
-  function canyonNear(lat, lng) {
+  function airborneNear(lat, lng) {
     var best = null, bd = 1e9;
-    for (var i = 0; i < CANYONS.length; i++) {
-      var cy = CANYONS[i];
+    for (var i = 0; i < AIRBORNE.length; i++) {
+      var cy = AIRBORNE[i];
       var d = haversineKm(lat, lng, cy.lat, cy.lng);
       if (d <= cy.radiusKm && d < bd) { bd = d; best = cy; }
     }
     return best;
   }
-  function canyonTerrainH(lat, lng) {
+  function airborneTerrainH(lat, lng) {
     var h = terrainRenderedHeightAt(lat, lng);
     return h == null ? 0 : h;
   }
-  function canyonSafeAlt(cy) {
+  function airborneSafeAlt(cy) {
     var need = cy.alt;
-    var maxH = canyonTerrainH(cy.lat, cy.lng);
+    var maxH = airborneTerrainH(cy.lat, cy.lng);
     var dLat = 0.008, dLng = 0.008 / Math.max(0.2, Math.cos(toRad(cy.lat)));
     for (var i = -1; i <= 1; i++) {
       for (var j = -1; j <= 1; j++) {
         if (!i && !j) continue;
-        var h = canyonTerrainH(cy.lat + i * dLat, cy.lng + j * dLng);
+        if (IS_MOB_PERF && i && j) continue;      // v3.0 모바일: 9점 → 5점(중심 + 상하좌우)
+        var h = airborneTerrainH(cy.lat + i * dLat, cy.lng + j * dLng);
         if (h > maxH) maxH = h;
       }
     }
-    if (maxH > 0) need = Math.max(need, maxH + CANYON_CLEARANCE);
+    if (maxH > 0) need = Math.max(need, maxH + AIRBORNE_CLEARANCE);
     return Math.round(need);
   }
-  function refreshCanyonSafety(cy) {
+  function refreshAirborneSafety(cy) {
     if (!cy || !sim || !sim.pos || sim.airport !== cy || sim.onGround || sim.crashed) return;
-    var alt = Math.max(cy.safeElev || cy.alt, canyonSafeAlt(cy));
+    var alt = Math.max(cy.safeElev || cy.alt, airborneSafeAlt(cy));
     if (alt > cy.safeElev) cy.safeElev = alt;
     try {
       var c = C.Cartographic.fromCartesian(sim.pos);
@@ -886,10 +944,12 @@ body.view-cockpit #canopy{display:block}
       }
     } catch (e) {}
   }
-  function scheduleCanyonSafety(cy) {
+  function scheduleAirborneSafety(cy) {
     if (!cy) return;
-    [500, 1500, 3500, 7000].forEach(function (ms) {
-      setTimeout(function () { refreshCanyonSafety(cy); }, ms);
+    // v3.0: 지형 안전 재확인은 1~2회만 — 타일 로더에 9점 쿼리 폭풍을 일으키지 않는다
+    var sched = IS_MOB_PERF ? [900, 3200] : [500, 1500, 3500, 7000];
+    sched.forEach(function (ms) {
+      setTimeout(function () { refreshAirborneSafety(cy); }, ms);
     });
     // 비동기 정밀 지형 샘플링 (ArcGIS / Cesium World Terrain) — 타일 로드 후에도 지하 스폰 방지
     if (!viewer || terrainMode === 'ellipsoid' || terrainMode === 'loading') return;
@@ -899,7 +959,11 @@ body.view-cockpit #canopy{display:block}
     var mode0 = terrainMode;
     var offs = [[0, 0]];
     var dLat = 0.008, dLng = 0.008 / Math.max(0.2, Math.cos(toRad(cy.lat)));
-    for (var i = -1; i <= 1; i++) for (var j = -1; j <= 1; j++) if (i || j) offs.push([i * dLat, j * dLng]);
+    for (var i = -1; i <= 1; i++) for (var j = -1; j <= 1; j++) {
+      if (!i && !j) continue;
+      if (IS_MOB_PERF && i && j) continue;        // v3.0 모바일: 비동기 샘플도 5점만
+      offs.push([i * dLat, j * dLng]);
+    }
     var carts = offs.map(function (o) { return C.Cartographic.fromDegrees(cy.lng + o[1], cy.lat + o[0]); });
     var pr; try { pr = C.sampleTerrainMostDetailed(tp, carts); } catch (e) { return; }
     Promise.resolve(pr).then(function (res) {
@@ -909,9 +973,9 @@ body.view-cockpit #canopy{display:block}
         var hh = res[k] && res[k].height;
         if (typeof hh === 'number' && isFinite(hh) && hh > maxH) maxH = hh;
       }
-      if (isFinite(maxH) && maxH + CANYON_CLEARANCE > (cy.safeElev || cy.alt)) {
-        cy.safeElev = Math.round(maxH + CANYON_CLEARANCE);
-        refreshCanyonSafety(cy);
+      if (isFinite(maxH) && maxH + AIRBORNE_CLEARANCE > (cy.safeElev || cy.alt)) {
+        cy.safeElev = Math.round(maxH + AIRBORNE_CLEARANCE);
+        refreshAirborneSafety(cy);
       }
     }).catch(function () {});
   }
@@ -1151,13 +1215,19 @@ body.view-cockpit #canopy{display:block}
       } catch (e0) {}
     }
 
-    // --- 렌더링 · 모바일 최적화 ---
-    viewer.resolutionScale = Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.3 : 2.0);
-    scene.globe.maximumScreenSpaceError = IS_MOBILE ? 2.4 : 1.9;
-    scene.globe.tileCacheSize = IS_MOBILE ? 140 : 220;
-    scene.globe.preloadSiblings = true;
-    scene.globe.preloadAncestors = true;
-    scene.globe.loadingDescendantLimit = IS_MOBILE ? 4 : 6;
+    // --- 렌더링 · 모바일 최적화 (v3.0: 실효 DPR 1.0 · 지형 타일 부담 대폭 축소) ---
+    if (IS_MOB_PERF) {
+      var dprNow = Math.max(1, window.devicePixelRatio || 1);
+      viewer.resolutionScale = 1.0 / dprNow;      // v3.0: 실효 DPR 1.0 고정 — 3x DPR 폰의 9배 픽셀 렌더 제거
+    } else {
+      viewer.resolutionScale = Math.min(window.devicePixelRatio || 1, 2.0);
+    }
+    scene.globe.maximumScreenSpaceError = IS_MOB_PERF ? 4.0 : 1.9;
+    scene.globe.tileCacheSize = IS_MOB_PERF ? 60 : 220;
+    scene.globe.preloadSiblings = !IS_MOB_PERF;
+    scene.globe.preloadAncestors = !IS_MOB_PERF;
+    scene.globe.loadingDescendantLimit = IS_MOB_PERF ? 2 : 6;
+    if (IS_MOB_PERF) { try { viewer.shadows = false; viewer.terrainShadows = C.ShadowMode.DISABLED; } catch (eSh) {} }
     scene.backgroundColor = C.Color.fromCssColorString('#3a6fae');
     scene.globe.baseColor = C.Color.fromCssColorString('#0b3560');
     scene.globe.enableLighting = false;
@@ -1170,9 +1240,12 @@ body.view-cockpit #canopy{display:block}
       scene.fog.screenSpaceErrorFactor = 2.0;
     }
     scene.skyAtmosphere.show = true;
-    if (DBG.indexOf('nohdr') < 0) {
+    if (DBG.indexOf('nohdr') < 0 && !IS_MOB_PERF) {
       scene.highDynamicRange = true;
       if (scene.postProcessStages && scene.postProcessStages.fxaa) scene.postProcessStages.fxaa.enabled = true;
+    } else {
+      scene.highDynamicRange = false;                     // v3.0 모바일: HDR·FXAA·무거운 후처리 OFF
+      try { if (scene.postProcessStages && scene.postProcessStages.fxaa) scene.postProcessStages.fxaa.enabled = false; } catch (eFx) {}
     }
     scene.screenSpaceCameraController.enableInputs = false;
     setupCinematic();
@@ -1333,9 +1406,9 @@ body.view-cockpit #canopy{display:block}
   function applyTerrainSSE() {
     if (!scene) return;
     if (LOWQ) { scene.globe.maximumScreenSpaceError = 12; return; }
-    if (terrainMode === 'ellipsoid') scene.globe.maximumScreenSpaceError = IS_MOBILE ? 2.4 : 1.9;
-    else if (terrainMode === 'ion') scene.globe.maximumScreenSpaceError = IS_MOBILE ? 3.6 : 3.2;
-    else scene.globe.maximumScreenSpaceError = IS_MOBILE ? 3.2 : 2.8;
+    if (terrainMode === 'ellipsoid') scene.globe.maximumScreenSpaceError = IS_MOB_PERF ? 4.0 : 1.9;
+    else if (terrainMode === 'ion') scene.globe.maximumScreenSpaceError = IS_MOB_PERF ? 4.5 : 3.2;
+    else scene.globe.maximumScreenSpaceError = IS_MOB_PERF ? 4.0 : 2.8;   // v3.0: 모바일 지형 SSE 4 — 협곡에서 초고해상도 타일 갈아끼우기 방지
   }
   function useEllipsoidTerrain() {
     if (!viewer) return;
@@ -1440,7 +1513,7 @@ body.view-cockpit #canopy{display:block}
     }
   }
   function refreshSafeElevFromRendered(airport) {
-    if (!airport || airport.isCanyon || terrainMode === 'ellipsoid' || terrainMode === 'loading') return;
+    if (!airport || airport.isAirborne || terrainMode === 'ellipsoid' || terrainMode === 'loading') return;
     var pts = sampleRunwayPoints(airport), maxH = -Infinity, got = 0;
     for (var i = 0; i < pts.length; i++) {
       var h = terrainRenderedHeightAt(pts[i].lat, pts[i].lng);
@@ -1451,7 +1524,7 @@ body.view-cockpit #canopy{display:block}
     if (target > (airport.safeElev || airport.elev) + 0.05) setAirportSafeElev(airport, target);
   }
   function sampleAirportTerrainDetailed(airport) {
-    if (!airport || airport.isCanyon || !viewer || terrainMode === 'ellipsoid' || terrainMode === 'loading') return;
+    if (!airport || airport.isAirborne || !viewer || terrainMode === 'ellipsoid' || terrainMode === 'loading') return;
     if (!C || typeof C.sampleTerrainMostDetailed !== 'function') return;
     var tp = null;
     try { tp = viewer.terrainProvider; } catch (e) {}
@@ -1477,7 +1550,7 @@ body.view-cockpit #canopy{display:block}
   }
   function scheduleSafeElevSampling(airport) {
     if (!airport) return;
-    if (airport.isCanyon) { scheduleCanyonSafety(airport); return; }
+    if (airport.isAirborne) { scheduleAirborneSafety(airport); return; }
     refreshSafeElevFromRendered(airport);
     sampleAirportTerrainDetailed(airport);
     [400, 1200, 2500, 5000, 9000, 15000].forEach(function (ms) {
@@ -1552,11 +1625,16 @@ body.view-cockpit #canopy{display:block}
       scheduleSafeElevSampling(currentAirportRef);
     }).catch(function (err) { ionFail('지형', err); });
     // --- Cesium OSM Buildings (asset 96188) ---
-    var tsP = C.Cesium3DTileset.fromIonAssetId(96188, { maximumScreenSpaceError: 32 });
+    var tsP = C.Cesium3DTileset.fromIonAssetId(96188, { maximumScreenSpaceError: 32, dynamicScreenSpaceError: true, skipLevelOfDetail: true });
     tsP.then(function (ts) {
       if (!viewer || viewer.isDestroyed()) { try { ts.destroy(); } catch (e) {} return; }
-      ts.maximumScreenSpaceError = 32;
-      try { ts.cacheBytes = 192 * 1024 * 1024; ts.maximumCacheOverflowBytes = 64 * 1024 * 1024; } catch (e) {}
+      ts.maximumScreenSpaceError = 32;                   // v3.0: 원거리 건물 타일 컷 (도시 로딩 2배 빠름 · 협곡은 건물 없음)
+      try { ts.dynamicScreenSpaceError = true; ts.skipLevelOfDetail = true; } catch (e) {}
+      try { ts.loadSiblings = !IS_MOB_PERF; } catch (e) {}
+      try {
+        ts.cacheBytes = (IS_MOB_PERF ? 96 : 192) * 1024 * 1024;
+        ts.maximumCacheOverflowBytes = (IS_MOB_PERF ? 32 : 64) * 1024 * 1024;
+      } catch (e) {}
       try { ts.shadows = C.ShadowMode.DISABLED; } catch (e) {}
       ts.show = true;
       osmTileset = ts;
@@ -2240,15 +2318,24 @@ body.view-cockpit #canopy{display:block}
    *  14. 비행 물리 (세미리얼 · 고정 스텝)
    * ============================================================ */
   function smoothstep01(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
-  function groundHeightAt(lat, lng, airport) {
+  /* v3.0: 같은 프레임 안에서 55m 이내 위치의 지형 높이는 1회만 샘플 (physStep 여러 스텝 → getHeight 1회) */
+  var _ghCache = { seq: -1, lat: 0, lng: 0, h: 0 };
+  function rawTerrainHeight(lat, lng) {
+    var seq = (typeof lap !== 'undefined' && lap) ? lap.seq : -1;
+    if (seq >= 0 && _ghCache.seq === seq && Math.abs(_ghCache.lat - lat) < 0.0005 && Math.abs(_ghCache.lng - lng) < 0.0005) return _ghCache.h;
     var h = 0;
-    if (scene && terrainMode !== 'ellipsoid') {
-      try {
-        var gh = scene.globe.getHeight(C.Cartographic.fromDegrees(lng, lat));
-        if (Number.isFinite(gh)) h = gh;
-      } catch (e) {}
-    }
-    if (airport && !airport.isCanyon) {
+    try {
+      var carto = sc.carto || (sc.carto = new C.Cartographic());
+      C.Cartographic.fromDegrees(lng, lat, 0, C.Ellipsoid.WGS84, carto);
+      var gh = scene.globe.getHeight(carto);
+      if (Number.isFinite(gh)) h = gh;
+    } catch (e) {}
+    _ghCache.seq = seq; _ghCache.lat = lat; _ghCache.lng = lng; _ghCache.h = h;
+    return h;
+  }
+  function groundHeightAt(lat, lng, airport) {
+    var h = (scene && terrainMode !== 'ellipsoid') ? rawTerrainHeight(lat, lng) : 0;
+    if (airport && !airport.isAirborne) {
       var base = (airport.safeElev != null) ? airport.safeElev : airport.elev;   // v2.3.1: 지형 위로 올린 평탄 데크 고도
       var d = haversineKm(lat, lng, airport.lat, airport.lng);
       if (d <= 4.0) {
@@ -2326,8 +2413,8 @@ body.view-cockpit #canopy{display:block}
     updateModels(true);
   }
 
-  /* ---------- v2.9 협곡 공중 스폰 (기어 UP · 순항 속도 · 지면 평탄화 없음) ---------- */
-  function placeInCanyon(cy) {
+  /* ---------- v3.0 공중 프리셋 스폰 — 협곡·세계 워프 공통 (기어 UP · 순항 속도 · 지면 평탄화 없음) ---------- */
+  function placeInAirborne(cy) {
     if (!cy) return;
     // 떠 있던 활주로 데크·조명·라벨은 모두 숨김
     AIRPORTS.forEach(function (ap) {
@@ -2340,7 +2427,7 @@ body.view-cockpit #canopy{display:block}
     });
     sim.airport = cy; sim.runway = null;
     currentAirportRef = cy;
-    var alt = canyonSafeAlt(cy);
+    var alt = airborneSafeAlt(cy);
     cy.safeElev = alt;
     sim.heading = cy.heading;
     sim.pos = C.Cartesian3.fromDegrees(cy.lng, cy.lat, alt);
@@ -2368,10 +2455,11 @@ body.view-cockpit #canopy{display:block}
     // 위치 배지 즉시 갱신 (지오코딩 대기 없음)
     if (geo.timer) { clearTimeout(geo.timer); geo.timer = null; }
     if (geo.abort) { try { geo.abort.abort(); } catch (e) {} geo.abort = null; }
-    geo.anchor = { lat: cy.lat, lng: cy.lng }; geo.lastName = cy.label; geo.lastKind = 'canyon';
-    setLocLabel(cy.label, 'canyon');
+    var locKind = cy.isWorld ? 'world' : 'canyon';
+    geo.anchor = { lat: cy.lat, lng: cy.lng }; geo.lastName = cy.label; geo.lastKind = locKind;
+    setLocLabel(cy.label, locKind);
     // 지형 타일이 늦게 로드돼도 절대 지하로 파묻히지 않게 재확인
-    scheduleCanyonSafety(cy);
+    scheduleAirborneSafety(cy);
   }
 
   function crash() {
@@ -2382,7 +2470,7 @@ body.view-cockpit #canopy{display:block}
     if (sim.vel) { sim.vel.x = 0; sim.vel.y = 0; sim.vel.z = 0; }
     sim.eng = 0; sim.abLevel = 0; sim.ab = false; sim.thr = 0;
     updateThrUI();
-    if (sim.airport && sim.airport.isCanyon) showToast('💥 추락! 잠시 후 협곡 진입 지점으로 복귀합니다', 1800);
+    if (sim.airport && sim.airport.isAirborne) showToast(sim.airport.isWorld ? '💥 추락! 잠시 후 워프 지점으로 복귀합니다' : '💥 추락! 잠시 후 협곡 진입 지점으로 복귀합니다', 1800);
     else showToast('💥 추락! 잠시 후 활주로로 복귀합니다', 1800);
   }
 
@@ -2390,9 +2478,9 @@ body.view-cockpit #canopy{display:block}
     if (!sim.pos) return;
     if (sim.crashed) {
       if (performance.now() > sim.respawnAt) {
-        if (sim.airport && sim.airport.isCanyon) {
-          placeInCanyon(sim.airport);
-          showToast(sim.airport.toast || '협곡 진입 지점으로 복귀했어요');
+        if (sim.airport && sim.airport.isAirborne) {
+          placeInAirborne(sim.airport);
+          showToast(sim.airport.toast || (sim.airport.isWorld ? '워프 지점으로 복귀했어요' : '협곡 진입 지점으로 복귀했어요'));
         } else {
           placeOnRunway(sim.airport, sim.runway);
           showToast('활주로로 복귀했어요 — 다시 이륙해 보세요');
@@ -3302,16 +3390,17 @@ body.view-cockpit #canopy{display:block}
   var muzzleEnt = null, muzzlePos = null, muzzleT = 0;
   var wpkTmp = null;
   var BLAST_SMOKE_N = 8;       // 폭발당 연기/먼지 퍼프 수 (v2.7: 💣은 지면 먼지 구름으로 재활용)
-  var DEBRIS_N_MSL = 48;       // v2.8: 🚀 미사일도 💣과 동일한 전술핵급 파편 48개 (20→48)
-  var DEBRIS_N_AGM = 48;       // v2.7: 💣 전술핵 파편 수 (26→48, 40+)
-  var DEBRIS_POOL = 120;       // v2.7: 파편 풀 상한 (재사용 — 메모리 누수 0)
+  var BLAST_ACTIVE_MAX = 2;    // v3.0: 동시 활성 폭발 최대 2개 (3번째 발사 시 가장 오래된 폭발 즉시 재활용 — 알파 빌보드 과다 누적 방지)
+  var DEBRIS_N_MSL = 20;       // v3.0: 전술핵 파편 48 → 20
+  var DEBRIS_N_AGM = 20;       // v3.0: 전술핵 파편 48 → 20
+  var DEBRIS_POOL = 44;        // v3.0: 파편 풀 상한 120 → 44 (재사용 — 메모리 누수 0)
   var BLAST_RINGS = 3;         // v2.7: 충격파 링 3중
-  var MUSH_PUFF_N = 40;        // v2.7: 버섯구름 퍼프 40개 = 줄기 12 + 왕관 20(테두리 14+꼭대기 6) + 하단 용융 스커트 8
-  var MUSH_STEM_N = 12;        // 0..11 줄기
-  var MUSH_CROWN_N = 20;       // 12..31 왕관
-  var MUSH_SKIRT_I = 32;       // 32..39 스커트
-  var CRATER_POOL = 18;        // v2.7: 영구 탄화 크레이터 링 버퍼
-  var DESTROY_ZONE_MAX = 16;   // v2.7: OSM 건물 파괴 구역 상한 (최신 16개)
+  var MUSH_PUFF_N = 14;        // v3.0: 버섯구름 퍼프 40 → 14 = 줄기 4 + 왕관 7(테두리 5+꼭대기 2) + 용융 스커트 3 (개별 크기 확대, 그리기 1/3)
+  var MUSH_STEM_N = 4;         // 0..3 줄기
+  var MUSH_CROWN_N = 7;        // 4..10 왕관
+  var MUSH_SKIRT_I = 11;       // 11..13 스커트
+  var CRATER_POOL = 8;         // v3.0: 영구 탄화 크레이터 링 버퍼 18 → 8
+  var DESTROY_ZONE_MAX = 8;    // v3.0: OSM 건물 파괴 구역 상한 16 → 8
   var destroyZones = [];       // { lon, lat, r }
   var osmStyleWarned = false;
   var craterSeq = 0;           // 크레이터 링 버퍼 다음 슬롯
@@ -3635,9 +3724,11 @@ body.view-cockpit #canopy{display:block}
         if (typeof lat !== 'number' || typeof lon !== 'number') return true;
         for (var k = 0; k < zs.length; k++) {
           var z = zs[k];
+          // v3.0: 미리 계산한 경계 상자로 범위 밖 건물은 즉시 통과 (cos/sqrt/할당 0)
+          if (lat < z.minLat || lat > z.maxLat || lon < z.minLon || lon > z.maxLon) continue;
           var dy = (lat - z.lat) * 111320;
-          var dx = (lon - z.lon) * 111320 * Math.cos(z.lat * Math.PI / 180);
-          if (dx * dx + dy * dy <= z.r * z.r) return false;
+          var dx = (lon - z.lon) * 111320 * z.cosLat;
+          if (dx * dx + dy * dy <= z.rSq) return false;
         }
         return true;
       } catch (err) { return true; }
@@ -3658,7 +3749,11 @@ body.view-cockpit #canopy{display:block}
   }
 
   function addDestroyZone(lng, lat, r) {
-    destroyZones.push({ lon: lng, lat: lat, r: r });
+    // v3.0: 경계 상자·cosLat·r² 사전 계산 (evaluate에서 삼각함수·제곱 없이 즉시 판정)
+    var cosLat = Math.cos(lat * Math.PI / 180);
+    var dLat = r / 111320, dLon = r / (111320 * Math.max(0.05, cosLat));
+    destroyZones.push({ lon: lng, lat: lat, r: r, cosLat: cosLat, rSq: r * r,
+      minLat: lat - dLat, maxLat: lat + dLat, minLon: lng - dLon, maxLon: lng + dLon });
     while (destroyZones.length > DESTROY_ZONE_MAX) destroyZones.shift();
     if (osmTileset) applyDestroyStyle();
   }
@@ -3677,7 +3772,7 @@ body.view-cockpit #canopy{display:block}
       for (i = 0; i < 3; i++) agmSlots.push(mkMissileSlot('agm'));
       for (i = 0; i < 36; i++) tracers.push(mkTracerSlot());
       for (i = 0; i < 28; i++) puffs.push(mkPuffSlot());
-      for (i = 0; i < 8; i++) blasts.push(mkBlastSlot());
+      for (i = 0; i < 4; i++) blasts.push(mkBlastSlot());     // v3.0: 폭발 슬롯 8 → 4 (동시 활성 최대 2)
       for (i = 0; i < DEBRIS_POOL; i++) debris.push(mkDebrisSlot());
       for (i = 0; i < CRATER_POOL; i++) craters.push(mkCraterSlot());
       if (wpnFx.fireTex) {
@@ -3967,11 +4062,16 @@ body.view-cockpit #canopy{display:block}
 
   function spawnBlast(pos, kind, ground, water) {
     if (!wpn.ready || !blasts.length) return;
-    var e = null, oldest = -1;
+    var e = null, oldest = -1, oldestSlot = null, activeN = 0;
     for (var i = 0; i < blasts.length; i++) {
-      if (!blasts[i].active) { e = blasts[i]; break; }
-      if (blasts[i].age > oldest) { oldest = blasts[i].age; e = blasts[i]; }
+      if (blasts[i].active) {
+        activeN++;
+        if (blasts[i].age > oldest) { oldest = blasts[i].age; oldestSlot = blasts[i]; }
+      } else if (!e) e = blasts[i];
     }
+    // v3.0: 동시 활성 폭발은 최대 2개 — 넘으면 가장 오래된 폭발 슬롯을 즉시 회수해 재사용
+    if (activeN >= BLAST_ACTIVE_MAX && oldestSlot) e = oldestSlot;
+    if (!e) e = oldestSlot;
     if (!e) return;
     // v2.8: 🚀 미사일도 💣 폭격과 동일한 전술핵급 폭발 (발사·비행 방식만 다름)
     var big = (kind === 'agm' || kind === 'msl');
@@ -4031,24 +4131,24 @@ body.view-cockpit #canopy{display:block}
       ensureNukeEntities(e);
       for (var mi = 0; mi < MUSH_PUFF_N; mi++) {
         var p = e.mushP[mi];
-        if (mi < MUSH_STEM_N) {
-          p.ang = Math.random() * Math.PI * 2; p.rf = 0.45 + 0.55 * Math.random();
-          p.yf = (mi + 0.5) / MUSH_STEM_N; p.sf = 0.86 + 0.38 * Math.random(); p.ph = Math.random() * 6.28; p.delay = 0.05 * mi;
-        } else if (mi < MUSH_SKIRT_I) {
-          var k = mi - MUSH_STEM_N;
-          if (k < 14) {                         // 왕관 바깥 테두리 14개
-            p.ang = (k / 14) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
+        if (mi < MUSH_STEM_N) {                 // 줄기 4개 — 원형으로 고르게 배치
+          p.ang = (mi / MUSH_STEM_N) * Math.PI * 2 + Math.random() * 0.9; p.rf = 0.5 + 0.5 * Math.random();
+          p.yf = (mi + 0.5) / MUSH_STEM_N; p.sf = 1.15 + 0.35 * Math.random(); p.ph = Math.random() * 6.28; p.delay = 0.05 * mi;
+        } else if (mi < MUSH_SKIRT_I) {         // 왕관 7개 = 테두리 5 + 꼭대기 2
+          var k = mi - MUSH_STEM_N, rimN = 5;
+          if (k < rimN) {
+            p.ang = (k / rimN) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
             p.rf = 0.84 + 0.16 * Math.random(); p.yf = 0.05 + 0.28 * Math.random();
-            p.sf = 0.86 + 0.38 * Math.random(); p.ph = Math.random() * 6.28; p.delay = 1.45 + k * 0.06;
-          } else {                             // 왕관 꼭대기 6개
-            p.ang = Math.random() * Math.PI * 2;
-            p.rf = 0.15 + 0.38 * Math.random(); p.yf = 0.70 + 0.30 * Math.random();
-            p.sf = 0.95 + 0.36 * Math.random(); p.ph = Math.random() * 6.28; p.delay = 1.55 + (k - 14) * 0.1;
+            p.sf = 1.15 + 0.35 * Math.random(); p.ph = Math.random() * 6.28; p.delay = 1.45 + k * 0.08;
+          } else {
+            p.ang = (k - rimN) * Math.PI + Math.random() * 1.2;
+            p.rf = 0.18 + 0.30 * Math.random(); p.yf = 0.70 + 0.30 * Math.random();
+            p.sf = 1.25 + 0.35 * Math.random(); p.ph = Math.random() * 6.28; p.delay = 1.55 + (k - rimN) * 0.12;
           }
-        } else {
+        } else {                                // 하단 용융 스커트 3개
           var ks = mi - MUSH_SKIRT_I;
           p.ang = (ks / (MUSH_PUFF_N - MUSH_SKIRT_I)) * Math.PI * 2 + (Math.random() - 0.5) * 0.3;
-          p.rf = 0.86 + 0.14 * Math.random(); p.yf = -0.18; p.sf = 1.05 + 0.4 * Math.random(); p.ph = Math.random() * 6.28; p.delay = 1.25 + ks * 0.09;
+          p.rf = 0.86 + 0.14 * Math.random(); p.yf = -0.18; p.sf = 1.25 + 0.4 * Math.random(); p.ph = Math.random() * 6.28; p.delay = 1.25 + ks * 0.12;
         }
       }
       if (e.mush) for (var m2 = 0; m2 < e.mush.length; m2++) e.mush[m2].show = false;
@@ -4402,7 +4502,7 @@ body.view-cockpit #canopy{display:block}
       }
     }
 
-    // 6) 버섯구름 퍼프 34개 (줄기 12 · 왕관 14 · 용융 스커트 8)
+    // 6) 버섯구름 퍼프 14개 (줄기 4 · 왕관 7 · 용융 스커트 3) — v3.0
     if (e.mush) {
       var fadeOut = clamp((e.life - A) / 5.0, 0, 1);
       for (var mi = 0; mi < e.mush.length; mi++) {
@@ -4421,7 +4521,7 @@ body.view-cockpit #canopy{display:block}
           mp.x = B.x + U.x * yy + D.x * (Math.cos(sa2) * p.rf * srad) + S.x * (Math.sin(sa2) * p.rf * srad);
           mp.y = B.y + U.y * yy + D.y * (Math.cos(sa2) * p.rf * srad) + S.y * (Math.sin(sa2) * p.rf * srad);
           mp.z = B.z + U.z * yy + D.z * (Math.cos(sa2) * p.rf * srad) + S.z * (Math.sin(sa2) * p.rf * srad);
-          msz = (140 + 170 * du) * p.sf * (0.86 + 0.22 * p.yf);
+          msz = (175 + 215 * du) * p.sf * (0.90 + 0.22 * p.yf);        // v3.0: 퍼프 14개 — 개별 크기 ×1.25
           var lit = clamp(1 - yy / (e.topH * 0.40), 0, 1) * clamp(1 - A / 2.4, 0, 1);
           var boilS = 0.03 * Math.sin(mt * 1.6 + p.ph);
           mcr = 0.46 + 0.26 * lit + boilS; mcg = 0.44 + 0.11 * lit + boilS; mcb = 0.43 + 0.02 * lit + boilS;
@@ -4434,7 +4534,7 @@ body.view-cockpit #canopy{display:block}
           mp.x = B.x + U.x * yy2 + D.x * (Math.cos(p.ang) * rad) + S.x * (Math.sin(p.ang) * rad);
           mp.y = B.y + U.y * yy2 + D.y * (Math.cos(p.ang) * rad) + S.y * (Math.sin(p.ang) * rad);
           mp.z = B.z + U.z * yy2 + D.z * (Math.cos(p.ang) * rad) + S.z * (Math.sin(p.ang) * rad);
-          msz = (180 + 175 * ce) * p.sf;
+          msz = (230 + 225 * ce) * p.sf;                               // v3.0: ×1.28
           var warmC = clamp(1 - mt / 2.0, 0, 1) * (1 - 0.68 * Math.max(0, p.yf));
           var br = 0.44 + 0.16 * Math.max(0, p.yf) + 0.07 * Math.sin(mt * 1.6 + p.ph) + 0.05 * (p.sf - 1.1);
           mcr = br + 0.42 * warmC; mcg = br * 0.95 + 0.18 * warmC; mcb = br * 0.94 + 0.02 * warmC;
@@ -4447,7 +4547,7 @@ body.view-cockpit #canopy{display:block}
           mp.x = B.x + U.x * yy3 + D.x * (Math.cos(p.ang) * rad2) + S.x * (Math.sin(p.ang) * rad2);
           mp.y = B.y + U.y * yy3 + D.y * (Math.cos(p.ang) * rad2) + S.y * (Math.sin(p.ang) * rad2);
           mp.z = B.z + U.z * yy3 + D.z * (Math.cos(p.ang) * rad2) + S.z * (Math.sin(p.ang) * rad2);
-          msz = (200 + 190 * se2) * p.sf;
+          msz = (255 + 240 * se2) * p.sf;                              // v3.0: ×1.27
           var heat2 = clamp(1 - mt / 4.6, 0, 1);
           mcr = 0.46 + 0.54 * heat2;
           mcg = 0.44 + 0.12 * heat2 + 0.06 * heat2 * (1 - heat2);
@@ -4680,6 +4780,7 @@ body.view-cockpit #canopy{display:block}
     if (!(dt > 0)) dt = 0.016;
     if (dt > 0.1) dt = 0.1;
     frames++;
+    lap.seq = (lap.seq || 0) + 1;          // v3.0: 프레임당 지형 샘플 캐시 키
     var ts = updateAbRamp(dt);
     lap.acc += dt * ts;
     var iter = 0;
@@ -4908,12 +5009,13 @@ body.view-cockpit #canopy{display:block}
     el.classList.remove('loading');
   }
   function updateLocationLabel(lat, lng) {
-    var cyNear = canyonNear(lat, lng);
+    var cyNear = airborneNear(lat, lng);
     if (cyNear) {
+      var locKind = cyNear.isWorld ? 'world' : 'canyon';
       if (geo.timer) { clearTimeout(geo.timer); geo.timer = null; }
       if (geo.abort) { try { geo.abort.abort(); } catch (e) {} geo.abort = null; }
-      geo.anchor = { lat: lat, lng: lng }; geo.lastName = cyNear.label; geo.lastKind = 'canyon';
-      setLocLabel(cyNear.label, 'canyon');
+      geo.anchor = { lat: lat, lng: lng }; geo.lastName = cyNear.label; geo.lastKind = locKind;
+      setLocLabel(cyNear.label, locKind);
       return;
     }
     var land = isLand(lat, lng);
@@ -5391,8 +5493,8 @@ body.view-cockpit #canopy{display:block}
   }
   function doReset() {
     if (!sim.airport) return;
-    if (sim.airport.isCanyon) {
-      placeInCanyon(sim.airport);
+    if (sim.airport.isAirborne) {
+      placeInAirborne(sim.airport);
       showToast(sim.airport.toast, 1800);
       return;
     }
@@ -5453,7 +5555,7 @@ body.view-cockpit #canopy{display:block}
   }
   function updateAirportUI() {
     var el = $('airportName');
-    if (el && sim.airport) el.textContent = (sim.airport.isCanyon ? sim.airport.flag + ' ' : '') + sim.airport.name;
+    if (el && sim.airport) el.textContent = (sim.airport.isAirborne ? sim.airport.flag + ' ' : '') + sim.airport.name;
   }
   function buildAirportList() {
     var box = $('airportList'); if (!box) return;
@@ -5475,6 +5577,14 @@ body.view-cockpit #canopy{display:block}
         '<small>' + cy.desc + ' · ' + fmtInt(cy.alt) + 'm · 방위 ' + cy.heading + '° · ' + Math.round(cy.speed * 3.6) + ' km/h</small></button>';
     });
     html += '</div></div>';
+    // v3.0: 🌍 세계 워프 프리셋 그룹 (2열 컴팩트 그리드)
+    html += '<div class="ap-block"><div class="ap-head">🌍 세계 워프 <small>공중 스폰 · 기어 UP · 순항 속도 · ' + WORLDS.length + '곳</small></div><div class="wGrid">';
+    WORLDS.forEach(function (wd, wi) {
+      var activeW = sim.airport === wd;
+      html += '<button class="rwBtn wBtn' + (activeW ? ' active' : '') + '" data-wd="' + wi + '">' + wd.flag + ' ' + wd.name +
+        '<small>' + wd.desc + ' · ' + fmtInt(wd.alt) + 'm</small></button>';
+    });
+    html += '</div></div>';
     box.innerHTML = html;
     var btns = box.querySelectorAll('.rwBtn[data-ap]');
     for (var i = 0; i < btns.length; i++) {
@@ -5490,9 +5600,18 @@ body.view-cockpit #canopy{display:block}
     for (var j = 0; j < cbtns.length; j++) {
       cbtns[j].addEventListener('click', function () {
         var cy = CANYONS[+this.dataset.cy];
-        placeInCanyon(cy);
+        placeInAirborne(cy);
         closeModals();
         showToast(cy.toast, 2400);
+      });
+    }
+    var wbtns = box.querySelectorAll('.wBtn');
+    for (var k = 0; k < wbtns.length; k++) {
+      wbtns[k].addEventListener('click', function () {
+        var wd = WORLDS[+this.dataset.wd];
+        placeInAirborne(wd);
+        closeModals();
+        showToast(wd.toast, 2400);
       });
     }
   }
@@ -5627,23 +5746,48 @@ body.view-cockpit #canopy{display:block}
     showToast(softShadow ? '🌑 부드러운 그림자 ON (근거리 260m · 프레임 부담 ↑)' : '🌑 부드러운 그림자 OFF', 1900);
   }
 
-  /* ---------- v2.3 한반도 위치 미니맵 팝업 (🗺️ 버튼) ---------- */
-  var mm = { open: false, canvas: null, trail: [], lastTrailAt: 0, lastDraw: 0 };
-  var MM_B = { latMin: 33.0, latMax: 39.2, lngMin: 124.0, lngMax: 131.0 };
+  /* ---------- v3.0 세계 지도 미니맵 팝업 (🗺️ 버튼) — 🌍 세계 ↔ 🇰🇷 한국 ----------
+   * 대륙 윤곽은 Natural Earth 110m(퍼블릭 도메인) 단순화 폴리곤을 내장하고 오프스크린 캔버스에 1회만 그려 캐시.
+   * 외부 타일 요청 0 · 매 프레임 비용 0 (팝업 열림 시 220ms 간격 drawImage 1회). */
+  var MM_WORLD = [[107,77,114.1,75.8,109.4,74.2,123.2,73,123.3,73.7,127,73.6,131.3,70.8,132.3,71.8,139.9,71.5,139.1,72.4,140.5,72.8,149.5,72.2,153,70.8,159,70.9,160.9,69.4,167.8,69.6,169.6,68.7,170.8,69,170,69.7,170.5,70.1,178.6,69.4,180,69,180,65,177.4,64.6,179.5,62.6,173.7,61.7,170.3,59.9,168.9,60.6,163.5,59.9,162,58.2,163.2,57.6,162.1,54.9,160.4,54.3,160,53.2,158.5,53,156.8,51,155.4,55.4,155.9,56.8,163.7,61.1,164.5,62.6,160.1,60.5,159.3,61.8,156.7,61.4,154.2,59.8,155,59.1,151.3,58.8,151.3,59.5,149.8,59.7,142.2,59,135.1,54.7,138.2,53.8,139.9,54.2,141.4,52.2,140.1,48.4,138.2,46.3,134.9,43.4,132.3,43.3,127.5,39.8,129.5,36.8,129.1,35.1,126.5,34.4,126.1,36.7,126.9,36.9,124.7,38.1,125.3,39.6,121.1,38.9,122.2,40.4,121.6,40.9,118,39.2,117.5,38.7,118.9,37.4,122.4,37.5,119.2,34.9,121.9,31.7,121.3,30.7,122.1,29.8,121.7,28.2,118.7,24.5,115.9,22.8,110.8,21.4,110.4,20.3,108.5,21.7,105.9,19.8,109.3,13.4,109.2,11.7,105.2,8.6,105.1,9.9,100.1,13.4,99.2,9.2,103,5.5,104.2,1.3,101.4,2.8,100.1,6.5,98.5,8.4,98.3,7.8,98.8,11.4,97.2,16.9,95.4,15.7,94.2,16,94.3,18.2,91.4,22.8,90.5,22.8,90.3,21.8,87,21.5,86.5,20.2,80.3,15.9,79.9,10.4,77.5,8,73.5,16,72.6,21.4,70.5,20.9,66.4,25.4,57.4,25.7,56.5,27.1,54.7,26.5,51.5,27.9,50.1,30.1,48,30,50.8,24.8,51,26,51.6,25.8,51.8,24,54,24.1,56.4,26.4,56.8,24.2,59.8,22.3,57.8,20.2,57.7,18.9,55.3,17.2,48.7,14,43.5,12.6,42.6,16.8,39.1,21.3,38.5,23.7,34.6,28.1,34.9,29.5,33.9,27.6,32.4,29.9,35.5,23.1,36.9,22,37.5,18.6,43.3,12.4,42.7,11.7,44.6,10.4,51.1,12,51,10.6,47.7,4.2,40.3,-2.6,39.2,-4.7,38.8,-6.5,40.5,-10.8,40.8,-14.7,39.5,-16.7,34.8,-19.8,35.5,-24.1,32.6,-25.7,32.2,-28.8,28.2,-32.8,25.8,-33.9,19.6,-34.8,18.2,-33.9,18.2,-31.7,15.2,-27.1,14.3,-22.1,11.8,-18.1,11.8,-15.8,13.7,-10.7,11.9,-5,8.8,-1.1,9.4,3.7,8.5,4.8,5.9,4.3,4.3,6.3,-2,4.7,-9,4.8,-12.4,7.3,-16.6,12.2,-17.6,14.7,-16.1,18.1,-17,21.9,-14.4,26.3,-9.6,29.9,-9.3,32.6,-5.9,35.8,-2.2,35.2,1.5,36.6,9.5,37.4,11.1,36.9,10.3,33.8,19.1,30.3,20.1,32.2,21.5,32.8,28.9,30.9,31,31.6,33.8,31,36,34.6,36.2,36.7,27.6,36.7,26.2,39.5,29.2,41.2,33.5,42,38.3,40.9,41.7,42,36.7,45.2,39.1,47.3,35,46.3,36.3,45.1,33.9,44.4,32.5,45.3,33.3,46.1,30.7,46.6,27.7,42.6,28.8,41.1,26.4,40.2,24.9,40.9,23.7,40.7,23.9,40,22.6,40.3,24,37.7,23.1,37.9,23.2,36.4,22.5,36.4,19.4,40.3,19.5,41.7,13.1,45.7,12.3,45.4,12.6,44.1,18.5,40.2,16.9,40.4,17.1,38.9,16.1,38,15.4,40,8.9,44.4,6.5,43.1,3.1,43.1,3,41.9,0.8,41,0.1,38.7,-2.1,36.7,-5.4,35.9,-6.5,36.9,-8.9,36.9,-9.4,43,-1.4,44,-1.2,46,-4.6,48.7,-1.6,48.6,-1.9,49.8,1.3,50.1,4.7,53.1,8.1,53.5,8.8,54,8.1,55.5,8.5,57.1,10.6,57.7,10.9,56.5,9.7,55.5,10.9,54,19.7,54.4,21.3,55.2,21.6,57.4,24.1,57,24.4,58.4,23.3,59.2,29.1,60,22.9,59.8,21.3,60.7,21.5,63.2,25.4,65.1,23.9,66,22.2,65.7,21.4,64.4,17.8,62.7,17.1,61.3,18.8,60.1,16.8,58.7,15.9,56.1,12.9,55.4,10.4,59.5,8.4,58.3,5.7,58.6,5,62,10.5,64.5,14.8,67.8,24.5,71,28.2,71.2,31.3,70.5,30,70.2,31.1,69.6,40.3,67.9,41.1,66.8,40,66.3,33.2,66.6,34.8,65.9,34.9,64.4,37,63.8,36.5,64.8,37.2,65.1,39.6,64.5,40.4,64.8,39.8,65.5,42.1,66.5,43.9,66.1,44.5,66.8,43.5,68.6,46.3,68.3,46.8,67.7,45.6,67,46.3,66.7,53.7,68.9,54.5,68.8,53.5,68.2,58.8,68.9,59.9,68.3,61.1,68.9,60,69.5,60.6,69.9,68.5,68.1,69.2,68.6,66.9,69.5,66.7,71,69.2,72.8,72.6,72.8,71.8,71.4,72.8,70.4,72.6,69,73.7,68.4,71.3,66.3,72.4,66.2,75.1,67.8,74.9,69,73.6,69.6,74.4,70.6,73.1,71.4,74.9,72.1,74.7,72.8,75.7,72.3,75.3,71.3,76.4,71.2,75.9,71.9,77.6,72.3,81.5,71.8,80.5,73.6,86.8,73.9,86,74.5,87.2,75.1,100.8,76.4,104.4,77.7,106.1,77.4,104.7,77.1],[-90.5,69.5,-90.6,68.5,-89.2,69.3,-87.4,67.2,-85.6,68.8,-85.5,69.9,-82.6,69.7,-81.3,69.2,-82,68.1,-81.3,67.6,-83.3,66.4,-85.8,66.6,-87.3,64.8,-93.2,62,-94.7,58.9,-93.2,58.8,-92.3,57.1,-82.3,55.1,-82.1,53.3,-79.9,51.2,-78.6,52.6,-79.8,54.7,-76.5,56.5,-78.5,58.8,-77.3,59.9,-78.1,62.3,-73.8,62.4,-69.6,61.1,-69.3,59,-67.6,58.2,-64.6,60.3,-61.4,57,-61.8,56.3,-57.3,54.6,-55.8,53.3,-55.7,52.1,-60,50.2,-66.4,50.2,-71.1,46.8,-65.1,49.2,-64.2,48.7,-65.1,48.1,-64.5,46.2,-61.5,45.9,-60.5,47,-59.8,45.9,-65.4,43.5,-66.2,44.5,-64.4,45.3,-67.1,45.1,-70.7,43,-70,41.6,-73.7,40.9,-71.9,40.9,-74,40.8,-74.9,38.9,-75.5,39.5,-75.1,38.4,-75.9,37.2,-76.3,39.2,-76.3,38.1,-77,38.2,-75.7,35.6,-81.3,31.4,-80.1,26.9,-80.4,25.2,-81.7,25.9,-84.1,30.1,-89.2,30.3,-89.2,29.3,-90.2,29.1,-93.8,29.7,-96.6,28.3,-97.4,27.4,-97.9,22.4,-96.3,19.3,-94.4,18.1,-92,18.7,-90.8,19.3,-90.3,21,-87.1,21.5,-88.9,15.9,-83.4,15.3,-83.8,11.1,-81.4,8.8,-79.6,9.6,-76.8,8.6,-74.9,11.1,-71.8,12.4,-71.1,12.1,-71.9,11.4,-71.7,9.1,-71.4,11,-69.9,12.2,-68.2,10.6,-64.9,10.1,-61.9,10.7,-62.4,9.9,-57.1,6,-54,5.8,-51.3,4.2,-50,1.7,-50.4,-0.1,-48.6,-0.2,-48.6,-1.2,-47.8,-0.6,-44.9,-1.6,-44.6,-2.7,-40,-2.9,-35.6,-5.1,-34.7,-7.3,-35.1,-9,-38.7,-13.1,-39.3,-17.9,-40.9,-21.9,-47.6,-24.9,-48.9,-28.7,-53.8,-34.4,-56.2,-34.9,-58.4,-33.9,-56.8,-36.9,-59.2,-38.7,-62.3,-38.8,-62.7,-41,-65.1,-41.1,-65,-42.1,-63.5,-42.6,-65.2,-43.5,-65.6,-45,-67.3,-45.6,-67.6,-46.3,-65.6,-47.2,-66,-48.1,-69.1,-50.7,-68.2,-52.3,-70.8,-52.9,-71.4,-53.9,-74.9,-52.3,-75.6,-48.7,-74.1,-46.9,-75.6,-46.6,-74.4,-44.1,-73.2,-44.5,-72.7,-42.4,-74.3,-43.2,-73.2,-39.3,-73.6,-37.2,-71.4,-32.4,-70.2,-19.8,-71.5,-17.4,-76,-14.6,-79.8,-7.2,-81.2,-6.1,-81.4,-4.7,-79.8,-2.7,-81,-2.2,-80.9,-1.1,-77.1,3.8,-78.2,8.3,-79.6,8.9,-80.9,7.2,-85.7,9.9,-87.5,13.3,-91.2,13.9,-94.7,16.2,-96.6,15.7,-103.5,18.3,-105.5,19.9,-106,22.8,-113.9,31.6,-114.8,31.8,-114.7,30.2,-109.4,23.4,-110,22.8,-112.2,24.7,-112.3,26,-115.1,27.7,-114.2,28.6,-117.3,33,-120.6,34.6,-124.4,40.3,-123.9,45.5,-124.7,48.2,-123.1,48,-122.6,47.1,-122.8,49,-127.4,50.8,-127.9,52.3,-129.1,52.8,-134.1,58.1,-147.1,60.9,-151.7,59.2,-150.6,61.3,-154,59.4,-153.3,58.9,-154.2,58.1,-158.4,56,-164.8,54.4,-157.7,57.6,-157,58.9,-162,58.7,-161.9,59.6,-163.8,59.8,-166.1,61.5,-164.6,63.1,-160.8,63.8,-161.5,64.4,-160.8,64.8,-165,64.4,-168.1,65.7,-164.5,66.6,-161.7,66.1,-166.8,68.4,-156.6,71.4,-136.5,68.9,-128.1,70.5,-125.8,69.5,-124.4,70.2,-124.3,69.4,-121.5,69.8,-115.2,68.9,-113.9,68.4,-115.3,67.9,-108.9,67.4,-107.8,67.9,-108.8,68.3,-108.2,68.7,-106.2,68.8,-101.5,67.6,-98.4,67.8,-97.7,68.6,-96.1,68.2,-96.1,67.3,-94.2,69.1,-96.5,70.1,-96.4,71.2,-95.2,71.9,-92.9,71.3,-91.5,70.2,-92.4,69.7],[143.6,-13.8,145.4,-15,146.4,-19,148.8,-20.4,149.7,-22.3,150.7,-22.4,152.9,-25.3,153.6,-28.1,152.9,-31.6,150,-37.4,146.3,-39,145,-37.9,143.6,-38.8,140.6,-38,139.6,-36.1,138.1,-35.6,138.2,-34.4,136.8,-35.3,137.8,-32.9,136,-34.9,134.3,-32.6,131.3,-31.5,116.6,-35,115,-34.2,115.8,-32.2,113.3,-26.1,114.2,-26.3,113.4,-24.4,114.1,-21.8,114.2,-22.5,116.7,-20.7,120.9,-19.7,123,-16.4,123.9,-17.1,123.5,-16.6,125.7,-14.2,127.1,-13.8,129.6,-15,130.6,-12.5,132.6,-12.1,131.8,-11.3,136.5,-11.9,137,-12.4,135.5,-15,140.2,-17.7,141.7,-15,142.1,-11,143.6,-13.4],[-17.9,80,-19.7,78.8,-19.7,77.6,-18.5,77,-21.7,76.6,-19.8,76.1,-19.6,75.2,-20.7,75.2,-19.4,74.3,-23.6,73.3,-22.3,72.2,-24.8,72.3,-21.8,70.7,-25.5,71.4,-25.2,70.8,-26.4,70.2,-22.3,70.1,-39.8,65.5,-42.8,62.7,-42.4,61.9,-43.4,60.1,-44.8,60,-48.3,60.9,-51.6,63.6,-54,67.2,-50.9,69.9,-54.7,69.6,-54.4,70.8,-51.4,70.6,-55.8,71.7,-54.7,72.6,-58.6,75.5,-68.5,76.1,-71.4,77,-66.8,77.4,-73.3,78,-65.7,79.4,-67.1,80],[-86.6,73.2,-85.8,72.5,-82.3,73.8,-80.6,72.7,-80.7,72.1,-77.8,72.7,-67.9,70.1,-67,69.2,-68.8,68.7,-61.9,66.9,-63.9,65,-68,66.3,-65.3,64.4,-65,62.7,-68.8,63.7,-66.2,61.9,-74.8,64.7,-78.6,64.6,-77.9,65.3,-74,65.5,-72.9,67.7,-79,70.2,-81.3,69.7,-89.5,70.8,-88.5,71.2,-89.9,71.2,-89.4,73.1,-85.8,73.8],[134.1,-1.2,134.4,-2.8,135.5,-3.4,138.3,-1.7,144.6,-3.9,147.6,-6.1,147.2,-7.4,148.7,-9.1,150.8,-10.3,147.9,-10.1,144.7,-7.6,142.6,-9.3,139.1,-8.1,137.6,-8.4,138.7,-7.3,137.9,-5.4,133.7,-3.5,133,-4.1,132,-2.8,133.7,-2.2,130.5,-0.9,134,-0.8],[-114.2,73.1,-114.7,72.7,-111.1,72.5,-109.9,73,-108.2,71.7,-107.7,72.1,-108.4,73.1,-106.5,73.1,-104.5,71,-101,70,-102.7,69.5,-102.4,68.8,-113.3,68.5,-117.3,70,-112.4,70.4,-117.9,70.5,-116.1,71.3,-119.4,71.6,-115.2,73.3],[125.2,1.4,123.7,0.2,120.2,0.2,120.9,-1.4,123.3,-0.6,121.5,-1.9,123.2,-5.3,122.2,-5.3,122.7,-4.5,121.5,-4.6,121,-2.6,120.3,-2.9,120.4,-5.5,119.4,-5.4,119.5,-3.5,118.8,-2.8,120,0.6,125.1,1.6],[141,37.1,140.3,35.1,137.2,34.6,135.8,33.5,135.1,34.6,131,33.9,132,33.1,130.7,31,129.4,33.3,132.6,35.4,135.7,35.5,136.7,37.3,137.4,36.8,139.4,38.2,140.3,41.2,141.4,41.4,141.9,40,141,38.2],[-3,58.6,-4.1,57.6,-2,57.7,-3.1,56,1.7,52.7,1.4,51.3,-5.2,50,-3.4,51.4,-5.3,52,-4.2,52.3,-4.6,53.5,-2.9,54,-4.8,54.8,-5,55.8,-5.6,55.3,-6.1,56.8,-5,58.6,-4.2,58.6],[-56.1,50.7,-56.8,49.8,-53.5,49.2,-53.8,48.5,-53.1,48.7,-52.6,47.5,-53.1,46.7,-54.2,46.8,-54.2,47.8,-55.4,46.9,-56.3,47.6,-59.3,47.6,-57.4,50.7,-55.6,51.3],[117.9,1.8,119,0.9,117.8,0.8,116.1,-4,114.9,-4.1,113.3,-3.1,110.2,-2.9,109.1,1.3,113,3.1,116.7,6.9,119.2,5.4,117.3,3.2,118,2.3],[126.4,8.4,126.5,7.2,126.2,6.3,125.8,7.3,125.4,6.8,125.4,5.6,124.2,6.2,123.6,7.8,121.9,7.2,123.5,8.7,125.5,9,125.4,9.8,126.3,8.8],[-70.8,80,-76.9,79.3,-75.4,78.5,-79.8,77.2,-77.9,76.8,-80.6,76.2,-89.5,76.5,-87.8,77.2,-88.3,77.9,-85,77.5,-88,78.4,-85.1,79.3,-86.7,80],[50.1,-13.6,50.4,-15.7,49.7,-15.7,47.1,-24.9,45.4,-25.6,43.8,-24.5,43.3,-22.1,44.4,-20.1,44.4,-16.2,47.7,-14.6,49.2,-12,49.8,-12.9],[-14.5,66.5,-14.7,65.8,-13.6,65.1,-18.7,63.5,-22.8,64,-21.8,64.4,-24,64.9,-22.2,65.4,-24.3,65.6,-23.7,66.3,-20.6,65.7,-16.2,66.5],[143.9,44.2,145.3,44.4,145.5,43.3,143.2,42,141.6,42.7,141.1,41.6,140,41.6,139.8,42.6,141.4,43.4,142,45.6,143.1,44.5],[-175,66.6,-171.9,66.9,-169.9,66,-172.5,65.4,-173,64.3,-178.4,65.4,-178.7,66.1,-179.9,65.9,-180,65,-180,69,-174.9,67.2],[105.8,-5.9,102.6,-4.2,95.3,5.5,97.5,5.2,100.6,2.1,102.5,1.4,103.8,0.1,103.4,-0.7,106.1,-3.1,105.9,-4.3],[-79.7,22.8,-74.2,20.3,-75,19.9,-77.8,19.9,-77.1,20.4,-78.7,21.6,-81.8,22.6,-85,21.9,-83.3,23,-80.6,23.1],[143.6,50.7,144.7,49,143.2,49.3,142.6,47.9,143.5,46.1,142.7,46.7,142.1,46,141.7,53.3,142.7,54.4,143.2,51.8],[-108.2,76.2,-105.9,76,-106.3,75,-113.7,74.4,-111.8,75.2,-117.7,75.2,-115.4,76.5,-109.1,75.5,-110.5,76.4,-108.5,76.7],[173,-40.9,174.2,-41.3,173.1,-43.9,171.5,-44.2,169.3,-46.6,166.7,-46.2,167,-45.1,170.5,-43,172.8,-40.5],[174.6,-36.2,176.8,-37.9,178.5,-37.7,175.2,-41.7,174.9,-39.9,173.8,-39.5,174.7,-37.4,172.6,-34.5,174.3,-35.3],[121.3,18.5,122.2,18.5,122.5,17.1,121.7,14.3,124,13.8,124.1,12.5,120.6,13.9,119.9,16.4,120.7,18.5],[-100.4,73.8,-97.4,73.8,-98.1,73,-96.5,72.6,-96.7,71.7,-99.3,71.4,-102.5,72.5,-100.4,72.7,-101.5,73.4],[57.5,70.7,51.6,71.5,55.6,75.1,68.2,76.9,68.9,76.5,68.2,76.2,58.5,74.3,55.4,72.4,55.6,71.5],[-120.5,71.4,-123.1,70.9,-125.9,71.9,-123.9,73.7,-124.9,74.3,-121.5,74.4,-115.5,73.5,-120.5,71.8],[-98.5,76.7,-97.7,76.3,-98.2,75,-100.9,75.1,-100.9,75.6,-102.5,75.6,-102.6,76.3,-98.6,76.6],[-94.7,77.1,-89.2,75.6,-80.1,75.3,-81.9,74.4,-88.2,74.4,-92.4,74.8,-92.9,75.9,-96.7,77.2],[-67.8,-53.9,-65,-54.7,-69.2,-55.5,-74.7,-52.8,-71.1,-54.1,-69.3,-52.5,-68.2,-53.1],[108.6,-6.8,110.8,-6.5,115.7,-8.4,106.5,-7.4,105.4,-6.9,106.1,-5.9,108.5,-6.4],[-72.6,19.9,-68.3,18.6,-70.7,18.4,-71.4,17.6,-74.5,18.3,-72.3,18.7,-73.2,19.9],[-6.8,52.3,-10,51.8,-9.2,52.9,-9.7,53.9,-6.7,55.2,-5.7,54.6,-6,53.2],[152,-5.5,149.7,-6.3,148.4,-5.4,150.8,-5.5,151.5,-4.2,152.3,-4.9],[-85.2,65.7,-80.1,63.7,-83.1,64.1,-85.5,63.1,-87.2,63.5,-85.9,65.7],[-93.2,72.8,-95.4,72.1,-96,73.4,-94.5,74.1,-90.5,73.9,-92,73],[145.1,75.6,144.3,74.8,139,74.6,137,75.3,137.5,75.9,141.5,76.1],[145.4,-40.8,148.3,-40.9,147.9,-43.2,146,-43.5,144.7,-40.7],[81.2,6.2,79.9,6.8,80.1,9.8,81.8,7.5,81.6,6.5],[110.3,18.7,108.7,18.5,108.6,19.4,110.8,20.1,110.6,19.3],[121.2,22.8,120.7,22,120.1,23.6,121.5,25.3,121.8,24.4],[9.2,41.2,9.7,39.2,8.4,39.2,8.2,41,8.7,40.9],[-123.5,48.5,-128.1,50,-128.4,50.8,-125.8,50.3,-123.9,49.1],[-116.2,77.6,-117.1,76.5,-119.9,76.1,-122.9,76.1,-117.6,77.5],[-100.1,78.3,-105.2,78.4,-104.2,78.7,-105.5,79.3,-100.8,78.8],[18.3,79.7,21.5,79,15.9,76.8,10.4,79.7,17.2,80],[-87,79.7,-85.8,79.3,-90.8,78.2,-96.5,80,-87.4,80],[15.5,38.2,15.1,36.6,12.4,37.6,14.8,38.1],[-95.6,69.1,-99.8,69.4,-98.2,70.1,-96.3,69.5],[-76.3,73.1,-79.8,72.8,-80.8,73.7,-78.1,73.7],[105.1,78.3,99.4,77.9,102.1,79.3,105.4,78.7],[99.9,78.9,95,79,92.7,80,100.2,79.8],[27.3,80,23,79.4,18.1,80]];
+  var mm = { open: false, canvas: null, trail: [], lastTrailAt: 0, lastDraw: 0, mode: 'world', locked: false, bgWorld: null, bgKorea: null };
+  var MM_B = { latMin: 33.0, latMax: 39.2, lngMin: 124.0, lngMax: 131.0 };     // 🇰🇷 한국 확대
+  var MM_W = { latMin: -60.0, latMax: 80.0, lngMin: -180.0, lngMax: 180.0 };   // 🌍 세계 (등각원통)
+  function mmNormLon(lng) { return ((lng + 540) % 360) - 180; }
+  function mmInKorea(lat, lng) { return lat >= 32.5 && lat <= 41.5 && lng >= 122.5 && lng <= 132.5; }
   function mmProject(lat, lng, W, H) {
+    var B = (mm.mode === 'world') ? MM_W : MM_B;
     return [
-      (lng - MM_B.lngMin) / (MM_B.lngMax - MM_B.lngMin) * W,
-      (MM_B.latMax - lat) / (MM_B.latMax - MM_B.latMin) * H
+      (lng - B.lngMin) / (B.lngMax - B.lngMin) * W,
+      (B.latMax - lat) / (B.latMax - B.latMin) * H
     ];
   }
-  function drawMinimap() {
-    if (!mm.open) return;
-    var cv = mm.canvas || (mm.canvas = $('minimapCanvas'));
-    if (!cv) return;
-    var g = cv.getContext('2d'), W = cv.width, H = cv.height;
-    // 바다
+  function mmBuildWorldBg(W, H) {
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d');
     g.fillStyle = '#07182c'; g.fillRect(0, 0, W, H);
-    // 육지: 내장 Natural Earth 10m landmask 재사용
+    g.fillStyle = '#2c4d68';
+    for (var i = 0; i < MM_WORLD.length; i++) {
+      var r = MM_WORLD[i];
+      g.beginPath();
+      for (var j = 0; j < r.length; j += 2) {
+        var x = (r[j] - MM_W.lngMin) / (MM_W.lngMax - MM_W.lngMin) * W;
+        var y = (MM_W.latMax - r[j + 1]) / (MM_W.latMax - MM_W.latMin) * H;
+        if (j === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.closePath(); g.fill();
+    }
+    g.strokeStyle = 'rgba(140,190,255,.13)'; g.lineWidth = 1; g.setLineDash([4, 6]);
+    g.beginPath();
+    for (var la = -60; la <= 80; la += 20) { var yy = (MM_W.latMax - la) / 140 * H; g.moveTo(0, yy); g.lineTo(W, yy); }
+    for (var ln = -150; ln <= 180; ln += 30) { var xx = (ln + 180) / 360 * W; g.moveTo(xx, 0); g.lineTo(xx, H); }
+    g.stroke(); g.setLineDash([]);
+    return c;
+  }
+  function mmBuildKoreaBg(W, H) {
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d');
+    g.fillStyle = '#07182c'; g.fillRect(0, 0, W, H);
     var NX = 120, NY = 107;
     g.fillStyle = '#2c4d68';
     for (var iy = 0; iy < NY; iy++) {
@@ -5653,45 +5797,106 @@ body.view-cockpit #canopy{display:block}
         if (isLand(lat, lng) === true) g.fillRect(ix * W / NX, iy * H / NY, W / NX + 1.2, H / NY + 1.2);
       }
     }
-    // 옅은 위경도 격자
     g.strokeStyle = 'rgba(140,190,255,.13)'; g.lineWidth = 1; g.setLineDash([4, 6]);
     g.beginPath();
-    [35, 37].forEach(function (la) { var y = mmProject(la, 0, W, H)[1]; g.moveTo(0, y); g.lineTo(W, y); });
-    [126, 128, 130].forEach(function (ln) { var x = mmProject(0, ln, W, H)[0]; g.moveTo(x, 0); g.lineTo(x, H); });
+    [35, 37].forEach(function (la2) { var y = (MM_B.latMax - la2) / (MM_B.latMax - MM_B.latMin) * H; g.moveTo(0, y); g.lineTo(W, y); });
+    [126, 128, 130].forEach(function (ln2) { var x = (ln2 - MM_B.lngMin) / (MM_B.lngMax - MM_B.lngMin) * W; g.moveTo(x, 0); g.lineTo(x, H); });
     g.stroke(); g.setLineDash([]);
-    // 최근 비행 궤적 점선
+    return c;
+  }
+  function mmDot(g, x, y, col, r) {
+    g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  function drawMinimap() {
+    if (!mm.open) return;
+    var cv = mm.canvas || (mm.canvas = $('minimapCanvas'));
+    if (!cv) return;
+    var world = (mm.mode === 'world');
+    var W = 520, H = world ? 204 : 520;
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    var g = cv.getContext('2d');
+    if (world) {
+      if (!mm.bgWorld) mm.bgWorld = mmBuildWorldBg(W, H);
+      g.drawImage(mm.bgWorld, 0, 0);
+    } else {
+      if (!mm.bgKorea) mm.bgKorea = mmBuildKoreaBg(W, H);
+      g.drawImage(mm.bgKorea, 0, 0);
+    }
+    var B = world ? MM_W : MM_B;
+    // 최근 비행 궤적 (점선) — 경도가 크게 튀는 구간(반대편 대륙)은 선을 끊는다
     if (mm.trail.length > 1) {
-      g.strokeStyle = 'rgba(101,208,255,.8)'; g.lineWidth = 2; g.setLineDash([4, 5]);
+      g.strokeStyle = 'rgba(101,208,255,.8)'; g.lineWidth = world ? 1.5 : 2; g.setLineDash([4, 5]);
       g.beginPath();
+      var pen = false, prevLn = 0;
       for (var ti = 0; ti < mm.trail.length; ti++) {
-        var q = mmProject(clamp(mm.trail[ti][0], MM_B.latMin, MM_B.latMax), clamp(mm.trail[ti][1], MM_B.lngMin, MM_B.lngMax), W, H);
-        if (ti === 0) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]);
+        var tla = mm.trail[ti][0], tln = mmNormLon(mm.trail[ti][1]);
+        if (tla < B.latMin - 5 || tla > B.latMax + 5 || tln < B.lngMin - 5 || tln > B.lngMax + 5) { pen = false; continue; }
+        var q = mmProject(clamp(tla, B.latMin, B.latMax), clamp(tln, B.lngMin, B.lngMax), W, H);
+        if (pen && Math.abs(tln - prevLn) > 40) pen = false;
+        if (!pen) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]);
+        pen = true; prevLn = tln;
       }
       g.stroke(); g.setLineDash([]);
     }
-    // 공항 4곳 + 서울(강남)
-    g.font = '700 21px -apple-system, "Noto Sans KR", sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
-    AIRPORTS.forEach(function (ap) {
-      var p = mmProject(ap.lat, ap.lng, W, H);
-      g.fillStyle = '#86ffbf'; g.beginPath(); g.arc(p[0], p[1], 6.5, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#04121f'; g.beginPath(); g.arc(p[0], p[1], 2.3, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#dff5ff'; g.fillText(ap.icao, p[0] + 9, p[1] + 1);
-    });
-    (function () {
-      var p = mmProject(37.5009, 127.0489, W, H);
-      g.fillStyle = '#ffd84d'; g.beginPath(); g.arc(p[0], p[1], 4.5, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#ffe89a'; g.fillText('강남', p[0] + 8, p[1] - 10);
-    })();
+    var activePreset = sim.airport;
+    if (world) {
+      // 공항(대한민국) · 협곡 · 세계 워프 랜드마크 — 작은 점으로 전 세계에 표시
+      AIRPORTS.forEach(function (ap) {
+        var p = mmProject(ap.lat, mmNormLon(ap.lng), W, H);
+        mmDot(g, p[0], p[1], '#86ffbf', 3.4);
+      });
+      var pk = mmProject(37.5, 127.5, W, H);
+      g.font = '700 13px -apple-system, "Noto Sans KR", sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
+      g.fillStyle = '#9fe8c8'; g.fillText('한국', pk[0] + 7, pk[1] - 9);
+      CANYONS.forEach(function (cy) {
+        var p = mmProject(cy.lat, cy.lng, W, H);
+        mmDot(g, p[0], p[1], '#ffc454', 4);
+        if (activePreset === cy) { g.strokeStyle = '#ffc454'; g.lineWidth = 2; g.beginPath(); g.arc(p[0], p[1], 8, 0, Math.PI * 2); g.stroke(); }
+      });
+      WORLDS.forEach(function (wd) {
+        var p = mmProject(wd.lat, mmNormLon(wd.lng), W, H);
+        mmDot(g, p[0], p[1], '#65d0ff', 4);
+        if (activePreset === wd) {
+          g.strokeStyle = '#65d0ff'; g.lineWidth = 2; g.beginPath(); g.arc(p[0], p[1], 8, 0, Math.PI * 2); g.stroke();
+          g.fillStyle = '#eaf5ff'; g.font = '700 14px -apple-system, "Noto Sans KR", sans-serif';
+          g.fillText(wd.name, clamp(p[0] + 10, 4, W - 120), clamp(p[1] - 12, 10, H - 8));
+        }
+      });
+    } else {
+      // 🇰🇷 한국 확대 모드: 공항 4곳(ICAO) + 강남 + 국내 협곡
+      g.font = '700 21px -apple-system, "Noto Sans KR", sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
+      AIRPORTS.forEach(function (ap) {
+        var p = mmProject(ap.lat, ap.lng, W, H);
+        mmDot(g, p[0], p[1], '#86ffbf', 6.5);
+        mmDot(g, p[0], p[1], '#04121f', 2.3);
+        g.fillStyle = '#dff5ff'; g.fillText(ap.icao, p[0] + 9, p[1] + 1);
+      });
+      CANYONS.forEach(function (cy) {
+        if (cy.lat < MM_B.latMin || cy.lat > MM_B.latMax || cy.lng < MM_B.lngMin || cy.lng > MM_B.lngMax) return;
+        var p = mmProject(cy.lat, cy.lng, W, H);
+        mmDot(g, p[0], p[1], '#ffc454', 6.5);
+        mmDot(g, p[0], p[1], '#04121f', 2.3);
+        g.fillStyle = '#ffe2a6'; g.fillText(cy.name, p[0] + 9, p[1] + 1);
+      });
+      (function () {
+        var p = mmProject(37.5009, 127.0489, W, H);
+        mmDot(g, p[0], p[1], '#ffd84d', 4.5);
+        g.fillStyle = '#ffe89a'; g.fillText('강남', p[0] + 8, p[1] - 10);
+      })();
+    }
     // 내 비행기 실시간 위치 + 기수 방향 화살표
     if (sim.pos && C) {
       var c = C.Cartographic.fromCartesian(sim.pos);
-      var la = C.Math.toDegrees(c.latitude), ln = C.Math.toDegrees(c.longitude);
-      var pp = mmProject(clamp(la, MM_B.latMin, MM_B.latMax), clamp(ln, MM_B.lngMin, MM_B.lngMax), W, H);
-      g.save(); g.translate(pp[0], pp[1]); g.rotate(toRad(sim.heading || 0));
-      g.strokeStyle = 'rgba(255,90,77,.6)'; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, 14, 0, Math.PI * 2); g.stroke();
-      g.fillStyle = '#ff5a4d'; g.strokeStyle = '#ffffff'; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(0, -19); g.lineTo(12, 13); g.lineTo(0, 6); g.lineTo(-12, 13); g.closePath(); g.fill(); g.stroke();
-      g.restore();
+      var la = C.Math.toDegrees(c.latitude), ln = mmNormLon(C.Math.toDegrees(c.longitude));
+      if (la >= B.latMin - 0.5 && la <= B.latMax + 0.5 && ln >= B.lngMin - 0.5 && ln <= B.lngMax + 0.5) {
+        var pp = mmProject(clamp(la, B.latMin, B.latMax), clamp(ln, B.lngMin, B.lngMax), W, H);
+        var ar = world ? 0.78 : 1.0;   // 세계 지도에서는 아이콘을 살짝 작게
+        g.save(); g.translate(pp[0], pp[1]); g.scale(ar, ar); g.rotate(toRad(sim.heading || 0));
+        g.strokeStyle = 'rgba(255,90,77,.6)'; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, 14, 0, Math.PI * 2); g.stroke();
+        g.fillStyle = '#ff5a4d'; g.strokeStyle = '#ffffff'; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(0, -19); g.lineTo(12, 13); g.lineTo(0, 6); g.lineTo(-12, 13); g.closePath(); g.fill(); g.stroke();
+        g.restore();
+      }
     }
     // 하단 요약: 위도·경도·지역명·고도·속도
     var info = $('minimapInfo');
@@ -5700,25 +5905,35 @@ body.view-cockpit #canopy{display:block}
       var la2 = C.Math.toDegrees(c2.latitude), ln2 = C.Math.toDegrees(c2.longitude);
       var nmEl = $('locName');
       var nm = (nmEl && nmEl.textContent) || '';
-      info.textContent = la2.toFixed(2) + '°N ' + ln2.toFixed(2) + '°E · ' + nm + ' · ' + fmtInt(sim.altMSL || 0) + 'm · ' + Math.round(sim.V * 3.6) + ' km/h';
+      info.textContent = Math.abs(la2).toFixed(2) + '°' + (la2 >= 0 ? 'N' : 'S') + ' ' +
+        Math.abs(ln2).toFixed(2) + '°' + (ln2 >= 0 ? 'E' : 'W') + ' · ' + nm + ' · ' +
+        fmtInt(sim.altMSL || 0) + 'm · ' + Math.round(sim.V * 3.6) + ' km/h';
     }
+    var ttl = $('mmTitle'); if (ttl) ttl.textContent = world ? '🗺️ 세계 지도 · 현재 위치' : '🗺️ 한국 상공 · 현재 위치';
+    var tgb = $('mmModeBtn'); if (tgb) tgb.textContent = world ? '🇰🇷 한국' : '🌍 세계';
   }
   function updateMinimap(force) {
     if (!mm.open) return;
     var now = performance.now();
     if (!force && now - mm.lastDraw < 220) return;
-    mm.lastDraw = now;
     if (sim.pos && C) {
       var c = C.Cartographic.fromCartesian(sim.pos);
       var la = C.Math.toDegrees(c.latitude), ln = C.Math.toDegrees(c.longitude);
+      // 사용자가 직접 토글하지 않았으면: 한국 영공 안 = 🇰🇷 한국 확대, 밖 = 🌍 세계 지도
+      if (!mm.locked) {
+        var want = mmInKorea(la, ln) ? 'korea' : 'world';
+        if (mm.mode !== want) { mm.mode = want; force = true; }
+      }
       if (!mm.trail.length || now - mm.lastTrailAt > 1000) {
         mm.lastTrailAt = now;
         mm.trail.push([la, ln]);
-        if (mm.trail.length > 40) mm.trail.shift();
+        if (mm.trail.length > 60) mm.trail.shift();
       }
     }
+    mm.lastDraw = now;
     drawMinimap();
   }
+  function setMinimapMode(m) { mm.mode = (m === 'korea') ? 'korea' : 'world'; mm.locked = true; mm.lastDraw = 0; drawMinimap(); }
   function openMinimap() {
     var ov = $('minimapOverlay'); if (!ov) return;
     mm.open = true; ov.classList.add('open'); ov.setAttribute('aria-hidden', 'false');
@@ -5798,6 +6013,8 @@ body.view-cockpit #canopy{display:block}
     if (mmc) mmc.addEventListener('click', function (e) { e.stopPropagation(); closeMinimap(); });
     var mmo = $('minimapOverlay');
     if (mmo) mmo.addEventListener('pointerdown', function (e) { if (e.target === mmo) closeMinimap(); });
+    var mmb = $('mmModeBtn');
+    if (mmb) mmb.addEventListener('click', function (e) { e.stopPropagation(); setMinimapMode(mm.mode === 'world' ? 'korea' : 'world'); });
 
     var closeBtns = document.querySelectorAll('[data-close]');
     for (var i = 0; i < closeBtns.length; i++) closeBtns[i].addEventListener('click', closeModals);
@@ -5908,7 +6125,9 @@ body.view-cockpit #canopy{display:block}
         engPct: sim.eng / AC.T_MIL * 100, abLevel: sim.abLevel, view: viewMode,
         pitchTrim: sim.pitchTrim, arcade: pitchArcade, fov: (camera && camera.frustum) ? toDeg(camera.frustum.fov) : 0,
         airport: sim.airport && sim.airport.id, runway: sim.runway && sim.runway.label,
-        canyon: (sim.airport && sim.airport.isCanyon) ? sim.airport.id : null,
+        canyon: (sim.airport && sim.airport.isCanyon && !sim.airport.isWorld) ? sim.airport.id : null,
+        world: (sim.airport && sim.airport.isWorld) ? sim.airport.id : null,
+        airborne: (sim.airport && sim.airport.isAirborne) ? sim.airport.id : null,
         locLabel: ($('locName') && $('locName').textContent) || '',
         gearShown: !!(gearModel && gearModel.show),
         ion: ionStatus, terrain: terrainMode, source: source, fps: fps,
@@ -5924,6 +6143,9 @@ body.view-cockpit #canopy{display:block}
         safeElev: sim.airport ? sim.airport.safeElev : null,
         elev: sim.airport ? sim.airport.elev : null,
         mmOpen: !!mm.open,
+        mmMode: mm.mode, mmLocked: !!mm.locked, dprScale: viewer ? viewer.resolutionScale : null,
+        mobPerf: IS_MOB_PERF, globeSSE: scene ? scene.globe.maximumScreenSpaceError : null,
+        blastMax: BLAST_ACTIVE_MAX, mushPuffs: MUSH_PUFF_N, debrisPool: DEBRIS_POOL, craterPool: CRATER_POOL,
         // v2.4 검증 필드
         soundOn: audio.on, audioState: audio.ctx ? audio.ctx.state : 'none',
         masterGain: audio.master ? audio.master.gain.value : 0,
@@ -5980,11 +6202,27 @@ body.view-cockpit #canopy{display:block}
     // v2.9 검증용: 협곡 프리셋으로 공중 스폰
     placeCanyon: function (id) {
       var cy = CANYONS.filter(function (c) { return c.id === id; })[0] || CANYONS[0];
-      placeInCanyon(cy);
+      placeInAirborne(cy);
+      return true;
+    },
+    // v3.0 검증용: 세계 워프 프리셋으로 공중 스폰
+    placeWorld: function (id) {
+      var wd = WORLDS.filter(function (c) { return c.id === id; })[0] || WORLDS[0];
+      placeInAirborne(wd);
+      return true;
+    },
+    placeAirborne: function (id) {
+      var ab = AIRBORNE.filter(function (c) { return c.id === id; })[0] || AIRBORNE[0];
+      placeInAirborne(ab);
       return true;
     },
     canyonsInfo: function () {
-      return CANYONS.map(function (c) {
+      return AIRBORNE.map(function (c) {
+        return { id: c.id, name: c.name, isWorld: !!c.isWorld, lat: c.lat, lng: c.lng, alt: c.alt, safeElev: c.safeElev, heading: c.heading, speed: c.speed, throttle: c.throttle };
+      });
+    },
+    worldsInfo: function () {
+      return WORLDS.map(function (c) {
         return { id: c.id, name: c.name, lat: c.lat, lng: c.lng, alt: c.alt, safeElev: c.safeElev, heading: c.heading, speed: c.speed, throttle: c.throttle };
       });
     },
