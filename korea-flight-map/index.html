@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
-<title>대한민국 비행 시뮬레이터 · Korea Flight Sim v2.7</title>
+<title>대한민국 비행 시뮬레이터 · Korea Flight Sim v2.8</title>
 <style>
 :root{
   --sat: env(safe-area-inset-top, 0px);
@@ -549,7 +549,7 @@ body.view-cockpit #canopy{display:block}
       <ul class="mlist">
         <li><b>폰(가로)</b> — 왼쪽 세로 <b>스로틀</b>(IDLE↔MAX) · <b>AB</b> 애프터버너 토글 · 오른쪽 <b>조향 스틱</b>(아래로 당김=기수↑, 위로 밂=기수↓, 좌우=롤) · <b>🛑</b> 브레이크(누르는 동안). 활주로 리셋은 화면 버튼 없이 <b>PC R</b> 또는 <b>설정 → 🛬 활주로로 리셋</b>.</li>
         <li><b>PC</b> — <b>W/S</b> 스로틀 · <b>Shift</b> AB(누르는 동안) · <b>↓</b> 기수↑ / <b>↑</b> 기수↓ · <b>←/→</b> 또는 <b>A/D</b> 롤 · <b>Space</b>(지상) 브레이크 · <b>X</b> 공중 에어브레이크 · <b>V</b> 시점 전환 · <b>R</b> 리셋 · <b>M</b> 소리</li>
-        <li><b>무장</b> — 화면 <b>왼쪽 아래</b> <b>🔫</b> 기관총(꾹 누르면 연사) · <b>🚀</b> 미사일(직사) · <b>💣</b> 폭격 미사일(노란 CCIP 조준점으로 유도·대형 폭발) · <b>🔄</b> 재장전. PC: <b>G</b>(꾹) 기관총 · <b>F</b> 또는 공중 <b>Space</b> 미사일 · <b>B</b> 폭격 · <b>T</b> 재장전. 탄이 떨어지면 자동으로 재장전돼요. <b>360° 자유 기동</b>: 스틱을 끝까지 당기면 수직 루프, 좌우로 끝까지 기울이면 배럴롤이 그대로 이어집니다(배면비행 중에는 자동 수평이 개입하지 않아요).</li>
+        <li><b>무장</b> — 화면 <b>왼쪽 아래</b> <b>🔫</b> 기관총(꾹 누르면 연사) · <b>🚀</b> 미사일(직사·전술핵급 폭발) · <b>💣</b> 폭격 미사일(노란 CCIP 조준점으로 유도·대형 폭발) · <b>🔄</b> 재장전. PC: <b>G</b>(꾹) 기관총 · <b>F</b> 또는 공중 <b>Space</b> 미사일 · <b>B</b> 폭격 · <b>T</b> 재장전. 탄이 떨어지면 자동으로 재장전돼요. <b>360° 자유 기동</b>: 스틱을 끝까지 당기면 수직 루프, 좌우로 끝까지 기울이면 배럴롤이 그대로 이어집니다(배면비행 중에는 자동 수평이 개입하지 않아요).</li>
         <li><b>이륙</b>: 스로틀 MAX 또는 AB → 70 kt 넘으면 스틱을 아래로 당겨(기수 11°) → 약 160 kt에서 양력이 무게를 넘으면 자동 이륙. <b>착륙</b>: 완만히 접지(하강 7 m/s 미만, 뱅크 22° 미만) 후 브레이크. <b>실속</b>: 받음각 22° 넘으면 양력이 떨어지고 기수가 떨어져요. <b>자동 안정</b>: 스틱을 놓으면 날개가 자동으로 수평을 잡고 기수 자세를 유지해요.</li>
       </ul>
     </div>
@@ -573,7 +573,7 @@ body.view-cockpit #canopy{display:block}
 <!-- 스플래시 -->
 <div id="splash">
   <div class="spinner"></div>
-  <div id="splashTitle">✈️ 대한민국 비행 시뮬레이터 v2.7</div>
+  <div id="splashTitle">✈️ 대한민국 비행 시뮬레이터 v2.8</div>
   <div id="splashStep">엔진 불러오는 중…</div>
   <div id="splashErr">
     <div id="splashErrMsg" class="mnote">3D 엔진을 불러오지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.</div>
@@ -3147,7 +3147,7 @@ body.view-cockpit #canopy{display:block}
   var muzzleEnt = null, muzzlePos = null, muzzleT = 0;
   var wpkTmp = null;
   var BLAST_SMOKE_N = 8;       // 폭발당 연기/먼지 퍼프 수 (v2.7: 💣은 지면 먼지 구름으로 재활용)
-  var DEBRIS_N_MSL = 20;       // v2.7: 🚀 미사일 파편 수 (14→20)
+  var DEBRIS_N_MSL = 48;       // v2.8: 🚀 미사일도 💣과 동일한 전술핵급 파편 48개 (20→48)
   var DEBRIS_N_AGM = 48;       // v2.7: 💣 전술핵 파편 수 (26→48, 40+)
   var DEBRIS_POOL = 120;       // v2.7: 파편 풀 상한 (재사용 — 메모리 누수 0)
   var BLAST_RINGS = 3;         // v2.7: 충격파 링 3중
@@ -3432,10 +3432,10 @@ body.view-cockpit #canopy{display:block}
     return k;
   }
 
-  function stampCrater(lng, lat, h, r, nuke) {
+  function stampCrater(lng, lat, h, r, nuke, kind) {
     if (!craters.length) return null;
     var k = craters[craterSeq % CRATER_POOL]; craterSeq++;
-    k.active = true; k.age = 0; k.nuke = !!nuke; k.kind = nuke ? 'agm' : 'msl';
+    k.active = true; k.age = 0; k.nuke = !!nuke; k.kind = kind || (nuke ? 'agm' : 'msl');
     k.lat = lat; k.lng = lng; k.h = h; k.r = r; k.ringDur = nuke ? 10 : 6;
     C.Cartesian3.fromDegrees(lng, lat, h + 1.4, C.Ellipsoid.WGS84, k.bodyPos);
     C.Cartesian3.fromDegrees(lng, lat, h + 2.0, C.Ellipsoid.WGS84, k.ringPos);
@@ -3668,16 +3668,11 @@ body.view-cockpit #canopy{display:block}
     var water = !!(hit && hit.water);
     spawnBlast(s.pos, kind, ground, water);
     var dist = C.Cartesian3.distance(s.pos, sim.pos);
-    triggerBlastFlash(dist, kind === 'agm', kind === 'agm');
-    if (kind === 'agm') {
-      playNukeBlast(dist);
-      addShake(4.5 * Math.pow(clamp(1 - dist / 6500, 0, 1), 1.2));
-      wpn.impacts.agm++;
-    } else {
-      playExplosion(1, dist);
-      addShake(1.5 * Math.pow(clamp(1 - dist / 2400, 0, 1), 1.5));
-      wpn.impacts.msl++;
-    }
+    // v2.8: 🚀 미사일도 💣 폭격과 동일한 전술핵급 폭발 (화이트아웃 플래시·핵폭발음·강한 카메라 셰이크)
+    triggerBlastFlash(dist, true, true);
+    playNukeBlast(dist);
+    addShake(4.5 * Math.pow(clamp(1 - dist / 6500, 0, 1), 1.2));
+    if (kind === 'agm') wpn.impacts.agm++; else wpn.impacts.msl++;
     s.trailFade = 0.36;
     if (s.body && s.body.show) s.body.show = false;
   }
@@ -3823,15 +3818,16 @@ body.view-cockpit #canopy{display:block}
       if (blasts[i].age > oldest) { oldest = blasts[i].age; e = blasts[i]; }
     }
     if (!e) return;
-    var big = kind === 'agm';
+    // v2.8: 🚀 미사일도 💣 폭격과 동일한 전술핵급 폭발 (발사·비행 방식만 다름)
+    var big = (kind === 'agm' || kind === 'msl');
     e.active = true; e.age = 0; e.big = big; e.nuke = big; e.water = !!water; e.ground = !!ground; e.kind = kind;
-    e.life = big ? 22.0 : 7.8;            // v2.7: 💣 버섯구름 22초 잔류 (🚀 7.8초)
+    e.life = big ? 22.0 : 7.8;            // v2.8: 🚀·💣 모두 버섯구름 22초 잔류
     C.Cartesian3.clone(pos, e.pos); C.Cartesian3.clone(pos, e.base);
     C.Cartesian3.normalize(C.Cartesian3.clone(pos, e.upW), e.upW);
     var c = C.Cartographic.fromCartesian(pos);
     e.h = c.height; e.lat = C.Math.toDegrees(c.latitude); e.lng = C.Math.toDegrees(c.longitude);
     if (big) {
-      // v2.7 💣 전술핵 파라미터
+      // v2.8 💣·🚀 공통 전술핵 파라미터
       e.topH = 1000 + Math.random() * 300;      // 버섯구름 정상 1,000~1,300 m
       e.capR = 320 + Math.random() * 110;       // 왕관 반경 320~430 m (퍼프 포함 지름 ~1,000 m)
       e.craterR = 220 + Math.random() * 80;     // 220~300 m
@@ -3842,7 +3838,7 @@ body.view-cockpit #canopy{display:block}
       e.smokeRise = 30;
       e.debrisN = DEBRIS_N_AGM;
     } else {
-      // v2.7 🚀 미사일 — 화구·연기·파편 확대
+      // (v2.8 폴백 전용 — 현재 모든 미사일이 위 전술핵 파라미터 사용)
       e.rFire = [26, 200];
       e.ringR = [230, 0, 0];
       e.smokeSize = [22, 150];
@@ -3903,9 +3899,9 @@ body.view-cockpit #canopy{display:block}
       if (e.mush) for (var m2 = 0; m2 < e.mush.length; m2++) e.mush[m2].show = false;
     }
     // v2.7: 영구 크레이터 + OSM 건물 파괴 구역 (땅에 착탄한 경우만, 바다는 물보라 유지)
-    if (ground && !water) stampCrater(e.lng, e.lat, e.h, e.craterR, big);
-    if (ground) addDestroyZone(e.lng, e.lat, big ? e.craterR * 1.15 : e.craterR * 1.4);
-    // v2.7: 파편·스파크 발사 (🚀 20개 · 💣 48개)
+    if (ground && !water) stampCrater(e.lng, e.lat, e.h, e.craterR, big, kind);
+    if (ground) addDestroyZone(e.lng, e.lat, big ? e.craterR * 1.15 : e.craterR * 1.4);   // v2.8: 🚀·💣 모두 craterR×1.15
+    // v2.8: 파편·스파크 발사 (🚀·💣 모두 48개)
     spawnDebris(pos, e.debrisN, big, e.upW, water, ground);
   }
 
@@ -5976,9 +5972,10 @@ body.view-cockpit #canopy{display:block}
       var gp = C.Cartesian3.fromDegrees(lng, lat, gh + 1.2);
       spawnBlast(gp, k, true, water);
       var dist = sim.pos ? C.Cartesian3.distance(gp, sim.pos) : 99999;
-      triggerBlastFlash(dist, k === 'agm', k === 'agm');
-      if (k === 'agm') { playNukeBlast(dist); addShake(4.5 * Math.pow(clamp(1 - dist / 6500, 0, 1), 1.2)); wpn.impacts.agm++; }
-      else { playExplosion(1, dist); addShake(1.5 * Math.pow(clamp(1 - dist / 2400, 0, 1), 1.5)); wpn.impacts.msl++; }
+      // v2.8: 🚀·💣 모두 전술핵급 (화이트아웃 플래시·핵폭발음·강한 카메라 셰이크)
+      triggerBlastFlash(dist, true, true);
+      playNukeBlast(dist); addShake(4.5 * Math.pow(clamp(1 - dist / 6500, 0, 1), 1.2));
+      if (k === 'agm') wpn.impacts.agm++; else wpn.impacts.msl++;
       return { lat: lat, lng: lng, h: gh, water: water, zones: destroyZones.length, craters: countActive(craters) };
     },
     cratersInfo: function () {
