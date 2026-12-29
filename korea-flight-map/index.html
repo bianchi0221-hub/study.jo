@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
-<title>대한민국 비행 시뮬레이터 · Korea Flight Sim v2.8</title>
+<title>대한민국 비행 시뮬레이터 · Korea Flight Sim v2.9</title>
 <style>
 :root{
   --sat: env(safe-area-inset-top, 0px);
@@ -320,6 +320,9 @@ body.view-cockpit #canopy{display:block}
 .rwBtn small{display:block;font-size:10px;font-weight:600;color:var(--dim);margin-top:2px}
 .rwBtn.active{border-color:rgba(101,208,255,.7);background:rgba(59,130,246,.28)}
 .rwBtn:active{transform:scale(.98)}
+/* v2.9 협곡 출격 프리셋 */
+.cyBtn{border-color:rgba(255,196,84,.5);background:rgba(255,170,60,.12)}
+.cyBtn.active{border-color:rgba(255,196,84,.9);background:rgba(255,170,60,.32)}
 
 /* ============ 스플래시 ============ */
 #splash{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;
@@ -561,19 +564,19 @@ body.view-cockpit #canopy{display:block}
   </div>
 </div>
 
-<!-- 공항 선택 모달 -->
-<div id="airportModal" class="modal" role="dialog" aria-modal="true" aria-label="출발 공항 선택">
+<!-- 공항 · 협곡 선택 모달 -->
+<div id="airportModal" class="modal" role="dialog" aria-modal="true" aria-label="출발 공항·협곡 선택">
   <div class="card">
-    <h2>🛫 출발 활주로 <button class="xbtn" data-close="airportModal" aria-label="닫기">✕</button></h2>
+    <h2>🛫 출발 활주로 · 🏔️ 협곡 출격 <button class="xbtn" data-close="airportModal" aria-label="닫기">✕</button></h2>
     <div id="airportList"></div>
-    <p class="mnote" style="margin-top:4px">활주로를 고르면 그 활주로 시작점에 정지 상태로 배치돼요.</p>
+    <p class="mnote" style="margin-top:4px">활주로를 고르면 시작점에 정지 상태로, 🏔️ 협곡을 고르면 공중에서 기어를 올리고 순항 속도로 협곡 안에 바로 진입해요.</p>
   </div>
 </div>
 
 <!-- 스플래시 -->
 <div id="splash">
   <div class="spinner"></div>
-  <div id="splashTitle">✈️ 대한민국 비행 시뮬레이터 v2.8</div>
+  <div id="splashTitle">✈️ 대한민국 비행 시뮬레이터 v2.9</div>
   <div id="splashStep">엔진 불러오는 중…</div>
   <div id="splashErr">
     <div id="splashErrMsg" class="mnote">3D 엔진을 불러오지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.</div>
@@ -815,6 +818,103 @@ body.view-cockpit #canopy{display:block}
       ap._detailMaxH = -Infinity;
     });
   })();
+
+  /* ============================================================
+   *  3-b. v2.9 협곡 출격 프리셋 (공중 스폰 · 활주로 없음 · 지형 평탄화 없음)
+   * ============================================================ */
+  var CANYON_CLEARANCE = 120;          // 스폰 지점 지형(주변 900m 격자 최고점) 위 최소 여유 m — 절대 지하 스폰 금지
+  var CANYONS = [
+    { id: 'canyon-us', name: '그랜드캐니언', flag: '🇺🇸', desc: '미국 콜로라도강 협곡',
+      lat: 36.1069, lng: -112.1129, alt: 2380, heading: 250, speed: 220, throttle: 0.78,
+      label: '🇺🇸 그랜드캐니언 · 콜로라도강 협곡', toast: '🇺🇸 그랜드캐니언 협곡 진입!', radiusKm: 70 },
+    { id: 'canyon-kr', name: '설악산 계곡', flag: '🇰🇷', desc: '천불동 · 대청봉 계곡',
+      lat: 38.155, lng: 128.485, alt: 1150, heading: 225, speed: 210, throttle: 0.78,
+      label: '🇰🇷 설악산 계곡 · 천불동', toast: '🇰🇷 설악산 계곡 진입!', radiusKm: 35 },
+    { id: 'canyon-ch', name: '알프스 협곡', flag: '🇨🇭', desc: '라우터브루넨 계곡 · 융프라우',
+      lat: 46.5935, lng: 7.9091, alt: 1700, heading: 180, speed: 210, throttle: 0.78,
+      label: '🇨🇭 라우터브루넨 계곡 · 융프라우', toast: '🇨🇭 알프스 협곡 진입!', radiusKm: 30 }
+  ];
+  CANYONS.forEach(function (cy) {
+    cy.isCanyon = true;
+    cy.elev = cy.alt;
+    cy.safeElev = cy.alt;
+    cy.runways = [];
+    cy.full = cy.flag + ' ' + cy.name + ' (' + cy.desc + ')';
+    cy._meshMaxH = -Infinity; cy._detailMaxH = -Infinity;
+  });
+  function canyonNear(lat, lng) {
+    var best = null, bd = 1e9;
+    for (var i = 0; i < CANYONS.length; i++) {
+      var cy = CANYONS[i];
+      var d = haversineKm(lat, lng, cy.lat, cy.lng);
+      if (d <= cy.radiusKm && d < bd) { bd = d; best = cy; }
+    }
+    return best;
+  }
+  function canyonTerrainH(lat, lng) {
+    var h = terrainRenderedHeightAt(lat, lng);
+    return h == null ? 0 : h;
+  }
+  function canyonSafeAlt(cy) {
+    var need = cy.alt;
+    var maxH = canyonTerrainH(cy.lat, cy.lng);
+    var dLat = 0.008, dLng = 0.008 / Math.max(0.2, Math.cos(toRad(cy.lat)));
+    for (var i = -1; i <= 1; i++) {
+      for (var j = -1; j <= 1; j++) {
+        if (!i && !j) continue;
+        var h = canyonTerrainH(cy.lat + i * dLat, cy.lng + j * dLng);
+        if (h > maxH) maxH = h;
+      }
+    }
+    if (maxH > 0) need = Math.max(need, maxH + CANYON_CLEARANCE);
+    return Math.round(need);
+  }
+  function refreshCanyonSafety(cy) {
+    if (!cy || !sim || !sim.pos || sim.airport !== cy || sim.onGround || sim.crashed) return;
+    var alt = Math.max(cy.safeElev || cy.alt, canyonSafeAlt(cy));
+    if (alt > cy.safeElev) cy.safeElev = alt;
+    try {
+      var c = C.Cartographic.fromCartesian(sim.pos);
+      if (c.height < alt - 0.5) {
+        c.height = alt;
+        sim.pos = C.Cartographic.toCartesian(c, C.Ellipsoid.WGS84, sim.pos);
+        sim.altMSL = alt;
+        var lat = C.Math.toDegrees(c.latitude), lng = C.Math.toDegrees(c.longitude);
+        sim.groundH = groundHeightAt(lat, lng, sim.airport);
+        sim.agl = alt - sim.groundH;
+        updateModels(true);
+      }
+    } catch (e) {}
+  }
+  function scheduleCanyonSafety(cy) {
+    if (!cy) return;
+    [500, 1500, 3500, 7000].forEach(function (ms) {
+      setTimeout(function () { refreshCanyonSafety(cy); }, ms);
+    });
+    // 비동기 정밀 지형 샘플링 (ArcGIS / Cesium World Terrain) — 타일 로드 후에도 지하 스폰 방지
+    if (!viewer || terrainMode === 'ellipsoid' || terrainMode === 'loading') return;
+    if (!C || typeof C.sampleTerrainMostDetailed !== 'function') return;
+    var tp = null; try { tp = viewer.terrainProvider; } catch (e) {}
+    if (!tp) return;
+    var mode0 = terrainMode;
+    var offs = [[0, 0]];
+    var dLat = 0.008, dLng = 0.008 / Math.max(0.2, Math.cos(toRad(cy.lat)));
+    for (var i = -1; i <= 1; i++) for (var j = -1; j <= 1; j++) if (i || j) offs.push([i * dLat, j * dLng]);
+    var carts = offs.map(function (o) { return C.Cartographic.fromDegrees(cy.lng + o[1], cy.lat + o[0]); });
+    var pr; try { pr = C.sampleTerrainMostDetailed(tp, carts); } catch (e) { return; }
+    Promise.resolve(pr).then(function (res) {
+      if (!res || terrainMode !== mode0) return;
+      var maxH = -Infinity;
+      for (var k = 0; k < res.length; k++) {
+        var hh = res[k] && res[k].height;
+        if (typeof hh === 'number' && isFinite(hh) && hh > maxH) maxH = hh;
+      }
+      if (isFinite(maxH) && maxH + CANYON_CLEARANCE > (cy.safeElev || cy.alt)) {
+        cy.safeElev = Math.round(maxH + CANYON_CLEARANCE);
+        refreshCanyonSafety(cy);
+      }
+    }).catch(function () {});
+  }
 
   var LANDMARKS = [
     { t: '인천국제공항 ICN', lat: 37.4602, lng: 126.4407, size: 1.0 },
@@ -1340,7 +1440,7 @@ body.view-cockpit #canopy{display:block}
     }
   }
   function refreshSafeElevFromRendered(airport) {
-    if (!airport || terrainMode === 'ellipsoid' || terrainMode === 'loading') return;
+    if (!airport || airport.isCanyon || terrainMode === 'ellipsoid' || terrainMode === 'loading') return;
     var pts = sampleRunwayPoints(airport), maxH = -Infinity, got = 0;
     for (var i = 0; i < pts.length; i++) {
       var h = terrainRenderedHeightAt(pts[i].lat, pts[i].lng);
@@ -1351,7 +1451,7 @@ body.view-cockpit #canopy{display:block}
     if (target > (airport.safeElev || airport.elev) + 0.05) setAirportSafeElev(airport, target);
   }
   function sampleAirportTerrainDetailed(airport) {
-    if (!airport || !viewer || terrainMode === 'ellipsoid' || terrainMode === 'loading') return;
+    if (!airport || airport.isCanyon || !viewer || terrainMode === 'ellipsoid' || terrainMode === 'loading') return;
     if (!C || typeof C.sampleTerrainMostDetailed !== 'function') return;
     var tp = null;
     try { tp = viewer.terrainProvider; } catch (e) {}
@@ -1377,6 +1477,7 @@ body.view-cockpit #canopy{display:block}
   }
   function scheduleSafeElevSampling(airport) {
     if (!airport) return;
+    if (airport.isCanyon) { scheduleCanyonSafety(airport); return; }
     refreshSafeElevFromRendered(airport);
     sampleAirportTerrainDetailed(airport);
     [400, 1200, 2500, 5000, 9000, 15000].forEach(function (ms) {
@@ -2147,7 +2248,7 @@ body.view-cockpit #canopy{display:block}
         if (Number.isFinite(gh)) h = gh;
       } catch (e) {}
     }
-    if (airport) {
+    if (airport && !airport.isCanyon) {
       var base = (airport.safeElev != null) ? airport.safeElev : airport.elev;   // v2.3.1: 지형 위로 올린 평탄 데크 고도
       var d = haversineKm(lat, lng, airport.lat, airport.lng);
       if (d <= 4.0) {
@@ -2225,6 +2326,54 @@ body.view-cockpit #canopy{display:block}
     updateModels(true);
   }
 
+  /* ---------- v2.9 협곡 공중 스폰 (기어 UP · 순항 속도 · 지면 평탄화 없음) ---------- */
+  function placeInCanyon(cy) {
+    if (!cy) return;
+    // 떠 있던 활주로 데크·조명·라벨은 모두 숨김
+    AIRPORTS.forEach(function (ap) {
+      var g = airportGroups[ap.id];
+      if (!g) return;
+      g.layers.forEach(function (l) { l.show = false; });
+      (g.decks || []).forEach(function (d) { if (d.body) d.body.show = false; if (d.top) d.top.show = false; });
+      g.lights.forEach(function (c) { c.show = false; });
+      g.labels.forEach(function (e) { e.show = false; });
+    });
+    sim.airport = cy; sim.runway = null;
+    currentAirportRef = cy;
+    var alt = canyonSafeAlt(cy);
+    cy.safeElev = alt;
+    sim.heading = cy.heading;
+    sim.pos = C.Cartesian3.fromDegrees(cy.lng, cy.lat, alt);
+    sim.onGround = false; sim.crashed = false; sim.landRoll = 0; sim.respawnAt = 0;
+    sim.thr = cy.throttle; sim.ab = false; sim.abOn = false; sim.eng = cy.throttle * AC.T_MIL; sim.abLevel = 0;
+    sim.pitch = 0; sim.roll = 0; sim.pitchDeg = 0; sim.rollDeg = 0; sim.pitchTrim = 0;
+    sim.p = 0; sim.qUp = 0; sim.r = 0;
+    sim.alpha = 0; sim.beta = 0; sim.gLoad = 1; sim.stalled = false;
+    setAxesHPR(sim.heading, 0, 0);
+    C.Cartesian3.multiplyByScalar(sim.fwd, cy.speed, sim.vel);
+    sim.V = cy.speed;
+    sim.groundH = groundHeightAt(cy.lat, cy.lng, sim.airport);
+    sim.agl = alt - sim.groundH; sim.altMSL = alt;
+    camState.init = false;
+    if (camFx) { camFx.rampT = -1; camFx.abPrev = false; camFx.timeScale = 1; camFx.lowPass = 0; camFx.shake = 0; camFx.lagNow = 0; }
+    resetFlightFx();
+    resetWeapons();
+    mm.trail.length = 0; mm.lastTrailAt = 0;
+    input.stickX = 0; input.stickY = 0; input.rollT = 0; input.pitchT = 0; input.rollS = 0; input.pitchS = 0;
+    sim.brakeBtn = false; sim.brake = false;
+    resetStickKnob();
+    updateThrUI();
+    updateAirportUI();
+    updateModels(true);
+    // 위치 배지 즉시 갱신 (지오코딩 대기 없음)
+    if (geo.timer) { clearTimeout(geo.timer); geo.timer = null; }
+    if (geo.abort) { try { geo.abort.abort(); } catch (e) {} geo.abort = null; }
+    geo.anchor = { lat: cy.lat, lng: cy.lng }; geo.lastName = cy.label; geo.lastKind = 'canyon';
+    setLocLabel(cy.label, 'canyon');
+    // 지형 타일이 늦게 로드돼도 절대 지하로 파묻히지 않게 재확인
+    scheduleCanyonSafety(cy);
+  }
+
   function crash() {
     if (sim.crashed) return;
     sim.crashed = true;
@@ -2233,15 +2382,21 @@ body.view-cockpit #canopy{display:block}
     if (sim.vel) { sim.vel.x = 0; sim.vel.y = 0; sim.vel.z = 0; }
     sim.eng = 0; sim.abLevel = 0; sim.ab = false; sim.thr = 0;
     updateThrUI();
-    showToast('💥 추락! 잠시 후 활주로로 복귀합니다', 1800);
+    if (sim.airport && sim.airport.isCanyon) showToast('💥 추락! 잠시 후 협곡 진입 지점으로 복귀합니다', 1800);
+    else showToast('💥 추락! 잠시 후 활주로로 복귀합니다', 1800);
   }
 
   function physStep(h) {
     if (!sim.pos) return;
     if (sim.crashed) {
       if (performance.now() > sim.respawnAt) {
-        placeOnRunway(sim.airport, sim.runway);
-        showToast('활주로로 복귀했어요 — 다시 이륙해 보세요');
+        if (sim.airport && sim.airport.isCanyon) {
+          placeInCanyon(sim.airport);
+          showToast(sim.airport.toast || '협곡 진입 지점으로 복귀했어요');
+        } else {
+          placeOnRunway(sim.airport, sim.runway);
+          showToast('활주로로 복귀했어요 — 다시 이륙해 보세요');
+        }
       }
       return;
     }
@@ -4753,6 +4908,14 @@ body.view-cockpit #canopy{display:block}
     el.classList.remove('loading');
   }
   function updateLocationLabel(lat, lng) {
+    var cyNear = canyonNear(lat, lng);
+    if (cyNear) {
+      if (geo.timer) { clearTimeout(geo.timer); geo.timer = null; }
+      if (geo.abort) { try { geo.abort.abort(); } catch (e) {} geo.abort = null; }
+      geo.anchor = { lat: lat, lng: lng }; geo.lastName = cyNear.label; geo.lastKind = 'canyon';
+      setLocLabel(cyNear.label, 'canyon');
+      return;
+    }
     var land = isLand(lat, lng);
     if (land === false) {
       if (geo.timer) { clearTimeout(geo.timer); geo.timer = null; }
@@ -5227,7 +5390,13 @@ body.view-cockpit #canopy{display:block}
     var mrb = $('modalResetBtn'); if (mrb) mrb.addEventListener('click', function (e) { e.stopPropagation(); closeModals(); doReset(); });
   }
   function doReset() {
-    if (!sim.airport || !sim.runway) return;
+    if (!sim.airport) return;
+    if (sim.airport.isCanyon) {
+      placeInCanyon(sim.airport);
+      showToast(sim.airport.toast, 1800);
+      return;
+    }
+    if (!sim.runway) return;
     placeOnRunway(sim.airport, sim.runway);
     showToast(sim.airport.full + ' ' + sim.runway.label + ' 활주로로 리셋', 1800);
   }
@@ -5284,7 +5453,7 @@ body.view-cockpit #canopy{display:block}
   }
   function updateAirportUI() {
     var el = $('airportName');
-    if (el && sim.airport) el.textContent = sim.airport.name;
+    if (el && sim.airport) el.textContent = (sim.airport.isCanyon ? sim.airport.flag + ' ' : '') + sim.airport.name;
   }
   function buildAirportList() {
     var box = $('airportList'); if (!box) return;
@@ -5298,8 +5467,16 @@ body.view-cockpit #canopy{display:block}
       });
       html += '</div></div>';
     });
+    // v2.9: 협곡 출격 프리셋 그룹
+    html += '<div class="ap-block"><div class="ap-head">🏔️ 협곡 출격 <small>공중 스폰 · 기어 UP · 순항 속도 · 지형 위 안전 고도</small></div><div class="ap-rw">';
+    CANYONS.forEach(function (cy, ci) {
+      var activeC = sim.airport === cy;
+      html += '<button class="rwBtn cyBtn' + (activeC ? ' active' : '') + '" data-cy="' + ci + '">' + cy.flag + ' ' + cy.name +
+        '<small>' + cy.desc + ' · ' + fmtInt(cy.alt) + 'm · 방위 ' + cy.heading + '° · ' + Math.round(cy.speed * 3.6) + ' km/h</small></button>';
+    });
+    html += '</div></div>';
     box.innerHTML = html;
-    var btns = box.querySelectorAll('.rwBtn');
+    var btns = box.querySelectorAll('.rwBtn[data-ap]');
     for (var i = 0; i < btns.length; i++) {
       btns[i].addEventListener('click', function () {
         var ap = AIRPORTS[+this.dataset.ap], rw = ap.runways[+this.dataset.rw];
@@ -5307,6 +5484,15 @@ body.view-cockpit #canopy{display:block}
         placeOnRunway(ap, rw);
         closeModals();
         showToast(ap.full + ' ' + rw.le + ' 활주로 (방위 ' + Math.round(rw.bearing) + '°)로 이동', 2400);
+      });
+    }
+    var cbtns = box.querySelectorAll('.cyBtn');
+    for (var j = 0; j < cbtns.length; j++) {
+      cbtns[j].addEventListener('click', function () {
+        var cy = CANYONS[+this.dataset.cy];
+        placeInCanyon(cy);
+        closeModals();
+        showToast(cy.toast, 2400);
       });
     }
   }
@@ -5722,6 +5908,9 @@ body.view-cockpit #canopy{display:block}
         engPct: sim.eng / AC.T_MIL * 100, abLevel: sim.abLevel, view: viewMode,
         pitchTrim: sim.pitchTrim, arcade: pitchArcade, fov: (camera && camera.frustum) ? toDeg(camera.frustum.fov) : 0,
         airport: sim.airport && sim.airport.id, runway: sim.runway && sim.runway.label,
+        canyon: (sim.airport && sim.airport.isCanyon) ? sim.airport.id : null,
+        locLabel: ($('locName') && $('locName').textContent) || '',
+        gearShown: !!(gearModel && gearModel.show),
         ion: ionStatus, terrain: terrainMode, source: source, fps: fps,
         lat: c ? C.Math.toDegrees(c.latitude) : null, lng: c ? C.Math.toDegrees(c.longitude) : null,
         modelLoaded: !!jetModel, hudBuilt: !!hudRefs,
@@ -5787,6 +5976,17 @@ body.view-cockpit #canopy{display:block}
       var ap = AIRPORTS.filter(function (a) { return a.id === apId; })[0] || AIRPORTS[0];
       if (sim.airport !== ap) buildAirport(ap);
       placeOnRunway(ap, ap.runways[rwIdx || 0]);
+    },
+    // v2.9 검증용: 협곡 프리셋으로 공중 스폰
+    placeCanyon: function (id) {
+      var cy = CANYONS.filter(function (c) { return c.id === id; })[0] || CANYONS[0];
+      placeInCanyon(cy);
+      return true;
+    },
+    canyonsInfo: function () {
+      return CANYONS.map(function (c) {
+        return { id: c.id, name: c.name, lat: c.lat, lng: c.lng, alt: c.alt, safeElev: c.safeElev, heading: c.heading, speed: c.speed, throttle: c.throttle };
+      });
     },
     setStick: function (pitch, roll) { input.pitchT = clamp(+pitch || 0, -1, 1); input.rollT = clamp(+roll || 0, -1, 1); },
     // 검증용: 특정 좌표·고도·방위로 순간이동 (ion 건물·지형 확인용)
