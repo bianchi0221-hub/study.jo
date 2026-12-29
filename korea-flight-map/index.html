@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
-<title>대한민국 비행 시뮬레이터 · Korea Flight Sim v2.5</title>
+<title>대한민국 비행 시뮬레이터 · Korea Flight Sim v2.6</title>
 <style>
 :root{
   --sat: env(safe-area-inset-top, 0px);
@@ -159,6 +159,13 @@ button{font-family:inherit;cursor:pointer}
 #hyperVig{position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;will-change:opacity;
   background:radial-gradient(ellipse at 50% 50%,rgba(190,225,255,0) 52%,rgba(190,225,255,.10) 78%,rgba(170,210,255,.24) 100%),
     radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 62%,rgba(4,10,24,.22) 100%)}
+/* v2.6: 고G(하중배수) 끝단 비네트 — 강하게 당길 때만 은은하게 맥동 (시야는 가리지 않음) */
+#gVig{position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;will-change:opacity;
+  background:radial-gradient(ellipse at 50% 50%,rgba(20,30,60,0) 46%,rgba(16,26,56,.26) 76%,rgba(8,14,36,.58) 100%),
+    radial-gradient(ellipse at 50% 50%,rgba(255,96,48,0) 60%,rgba(255,86,40,.13) 100%)}
+/* v2.6: 폭발 순간 화면 플래시 (가까울 때만, 0.1~0.2초 순간 발광) */
+#blastFlash{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;will-change:opacity;
+  background:radial-gradient(ellipse at 50% 50%,rgba(255,250,232,.95) 0%,rgba(255,214,126,.50) 16%,rgba(255,132,40,.20) 36%,rgba(255,90,20,0) 60%)}
 /* v2.4: 음속 돌파 충격파 링 (화면 중앙에서 퍼져 나가며 0.55초 페이드아웃) */
 #shockRing{position:fixed;left:50%;top:50%;width:240px;height:240px;margin:-120px 0 0 -120px;z-index:9;pointer-events:none;
   border-radius:50%;border:3px solid rgba(255,255,255,.95);
@@ -182,11 +189,11 @@ button{font-family:inherit;cursor:pointer}
   #minimap{width:min(196px,64vw);padding:7px 7px 6px;gap:4px}
 }
 
-/* ============ v2.5 무장 (기관총 · 미사일 · 폭격 미사일) + CCIP 조준점 ============ */
-#wpnCol{position:fixed;z-index:20;right:calc(10px + var(--sar));top:calc(56px + var(--sat));
-  display:flex;flex-direction:column;gap:4px;align-items:stretch;pointer-events:none}
+/* ============ v2.6 무장: 좌측 스로틀 옆 2×2 클러스터 (왼손 엄지 전투) + CCIP 조준점 ============ */
+#wpnCol{position:fixed;z-index:21;left:calc(72px + var(--sal));bottom:calc(14px + var(--sab));
+  display:grid;grid-template-columns:74px 74px;grid-auto-rows:50px;gap:6px;pointer-events:none}
 #wpnCol button{pointer-events:auto}
-.wBtn{appearance:none;width:68px;height:46px;padding:0 6px 0 5px;border-radius:13px;border:1px solid var(--line);
+.wBtn{appearance:none;width:100%;height:50px;padding:0 6px 0 5px;border-radius:13px;border:1px solid var(--line);
   background:var(--glass);color:#e8f2ff;display:flex;align-items:center;gap:4px;line-height:1;
   box-shadow:0 4px 14px rgba(0,0,0,.28);transition:background .08s,border-color .08s}
 .wBtn .wi{font-size:16px;width:20px;text-align:center;flex:0 0 auto}
@@ -204,9 +211,10 @@ button{font-family:inherit;cursor:pointer}
 .wBtn.empty .wt b{color:#ff6a5e}
 .wBtn.rel{opacity:.55}
 .wBtn.rel .wt small{color:#ffd66b}
-.wReload{appearance:none;width:68px;height:24px;border-radius:9px;border:1px solid var(--line);background:var(--glass);
-  color:#dbe9ff;font-size:9.5px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:3px;
-  padding:0;line-height:1;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+.wReload{appearance:none;width:100%;height:50px;border-radius:13px;border:1px solid var(--line);background:var(--glass);
+  color:#dbe9ff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:3px;
+  padding:0;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.28)}
+#soundBtn.on{border-color:rgba(101,208,255,.8);color:#d6f3ff;box-shadow:0 0 14px rgba(101,208,255,.42),0 4px 14px rgba(0,0,0,.25)}
 .wReload:active{transform:scale(.96);background:rgba(101,208,255,.28)}
 #ccip{position:fixed;z-index:9;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;pointer-events:none;display:none}
 #ccip.on{display:block}
@@ -336,14 +344,13 @@ body.view-cockpit #canopy{display:block}
   .miniBtn{height:38px;width:46px}
   .chip{font-size:12px;padding:0 10px}
   #hint{top:calc(58px + var(--sat))}
-  .wBtn{height:40px;width:66px}
-  .wReload{height:22px;width:66px}
-  #wpnCol{top:calc(52px + var(--sat));gap:3px}
+  #wpnCol{grid-template-columns:70px 70px;grid-auto-rows:44px;gap:5px}
+  .wBtn{height:44px}
+  .wReload{height:44px}
 }
 @media (orientation:portrait){
-  #wpnCol{top:calc(146px + var(--sat))}
   #instr{top:calc(56px + var(--sat))}
-  #thrCol,#stickCol{bottom:calc(92px + var(--sab))}
+  #thrCol,#stickCol,#wpnCol{bottom:calc(92px + var(--sab))}
   #locBadge{bottom:calc(20px + var(--sab));max-width:88vw}
   #locName{max-width:44vw}
   #hint{top:calc(112px + var(--sat))}
@@ -357,6 +364,8 @@ body.view-cockpit #canopy{display:block}
 <div id="cesiumContainer" aria-label="대한민국 3D 위성 지도"></div>
 <div id="speedfx" aria-hidden="true"></div>
 <div id="hyperVig" aria-hidden="true"></div>
+<div id="gVig" aria-hidden="true"></div>
+<div id="blastFlash" aria-hidden="true"></div>
 <div id="shockRing" aria-hidden="true"></div>
 
 <!-- 콕핏 전용 레이어: HUD(SVG) + 캐노피 -->
@@ -424,7 +433,7 @@ body.view-cockpit #canopy{display:block}
   </div>
 </div>
 
-<!-- v2.5 무장: 우측 세로 3종 + 재장전, CCIP 조준점 -->
+<!-- v2.6 무장: 좌측 스로틀 옆 2×2 클러스터(기관총·미사일·폭격·재장전), CCIP 조준점 -->
 <div id="wpnCol" role="group" aria-label="무기">
   <button id="gunBtn" class="wBtn gun" type="button" title="기관총 연사 (꾹 누르기 · PC G)" aria-label="기관총 연사"><span class="wi">🔫</span><span class="wt"><b id="ammoGun">300</b><small>기관총</small></span></button>
   <button id="mslBtn" class="wBtn msl" type="button" title="쏘는 미사일 (PC F / 공중 Space)" aria-label="미사일 발사"><span class="wi">🚀</span><span class="wt"><b id="ammoMsl">12</b><small>미사일</small></span></button>
@@ -433,7 +442,7 @@ body.view-cockpit #canopy{display:block}
 </div>
 <div id="ccip" aria-hidden="true"><div class="ccRing"></div><div class="ccDot"></div><div class="ccLbl" id="ccipLbl">0.0s</div></div>
 
-<div id="hint">스로틀 MAX·AB → 70 kt↑ 스틱 아래로 당겨 이륙 · 우측 🔫🚀💣 무장</div>
+<div id="hint">스로틀 MAX·AB → 70 kt↑ 스틱 아래로 당겨 이륙 · 좌측 🔫🚀💣 무장</div>
 <div id="toast" role="status"></div>
 
 <!-- v2.3 한반도 위치 미니맵 팝업 -->
@@ -531,7 +540,7 @@ body.view-cockpit #canopy{display:block}
       <ul class="mlist">
         <li><b>폰(가로)</b> — 왼쪽 세로 <b>스로틀</b>(IDLE↔MAX) · <b>AB</b> 애프터버너 토글 · 오른쪽 <b>조향 스틱</b>(아래로 당김=기수↑, 위로 밂=기수↓, 좌우=롤) · <b>↺</b> 활주로 리셋 · <b>🛑</b> 브레이크(누르는 동안)</li>
         <li><b>PC</b> — <b>W/S</b> 스로틀 · <b>Shift</b> AB(누르는 동안) · <b>↓</b> 기수↑ / <b>↑</b> 기수↓ · <b>←/→</b> 또는 <b>A/D</b> 롤 · <b>Space</b>(지상) 브레이크 · <b>X</b> 공중 에어브레이크 · <b>V</b> 시점 전환 · <b>R</b> 리셋 · <b>M</b> 소리</li>
-        <li><b>무장</b> — 오른쪽 <b>🔫</b> 기관총(꾹 누르면 연사) · <b>🚀</b> 미사일(직사) · <b>💣</b> 폭격 미사일(노란 CCIP 조준점으로 유도·대형 폭발) · <b>🔄</b> 재장전. PC: <b>G</b>(꾹) 기관총 · <b>F</b> 또는 공중 <b>Space</b> 미사일 · <b>B</b> 폭격 · <b>T</b> 재장전. 탄이 떨어지면 자동으로 재장전돼요. <b>360° 자유 기동</b>: 스틱을 끝까지 당기면 수직 루프, 좌우로 끝까지 기울이면 배럴롤이 그대로 이어집니다(배면비행 중에는 자동 수평이 개입하지 않아요).</li>
+        <li><b>무장</b> — 화면 <b>왼쪽 아래</b> <b>🔫</b> 기관총(꾹 누르면 연사) · <b>🚀</b> 미사일(직사) · <b>💣</b> 폭격 미사일(노란 CCIP 조준점으로 유도·대형 폭발) · <b>🔄</b> 재장전. PC: <b>G</b>(꾹) 기관총 · <b>F</b> 또는 공중 <b>Space</b> 미사일 · <b>B</b> 폭격 · <b>T</b> 재장전. 탄이 떨어지면 자동으로 재장전돼요. <b>360° 자유 기동</b>: 스틱을 끝까지 당기면 수직 루프, 좌우로 끝까지 기울이면 배럴롤이 그대로 이어집니다(배면비행 중에는 자동 수평이 개입하지 않아요).</li>
         <li><b>이륙</b>: 스로틀 MAX 또는 AB → 70 kt 넘으면 스틱을 아래로 당겨(기수 11°) → 약 160 kt에서 양력이 무게를 넘으면 자동 이륙. <b>착륙</b>: 완만히 접지(하강 7 m/s 미만, 뱅크 22° 미만) 후 브레이크. <b>실속</b>: 받음각 22° 넘으면 양력이 떨어지고 기수가 떨어져요. <b>자동 안정</b>: 스틱을 놓으면 날개가 자동으로 수평을 잡고 기수 자세를 유지해요.</li>
       </ul>
     </div>
@@ -555,7 +564,7 @@ body.view-cockpit #canopy{display:block}
 <!-- 스플래시 -->
 <div id="splash">
   <div class="spinner"></div>
-  <div id="splashTitle">✈️ 대한민국 비행 시뮬레이터 v2.5</div>
+  <div id="splashTitle">✈️ 대한민국 비행 시뮬레이터 v2.6</div>
   <div id="splashStep">엔진 불러오는 중…</div>
   <div id="splashErr">
     <div id="splashErrMsg" class="mnote">3D 엔진을 불러오지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.</div>
@@ -849,12 +858,16 @@ body.view-cockpit #canopy{display:block}
   var CINE_TIME_MS = Date.UTC(2026, 11, 28, 6, 10, 0);   // 15:10 KST -- 겨울 오후 골든아워 고정 (실제 시각과 무관하게 항상 보기 좋은 조명)
   var cine = { stage: null, rim: null, rimOK: false, aoOK: false, bloomOK: false, sunEl: 16, timeMs: CINE_TIME_MS };
   var camFx = { fovDeg: 68, bankDeg: 0, lowPass: 0, shake: 0, rampT: -1, abPrev: false, timeScale: 1, lagNow: 0 };
+  /* ---------- v2.6: 고G 시네마틱 반응 (카메라 지연·후퇴·FOV·비네트·와류) ---------- */
+  var gFx = { sm: 0, vig: 0, vigLast: -1, gPeak: 1 };
+  var flashFx = { t: 9, amp: 0, op: 0, lastOp: -1 };
   var camTmp = null;
 
   /* ---------- v2.4: 음속 돌파 · 날개 끝 와류 · AB 배기 궤적 ---------- */
   var machFx = { armed: true, boomCount: 0, pulse: 0, ringT: -1, coneAlpha: 0, hold: false };
-  var fxTrails = { left: [], right: [], ab: [], act: 0, abAct: 0, acc: 0, ents: null,
+  var fxTrails = { left: [], right: [], ab: [], ovL: [], ovR: [], act: 0, abAct: 0, ovAct: 0, acc: 0, ents: null,
                    wingCoreL: null, wingHaloL: null, wingCoreR: null, wingHaloR: null, abCore: null, abHalo: null,
+                   ovHaloL: null, ovCoreL: null, ovHaloR: null, ovCoreR: null,
                    cone: null, coneMat: null, coneTx: false, coneLastAlpha: -1 };
   var FX_DUMMY = null;             // Polyline 은 포인트 2개 이상일 때만 렌더 가능 (숨김용 더미)
   var TRAIL_INTERVAL = 0.04;       // 와류 포인트 추가 간격 s (0.03~0.05)
@@ -2567,6 +2580,30 @@ body.view-cockpit #canopy{display:block}
     if (mode === 'cockpit') return portrait ? 82 : (cineCam ? 94 : 96);
     return portrait ? 58 : 68;
   }
+  /* v2.6: 하중배수(|gLoad|)로 고G 강도를 0~1로 스무딩 — 카메라·FOV·와류·비네트가 같은 값을 공유 */
+  function updateHighG(dt) {
+    if (!(dt > 0)) dt = 0.016;
+    var raw = 0;
+    if (cineCam && !sim.crashed && !sim.onGround) {
+      var gAbs = Math.abs(sim.gLoad || 1);
+      var spdW = clamp((sim.V - 70) / 130, 0, 1);          // 충분한 속도에서만 고G 연출
+      raw = Math.pow(clamp((gAbs - 1.8) / 5.2, 0, 1), 0.8) * spdW;
+    }
+    var tau = raw > gFx.sm ? 0.085 : 0.40;
+    gFx.sm += (raw - gFx.sm) * (1 - Math.exp(-dt / tau));
+    if (raw <= 0 && gFx.sm < 0.004) gFx.sm = 0;
+    if (!sim.crashed) { var ga = Math.abs(sim.gLoad || 1); if (ga > gFx.gPeak) gFx.gPeak = ga; }
+    var el = document.getElementById('gVig');
+    if (el) {
+      var tSec = (typeof performance !== 'undefined' ? performance.now() : Date.now()) * 0.001;
+      var pulse = 0.80 + 0.20 * Math.sin(tSec * 6.4 + Math.sin(tSec * 1.7) * 0.8);
+      var op = clamp(gFx.sm * 0.92 * pulse, 0, 0.9);
+      if (viewMode === 'cockpit') op *= 0.68;
+      gFx.vig = op;
+      if (Math.abs(op - gFx.vigLast) > 0.008) { gFx.vigLast = op; el.style.opacity = op.toFixed(3); }
+    }
+    return gFx.sm;
+  }
   function updateCamera(dt) {
     if (!C || !sim.pos) return;
     if (!(dt > 0)) dt = 0.016;
@@ -2582,9 +2619,11 @@ body.view-cockpit #canopy{display:block}
         if (!sim.crashed) {
           var spdN = clamp((sim.V - 130) / 260, 0, 1);
           var kick = clamp(sim.abLevel * 0.88 + spdN * 0.52, 0, 1);
-          fovWant = baseFov + (viewMode === 'cockpit' ? 18 : 24) * kick + 2.5 * machFx.pulse;
+          // v2.6: FOV 스웰 = AB·속도 킥 + 하중배수(고G) 비례 + 음속 펄스
+          fovWant = baseFov + (viewMode === 'cockpit' ? 18 : 24) * kick + 2.5 * machFx.pulse
+                  + (viewMode === 'cockpit' ? 9 : 12) * gFx.sm;
         }
-        var tauF = fovWant > camFx.fovDeg ? 0.22 : 0.42;
+        var tauF = fovWant > camFx.fovDeg ? 0.16 : 0.42;
         camFx.fovDeg += (fovWant - camFx.fovDeg) * (1 - Math.exp(-dt / tauF));
         if (Math.abs(toDeg(camera.frustum.fov) - camFx.fovDeg) > 0.03) { try { camera.frustum.fov = toRad(camFx.fovDeg); } catch (e) {} }
       } else {
@@ -2641,7 +2680,9 @@ body.view-cockpit #canopy{display:block}
     camFx.lowPass += (lpTarget - camFx.lowPass) * (1 - Math.exp(-dt / 0.35));
     var lp = cineCam ? camFx.lowPass : 0;
 
-    var back = 22 + clamp((sim.V - 60) * 0.025, 0, 8) + 3.0 * lp;
+    var gS = cineCam ? gFx.sm : 0;
+    // v2.6: 고G에서 카메라가 살짝 물러나며(pre-pullback) 기체가 프레임 안에서 커지고 밀려남
+    var back = 22 + clamp((sim.V - 60) * 0.025, 0, 8) + 3.0 * lp + 4.2 * gS;
     var upOff = 5.6 - 2.3 * lp;
     var upW = C.Cartesian3.normalize(C.Cartesian3.clone(sim.pos, sc.c4), sc.c4);
     if (!camTmp) camTmp = { p: new C.Cartesian3(), d: new C.Cartesian3(), e: new C.Cartesian3() };
@@ -2666,16 +2707,19 @@ body.view-cockpit #canopy{display:block}
     // 관성 lag: 기체 로컬 프레임의 아주 작은 오프셋(≤ 3m)만 평활 — 선회·피치 변경 때만 살짝 뒤처짐
     var tgtLagL = 0, tgtLagU = 0;
     if (cineCam) {
-      tgtLagL = clamp(sim.r * 1.1 + sim.p * 0.20, -2.2, 2.2);
-      tgtLagU = clamp(-sim.qUp * 2.2, -1.5, 1.5);
+      // v2.6: 고G로 당길수록 카메라 지연 폭이 커져 기체가 프레임 위/아래/가장자리로 밀려남
+      var lagAmp = 1 + 2.3 * gS;
+      tgtLagL = clamp((sim.r * 1.1 + sim.p * 0.20) * lagAmp, -2.2 * lagAmp, 2.2 * lagAmp);
+      tgtLagU = clamp(-sim.qUp * 2.2 * lagAmp, -1.5 * lagAmp, 1.5 * lagAmp);
     } else {
       camState.lagL = 0; camState.lagU = 0;
     }
-    var kLag = 1 - Math.exp(-dt / 0.18);
+    var kLag = 1 - Math.exp(-dt / (gS > 0.08 ? 0.11 : 0.18));
     camState.lagL += (tgtLagL - camState.lagL) * kLag;
     camState.lagU += (tgtLagU - camState.lagU) * kLag;
+    var lagMax = 3.0 + 5.5 * gS;
     var lagMag = Math.hypot(camState.lagL, camState.lagU);
-    if (lagMag > 3.0) { camState.lagL *= 3.0 / lagMag; camState.lagU *= 3.0 / lagMag; lagMag = 3.0; }
+    if (lagMag > lagMax) { camState.lagL *= lagMax / lagMag; camState.lagU *= lagMax / lagMag; lagMag = lagMax; }
     camFx.lagNow = cineCam ? lagMag : 0;
 
     // 뱅크: v2.5 벡터 기반 — 작은 뱅크는 기존처럼 기체 뱅크의 65%만 기울고(카메라 뱅크=0.65×기체),
@@ -2687,7 +2731,7 @@ body.view-cockpit #canopy{display:block}
     var bankT;
     if (cineCam) {
       var wBankCam = 1 - smoothstep01((Math.abs(rollFullC) - toRad(50)) / toRad(45));
-      bankT = clamp(0.65 * rollFullC * wBankCam, -1.4, 1.4);
+      bankT = clamp(0.65 * rollFullC * wBankCam * (1 + 0.28 * gS), -1.55, 1.55);
       camState.bankNow += (bankT - camState.bankNow) * (1 - Math.exp(-dt / 0.16));
     } else {
       camState.bankNow += (0 - camState.bankNow) * (1 - Math.exp(-dt / 0.2));
@@ -2715,6 +2759,17 @@ body.view-cockpit #canopy{display:block}
     var lookT = C.Cartesian3.clone(sim.pos, camTmp.e);
     C.Cartesian3.add(lookT, C.Cartesian3.multiplyByScalar(sim.fwd, camState.lookF, sc.c2), lookT);
     C.Cartesian3.add(lookT, C.Cartesian3.multiplyByScalar(camUp, camState.lookU, sc.c2), lookT);
+    // v2.6: 고G 프레이밍 — 당기면 시선을 살짝 아래로 틀어 기체를 프레임 위로 밀어올리고,
+    //       밀어내면 반대로 아래로, 롤 중에는 옆 가장자리로 밀려나게 한다
+    if (gS > 0.01) {
+      // 당길 때(qUp>0)는 위로 크게, 밀어낼 때(음의 G)는 덜 밀어 화면 밖으로 나가지 않게 비대칭
+      var framePitch = gS * clamp(sim.qUp * 7.5, -1, 1) * (sim.qUp >= 0 ? 12.0 : 6.0);
+      var frameYaw = gS * clamp(sim.p * 0.5, -1, 1) * 9.0;
+      if (isFinite(framePitch) && isFinite(frameYaw)) {
+        C.Cartesian3.add(lookT, C.Cartesian3.multiplyByScalar(camUp, -framePitch, sc.c2), lookT);
+        C.Cartesian3.add(lookT, C.Cartesian3.multiplyByScalar(sim.left, frameYaw, sc.c2), lookT);
+      }
+    }
 
     // 저고도 미세 공기 흐름 셰이크 (v2.3.1: 진폭 절반 이하로 완화 — ±0.05m 수준)
     camFx.shake = 0;
@@ -2833,13 +2888,19 @@ body.view-cockpit #canopy{display:block}
     FX_DUMMY = [C.Cartesian3.fromDegrees(127.0, 37.0, 0), C.Cartesian3.fromDegrees(127.0, 37.0, 1)];
     var ents = [];
     try {
-      fxTrails.wingHaloL = makeTrailEntity(fxTrails.left, 9.0, [1, 1, 1], true);
-      fxTrails.wingCoreL = makeTrailEntity(fxTrails.left, 2.6, [1, 1, 1], false);
-      fxTrails.wingHaloR = makeTrailEntity(fxTrails.right, 9.0, [1, 1, 1], true);
-      fxTrails.wingCoreR = makeTrailEntity(fxTrails.right, 2.6, [1, 1, 1], false);
+      fxTrails.wingHaloL = makeTrailEntity(fxTrails.left, 13.0, [1, 1, 1], true);
+      fxTrails.wingCoreL = makeTrailEntity(fxTrails.left, 3.8, [1, 1, 1], false);
+      fxTrails.wingHaloR = makeTrailEntity(fxTrails.right, 13.0, [1, 1, 1], true);
+      fxTrails.wingCoreR = makeTrailEntity(fxTrails.right, 3.8, [1, 1, 1], false);
       fxTrails.abHalo = makeTrailEntity(fxTrails.ab, 8.0, [1.0, 0.58, 0.24], true);
       fxTrails.abCore = makeTrailEntity(fxTrails.ab, 2.4, [1.0, 0.80, 0.55], false);
-      ents = [fxTrails.wingHaloL, fxTrails.wingCoreL, fxTrails.wingHaloR, fxTrails.wingCoreR, fxTrails.abHalo, fxTrails.abCore];
+      // v2.6: 날개 윗면 베이퍼 리본 (고G에서 날개 위로 뻩는 흰 구름 줄기)
+      fxTrails.ovHaloL = makeTrailEntity(fxTrails.ovL, 22.0, [1, 1, 1], true);
+      fxTrails.ovCoreL = makeTrailEntity(fxTrails.ovL, 8.0, [1, 1, 1], false);
+      fxTrails.ovHaloR = makeTrailEntity(fxTrails.ovR, 22.0, [1, 1, 1], true);
+      fxTrails.ovCoreR = makeTrailEntity(fxTrails.ovR, 8.0, [1, 1, 1], false);
+      ents = [fxTrails.wingHaloL, fxTrails.wingCoreL, fxTrails.wingHaloR, fxTrails.wingCoreR, fxTrails.abHalo, fxTrails.abCore,
+              fxTrails.ovHaloL, fxTrails.ovCoreL, fxTrails.ovHaloR, fxTrails.ovCoreR];
     } catch (e) {}
     fxTrails.ents = ents;
     // ---- 베이퍼 콘 (Prandtl-Glauert) — 기수 끝 → 뒤로 열리는 반투명 원뿔 ----
@@ -2937,7 +2998,9 @@ body.view-cockpit #canopy{display:block}
   }
   function resetFlightFx() {
     fxTrails.left.length = 0; fxTrails.right.length = 0; fxTrails.ab.length = 0;
-    fxTrails.act = 0; fxTrails.abAct = 0; fxTrails.acc = 0;
+    fxTrails.ovL.length = 0; fxTrails.ovR.length = 0;
+    fxTrails.act = 0; fxTrails.abAct = 0; fxTrails.ovAct = 0; fxTrails.acc = 0;
+    gFx.sm = 0; gFx.vig = 0; gFx.vigLast = -1;
     if (fxTrails.ents) {
       for (var i = 0; i < fxTrails.ents.length; i++) { try { fxTrails.ents[i].show = false; fxTrails.ents[i]._fxA = -1; } catch (e) {} }
     }
@@ -2957,7 +3020,7 @@ body.view-cockpit #canopy{display:block}
     // v2.4: 고속(V>200) · AB ON · 저고도(AGL<150m) → 불투명도·굵기 약 2배 + 가장자리 고속 비네트
     var hyper = !sim.crashed && !sim.onGround && sim.V > 200 && sim.abOn && sim.agl < 150;
     hyperNow = hyper;
-    var base = sim.crashed ? 0 : (vf * 0.34 + sim.abLevel * 0.20 + lp * 0.26);
+    var base = sim.crashed ? 0 : (vf * 0.34 + sim.abLevel * 0.20 + lp * 0.26 + (cineCam ? gFx.sm * 0.20 : 0));
     var op = hyper ? clamp(base * 2.0, 0, 1) : base;
     if (viewMode === 'cockpit') op *= 0.55;
     if (Math.abs(op - lastSpeedFx) > 0.006) { lastSpeedFx = op; speedFxEl.style.opacity = op.toFixed(2); }
@@ -2972,25 +3035,30 @@ body.view-cockpit #canopy{display:block}
     if (!C || !sim.pos || !sim.fwd) return;
     if (!(dt > 0)) dt = 0.016;
     if (wingtips.length) {
-      var active = !sim.crashed && (Math.abs(sim.gLoad) > 2.6 || (sim.V > 230 && sim.altMSL < 6000)) && viewMode !== 'cockpit';
+      var gS0 = cineCam ? gFx.sm : 0;
+      var active = !sim.crashed && (Math.abs(sim.gLoad) > 2.2 || gS0 > 0.05 || (sim.V > 230 && sim.altMSL < 6000)) && viewMode !== 'cockpit';
       for (var i = 0; i < wingtips.length; i++) {
         var side = i === 0 ? 1 : -1;
         var ps = wingtips[i];
         var p = C.Cartesian3.add(sim.pos, C.Cartesian3.multiplyByScalar(sim.left, side * 4.6, sc.v1), sc.v2);
         C.Cartesian3.add(p, C.Cartesian3.multiplyByScalar(sim.fwd, -1.9, sc.v3), p);
         ps.emitter = p;
-        ps.emissionRate = active ? 70 : 0;
+        ps.emissionRate = active ? (60 + 330 * gS0) : 0;   // v2.6: 고G에서 분사량 급증
         ps.show = active;
       }
     }
-    // ---- v2.4 날개 끝 와류(컨트레일) 2줄 + AB 배기 궤적 1줄 ----
+    // ---- v2.4/v2.6 날개 끝 와류(컨트레일) 2줄 + AB 배기 궤적 1줄 + 고G 날개 윗면 베이퍼 리본 ----
     if (!fxTrails.ents) return;
-    var cond = !sim.crashed && !sim.onGround && (Math.abs(sim.gLoad) > 2.0 || (Math.abs(sim.rollDeg) > 35 && sim.V > 120) || sim.V > 260);
+    var gS = cineCam ? gFx.sm : 0;
+    var cond = !sim.crashed && !sim.onGround && (Math.abs(sim.gLoad) > 2.0 || gS > 0.05 || (Math.abs(sim.rollDeg) > 35 && sim.V > 120) || sim.V > 260);
     fxTrails.act += ((cond ? 1 : 0) - fxTrails.act) * (1 - Math.exp(-dt / (cond ? 0.07 : 0.22)));
     if (!cond && fxTrails.act < 0.01) fxTrails.act = 0;
     var abCond = !sim.crashed && sim.abOn && sim.abLevel > 0.04;
     fxTrails.abAct += ((abCond ? 1 : 0) - fxTrails.abAct) * (1 - Math.exp(-dt / (abCond ? 0.08 : 0.25)));
     if (!abCond && fxTrails.abAct < 0.01) fxTrails.abAct = 0;
+    var ovCond = !sim.crashed && !sim.onGround && gS > 0.06 && sim.V > 120;
+    fxTrails.ovAct += ((ovCond ? 1 : 0) - fxTrails.ovAct) * (1 - Math.exp(-dt / (ovCond ? 0.06 : 0.20)));
+    if (!ovCond && fxTrails.ovAct < 0.01) fxTrails.ovAct = 0;
     fxTrails.acc += dt;
     if (fxTrails.acc >= TRAIL_INTERVAL) {
       fxTrails.acc = fxTrails.acc % TRAIL_INTERVAL;
@@ -3002,6 +3070,17 @@ body.view-cockpit #canopy{display:block}
         C.Cartesian3.add(rpt, C.Cartesian3.multiplyByScalar(sim.fwd, -1.9, sc.v3), rpt);
         pushTrailPoint(fxTrails.right, rpt, TRAIL_MAX);
       }
+      if (ovCond || fxTrails.ovAct > 0.05) {
+        // 날개 안쪽 윗면에서 뻩는 베이퍼 구름 리본
+        var oL = C.Cartesian3.add(sim.pos, C.Cartesian3.multiplyByScalar(sim.left, 2.9, sc.v1), sc.v2);
+        C.Cartesian3.add(oL, C.Cartesian3.multiplyByScalar(sim.up, 0.55, sc.v3), oL);
+        C.Cartesian3.add(oL, C.Cartesian3.multiplyByScalar(sim.fwd, -1.7, sc.v4), oL);
+        pushTrailPoint(fxTrails.ovL, oL, 22);
+        var oR = C.Cartesian3.add(sim.pos, C.Cartesian3.multiplyByScalar(sim.left, -2.9, sc.v1), sc.v2);
+        C.Cartesian3.add(oR, C.Cartesian3.multiplyByScalar(sim.up, 0.55, sc.v3), oR);
+        C.Cartesian3.add(oR, C.Cartesian3.multiplyByScalar(sim.fwd, -1.7, sc.v4), oR);
+        pushTrailPoint(fxTrails.ovR, oR, 22);
+      }
       if (abCond) {
         var apt = C.Cartesian3.add(sim.pos, C.Cartesian3.multiplyByScalar(sim.fwd, -6.05, sc.v1), sc.v2);
         C.Cartesian3.add(apt, C.Cartesian3.multiplyByScalar(sim.up, 0.36, sc.v3), apt);
@@ -3010,14 +3089,24 @@ body.view-cockpit #canopy{display:block}
     }
     if (fxTrails.act === 0 && !cond) { if (fxTrails.left.length) fxTrails.left.length = 0; if (fxTrails.right.length) fxTrails.right.length = 0; }
     if (fxTrails.abAct === 0 && !abCond && fxTrails.ab.length) fxTrails.ab.length = 0;
+    if (fxTrails.ovAct === 0 && !ovCond) { if (fxTrails.ovL.length) fxTrails.ovL.length = 0; if (fxTrails.ovR.length) fxTrails.ovR.length = 0; }
     var ta = fxTrails.act;
-    paintTrail(fxTrails.wingHaloL, fxTrails.left, 0.22 * ta);
-    paintTrail(fxTrails.wingCoreL, fxTrails.left, 0.78 * ta);
-    paintTrail(fxTrails.wingHaloR, fxTrails.right, 0.22 * ta);
-    paintTrail(fxTrails.wingCoreR, fxTrails.right, 0.78 * ta);
+    // v2.6: 고G에서 날개 끝 와류 굵기·밝기가 확 세진다
+    var tBoost = clamp(0.32 + 1.25 * gS, 0, 1.2);
+    paintTrail(fxTrails.wingHaloL, fxTrails.left, clamp(0.22 * ta * tBoost, 0, 0.72));
+    paintTrail(fxTrails.wingCoreL, fxTrails.left, clamp(0.78 * ta * tBoost, 0, 0.98));
+    paintTrail(fxTrails.wingHaloR, fxTrails.right, clamp(0.22 * ta * tBoost, 0, 0.72));
+    paintTrail(fxTrails.wingCoreR, fxTrails.right, clamp(0.78 * ta * tBoost, 0, 0.98));
+    var ovA = clamp(fxTrails.ovAct * (0.28 + 0.95 * gS), 0, 1);
+    paintTrail(fxTrails.ovHaloL, fxTrails.ovL, clamp(0.34 * ovA, 0, 0.6));
+    paintTrail(fxTrails.ovCoreL, fxTrails.ovL, clamp(0.60 * ovA, 0, 0.9));
+    paintTrail(fxTrails.ovHaloR, fxTrails.ovR, clamp(0.34 * ovA, 0, 0.6));
+    paintTrail(fxTrails.ovCoreR, fxTrails.ovR, clamp(0.60 * ovA, 0, 0.9));
     var ab = fxTrails.abAct;
-    paintTrail(fxTrails.abHalo, fxTrails.ab, 0.20 * ab);
-    paintTrail(fxTrails.abCore, fxTrails.ab, 0.55 * ab);
+    // v2.6: 고G로 카메라가 기체 아래로 내려가면 AB 궤적이 카메라 축을 지나 화면을 뻗은 선처럼 보여서 → 고G에서 살짝 흐리게
+    var abFade = 1 - 0.72 * gS;
+    paintTrail(fxTrails.abHalo, fxTrails.ab, 0.20 * ab * abFade);
+    paintTrail(fxTrails.abCore, fxTrails.ab, 0.55 * ab * abFade);
   }
 
   /* ============================================================
@@ -3043,10 +3132,14 @@ body.view-cockpit #canopy{display:block}
   };
   var shakeFx = { amp: 0, t: 0 };      // 폭발·기관총 카메라 진동 (거리 감쇠)
   var ccipSt = { shown: false, x: 0, y: 0, t: 0, lat: 0, lng: 0, h: 0, dist: 0, nextCalc: 0, pred: null };
-  var wpnFx = { fireTex: null, smokeTex: null };
-  var mslSlots = [], agmSlots = [], tracers = [], puffs = [], blasts = [];
+  var wpnFx = { fireTex: null, smokeTex: null, cloudTex: null };
+  var mslSlots = [], agmSlots = [], tracers = [], puffs = [], blasts = [], debris = [];
   var muzzleEnt = null, muzzlePos = null, muzzleT = 0;
   var wpkTmp = null;
+  var BLAST_SMOKE_N = 8;       // v2.6: 폭발당 연기 기둥 퍼프 수
+  var DEBRIS_N_MSL = 14;       // v2.6: 🚀 미사일 파편 수
+  var DEBRIS_N_AGM = 26;       // v2.6: 💣 폭격 미사일 파편 수
+  var DEBRIS_POOL = 84;        // 파편 풀 상한 (재사용 — 메모리 누수 0)
 
   function makeRadialTexture(stops, size) {
     try {
@@ -3067,7 +3160,7 @@ body.view-cockpit #canopy{display:block}
   function mkMissileSlot(kind) {
     var isAgm = kind === 'agm';
     var arr = [];
-    var halo = makeTrailEntity(arr, isAgm ? 24 : 10, isAgm ? [0.62, 0.62, 0.66] : [1.0, 0.62, 0.26], true);
+    var halo = makeTrailEntity(arr, isAgm ? 16 : 10, isAgm ? [0.70, 0.70, 0.74] : [1.0, 0.62, 0.26], true);
     var core = makeTrailEntity(arr, isAgm ? 6 : 2.8, isAgm ? [1.0, 0.80, 0.48] : [1.0, 0.94, 0.74], false);
     var slot = { active: false, kind: kind, pos: new C.Cartesian3(), vel: new C.Cartesian3(), age: 0, life: 4, dist: 0, maxRange: 6500,
       speed: 0, maxSpeed: 420, accel: 130, targetPos: new C.Cartesian3(), targetDist: 0,
@@ -3111,22 +3204,60 @@ body.view-cockpit #canopy{display:block}
     return e;
   }
 
-  /* ---------- 폭발 슬롯 (화구 + 충격파 링 2 + 상승 연기 3 + 탄흔) ---------- */
+  /* ---------- v2.6 구름 텍스처 (흰색 블롭 여러 개 → 색을 곱해 불꽃/연기로 모두 사용) ---------- */
+  function makeCloudTexture(size, blobs, peak) {
+    try {
+      var cv = document.createElement('canvas'); cv.width = size; cv.height = size;
+      var g = cv.getContext('2d');
+      var pk = peak || 0.82;
+      for (var i = 0; i < blobs; i++) {
+        var big = i === 0;
+        var ang = Math.random() * Math.PI * 2;
+        var dd = big ? 0 : Math.random() * size * 0.19;
+        var x = size / 2 + Math.cos(ang) * dd, y = size / 2 + Math.sin(ang) * dd;
+        var rad = size * (big ? 0.31 : 0.13 + Math.random() * 0.14);
+        var gr = g.createRadialGradient(x, y, 0, x, y, rad);
+        gr.addColorStop(0, 'rgba(255,255,255,' + pk + ')');
+        gr.addColorStop(0.55, 'rgba(255,255,255,' + (pk * 0.52).toFixed(3) + ')');
+        gr.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
+      }
+      return cv.toDataURL('image/png');
+    } catch (e) { return null; }
+  }
+
+  /* ---------- v2.6 폭발 슬롯: 화이트 플래시 코어 + 다층 롤링 화구 2겹 + 충격파 링 2 + 연기 기둥 8 + 탄흔 ---------- */
   function mkBlastSlot() {
-    var e = { active: false, age: 0, life: 3, big: false, water: false, ground: true, kind: 'msl',
-      pos: new C.Cartesian3(), base: new C.Cartesian3(), upW: new C.Cartesian3(0, 0, 1), h: 0, lat: 0, lng: 0,
-      fire: null, smoke: [], smokePos: [new C.Cartesian3(), new C.Cartesian3(), new C.Cartesian3()],
-      rings: [], ringPos: [new C.Cartesian3(), new C.Cartesian3()], scorch: null, scorchPos: new C.Cartesian3(),
-      rFire: [8, 70], ringR: [62, 0], smokeRise: 13, smokeSize: [9, 46], smokeDur: 1.5, scorchR: 20 };
+    var e = { active: false, age: 0, life: 7, big: false, water: false, ground: true, kind: 'msl',
+      pos: new C.Cartesian3(), base: new C.Cartesian3(), upW: new C.Cartesian3(0, 0, 1),
+      drift: new C.Cartesian3(), side: new C.Cartesian3(1, 0, 0),
+      h: 0, lat: 0, lng: 0,
+      fireCore: null, fireMid: null, fireEnv: null,
+      smoke: [], smokePos: [],
+      rings: [], ringPos: [], scorch: null, scorchPos: new C.Cartesian3(),
+      rFire: [8, 90], ringR: [110, 0], smokeRise: 16, smokeSize: [12, 60], smokeDur: 4.5, scorchR: 22, debrisN: DEBRIS_N_MSL };
     if (wpnFx.fireTex) {
-      e.fire = viewer.entities.add({
+      e.fireCore = viewer.entities.add({
         show: false,
         position: new C.CallbackProperty(function () { return e.pos; }, false),
-        billboard: { image: wpnFx.fireTex, sizeInMeters: true, width: 10, height: 10, color: new C.Color(1, 0.9, 0.7, 1) }
+        billboard: { image: wpnFx.fireTex, sizeInMeters: true, width: 10, height: 10, color: new C.Color(1, 1, 0.94, 1) }
+      });
+    }
+    if (wpnFx.cloudTex) {
+      e.fireMid = viewer.entities.add({
+        show: false,
+        position: new C.CallbackProperty(function () { return e.pos; }, false),
+        billboard: { image: wpnFx.cloudTex, sizeInMeters: true, width: 10, height: 10, color: new C.Color(1, 0.6, 0.2, 0.96) }
+      });
+      e.fireEnv = viewer.entities.add({
+        show: false,
+        position: new C.CallbackProperty(function () { return e.pos; }, false),
+        billboard: { image: wpnFx.cloudTex, sizeInMeters: true, width: 10, height: 10, color: new C.Color(1, 0.24, 0.05, 0.7) }
       });
     }
     if (wpnFx.smokeTex) {
-      for (var i = 0; i < 3; i++) {
+      for (var i = 0; i < BLAST_SMOKE_N; i++) {
+        e.smokePos.push(new C.Cartesian3());
         e.smoke.push(viewer.entities.add({
           show: false,
           position: new C.CallbackProperty((function (idx) { return function () { return e.smokePos[idx]; }; })(i), false),
@@ -3135,6 +3266,7 @@ body.view-cockpit #canopy{display:block}
       }
     }
     for (var r = 0; r < 2; r++) {
+      e.ringPos.push(new C.Cartesian3());
       e.rings.push(viewer.entities.add({
         show: false,
         position: new C.CallbackProperty((function (idx) { return function () { return e.ringPos[idx]; }; })(r), false),
@@ -3150,18 +3282,43 @@ body.view-cockpit #canopy{display:block}
     return e;
   }
 
+  /* ---------- v2.6 파편·스파크 풀 (탄도 포물선 + 중력 낙하 + 불꽃 끄리) ---------- */
+  function mkDebrisSlot() {
+    var d = { active: false, age: 0, life: 1.6, size: 4, spark: false, water: false, bounced: 0, seed: Math.random() * 10,
+      pos: new C.Cartesian3(), base: new C.Cartesian3(), vel: new C.Cartesian3(), upW: new C.Cartesian3(0, 0, 1),
+      seg: [new C.Cartesian3(), new C.Cartesian3()], bb: null, trail: null };
+    if (wpnFx.fireTex) {
+      d.bb = viewer.entities.add({
+        show: false,
+        position: new C.CallbackProperty(function () { return d.pos; }, false),
+        billboard: { image: wpnFx.fireTex, sizeInMeters: true, width: 3, height: 3, color: new C.Color(1, 0.85, 0.5, 1) }
+      });
+    }
+    d.trail = viewer.entities.add({
+      show: false,
+      polyline: {
+        positions: new C.CallbackProperty(function () { return d.seg; }, false),
+        width: 3.0, arcType: C.ArcType.NONE,
+        material: new C.PolylineGlowMaterialProperty({ glowPower: 0.5, taperPower: 0.85, color: new C.Color(1, 0.62, 0.22, 0.95) })
+      }
+    });
+    return d;
+  }
+
   function initWeapons() {
     if (wpn.ready) return;
     try {
       wpkTmp = { a: new C.Cartesian3(), b: new C.Cartesian3(), u: new C.Cartesian3(), m4: new C.Matrix4(), win: new C.Cartesian2() };
       wpnFx.fireTex = makeRadialTexture([[0, 'rgba(255,252,235,1)'], [0.22, 'rgba(255,225,130,0.98)'], [0.48, 'rgba(255,128,32,0.82)'], [0.78, 'rgba(120,24,4,0.32)'], [1, 'rgba(40,8,0,0)']], 128);
-      wpnFx.smokeTex = makeRadialTexture([[0, 'rgba(255,255,255,0.92)'], [0.45, 'rgba(255,255,255,0.55)'], [0.8, 'rgba(255,255,255,0.14)'], [1, 'rgba(255,255,255,0)']], 128);
+      wpnFx.smokeTex = makeCloudTexture(128, 16, 0.85);       // v2.6: 뭉게뭉게 구름 연기
+      wpnFx.cloudTex = makeCloudTexture(128, 14, 0.8);        // v2.6: 화구 외피용 (색을 곱해 사용)
       var i;
       for (i = 0; i < 5; i++) mslSlots.push(mkMissileSlot('msl'));
       for (i = 0; i < 3; i++) agmSlots.push(mkMissileSlot('agm'));
       for (i = 0; i < 36; i++) tracers.push(mkTracerSlot());
       for (i = 0; i < 28; i++) puffs.push(mkPuffSlot());
       for (i = 0; i < 8; i++) blasts.push(mkBlastSlot());
+      for (i = 0; i < DEBRIS_POOL; i++) debris.push(mkDebrisSlot());
       if (wpnFx.fireTex) {
         muzzlePos = new C.Cartesian3();
         muzzleEnt = viewer.entities.add({
@@ -3305,6 +3462,7 @@ body.view-cockpit #canopy{display:block}
     var water = !!(hit && hit.water);
     spawnBlast(s.pos, kind, ground, water);
     var dist = C.Cartesian3.distance(s.pos, sim.pos);
+    triggerBlastFlash(dist, kind === 'agm');
     if (kind === 'agm') {
       playExplosion(2, dist);
       addShake(2.8 * Math.pow(clamp(1 - dist / 4500, 0, 1), 1.5));
@@ -3314,7 +3472,7 @@ body.view-cockpit #canopy{display:block}
       addShake(1.15 * Math.pow(clamp(1 - dist / 2200, 0, 1), 1.5));
       wpn.impacts.msl++;
     }
-    s.trailFade = 0.55;
+    s.trailFade = 0.36;
     if (s.body && s.body.show) s.body.show = false;
   }
 
@@ -3327,9 +3485,9 @@ body.view-cockpit #canopy{display:block}
           paintTrail(s.halo, s.trail, 0); paintTrail(s.core, s.trail, 0);
           if (s.body && s.body.show) s.body.show = false;
         } else {
-          var af = s.trailFade / 0.55;
-          paintTrail(s.halo, s.trail, (s.kind === 'agm' ? 0.55 : 0.72) * af);
-          paintTrail(s.core, s.trail, 0.88 * af);
+          var af = s.trailFade / 0.36;
+          paintTrail(s.halo, s.trail, (s.kind === 'agm' ? 0.40 : 0.72) * af);
+          paintTrail(s.core, s.trail, (s.kind === 'agm' ? 0.62 : 0.88) * af);
         }
       }
       return;
@@ -3382,8 +3540,8 @@ body.view-cockpit #canopy{display:block}
       }
     }
     if (s.active) {
-      paintTrail(s.halo, s.trail, s.kind === 'agm' ? 0.62 : 0.72);
-      paintTrail(s.core, s.trail, 0.9);
+      paintTrail(s.halo, s.trail, s.kind === 'agm' ? 0.42 : 0.72);
+      paintTrail(s.core, s.trail, s.kind === 'agm' ? 0.66 : 0.9);
       if (s.body && !s.body.show) s.body.show = true;
     }
   }
@@ -3461,17 +3619,32 @@ body.view-cockpit #canopy{display:block}
     if (!e) return;
     var big = kind === 'agm';
     e.active = true; e.age = 0; e.big = big; e.water = !!water; e.ground = !!ground; e.kind = kind;
-    e.life = big ? 6.0 : 2.6;
+    e.life = big ? 9.0 : 6.2;                       // v2.6: 연기 여운이 남도록 수명 연장
     C.Cartesian3.clone(pos, e.pos); C.Cartesian3.clone(pos, e.base);
     C.Cartesian3.normalize(C.Cartesian3.clone(pos, e.upW), e.upW);
     var c = C.Cartographic.fromCartesian(pos);
     e.h = c.height; e.lat = C.Math.toDegrees(c.latitude); e.lng = C.Math.toDegrees(c.longitude);
-    e.rFire = big ? [16, 165] : [7, 70];
-    e.ringR = big ? [210, 120] : [62, 0];
-    e.smokeRise = big ? 34 : 13;
-    e.smokeSize = big ? [22, 105] : [9, 46];
-    e.smokeDur = big ? 3.0 : 1.5;
-    e.scorchR = big ? 46 : 20;
+    // v2.6: 원거리(1~3km)에서도 또렷하게 보이도록 화구·링·연기를 대폭 확대
+    e.rFire = big ? [32, 320] : [16, 128];
+    e.ringR = big ? [380, 220] : [130, 0];
+    e.smokeRise = big ? 34 : 17;
+    e.smokeSize = big ? [30, 210] : [14, 84];
+    e.smokeDur = big ? 6.8 : 4.6;
+    e.scorchR = big ? 60 : 28;
+    e.debrisN = big ? DEBRIS_N_AGM : DEBRIS_N_MSL;
+    // 연기 기둥 바람 드리프트(수평 방향 랜덤) + 퍼프 좌우 벌어짐 방향
+    var hx = 1, hy = 0, hz = 0;
+    var hd = e.upW.x * hx + e.upW.y * hy + e.upW.z * hz;
+    var sx = hx - e.upW.x * hd, sy = hy - e.upW.y * hd, sz = hz - e.upW.z * hd;
+    var sl = Math.sqrt(sx * sx + sy * sy + sz * sz);
+    if (sl < 0.1) { hd = e.upW.y; sx = 0 - e.upW.x * hd; sy = 1 - e.upW.y * hd; sz = 0 - e.upW.z * hd; sl = Math.sqrt(sx * sx + sy * sy + sz * sz) || 1; }
+    sx /= sl; sy /= sl; sz /= sl;
+    var tx = e.upW.y * sz - e.upW.z * sy, ty = e.upW.z * sx - e.upW.x * sz, tz = e.upW.x * sy - e.upW.y * sx;
+    var ang = Math.random() * Math.PI * 2, dr = big ? 7 : 4;
+    e.drift.x = (sx * Math.cos(ang) + tx * Math.sin(ang)) * dr;
+    e.drift.y = (sy * Math.cos(ang) + ty * Math.sin(ang)) * dr;
+    e.drift.z = (sz * Math.cos(ang) + tz * Math.sin(ang)) * dr;
+    e.side.x = tx; e.side.y = ty; e.side.z = tz;
     var gpos = C.Cartesian3.fromDegrees(e.lng, e.lat, 0);
     for (var r = 0; r < 2; r++) {
       C.Cartesian3.clone(gpos, e.ringPos[r]);
@@ -3479,36 +3652,177 @@ body.view-cockpit #canopy{display:block}
     }
     C.Cartesian3.clone(gpos, e.scorchPos);
     if (e.scorch) { e.scorch.ellipse.height = e.h + 0.9; e.scorch.show = false; }
-    if (e.fire) e.fire.show = false;
+    if (e.fireCore) e.fireCore.show = false;
+    if (e.fireMid) e.fireMid.show = false;
+    if (e.fireEnv) e.fireEnv.show = false;
     for (var s = 0; s < e.smoke.length; s++) { e.smoke[s].show = false; C.Cartesian3.clone(pos, e.smokePos[s]); }
+    // v2.6: 파편·스파크 발사 (🚀 14개 · 💣 26개)
+    spawnDebris(pos, e.debrisN, big, e.upW, water, ground);
+  }
+
+  /* ---------- v2.6 파편·스파크 발사 ---------- */
+  function spawnDebris(origin, count, big, upW, water, ground) {
+    if (!debris.length) return;
+    var e1 = C.Cartesian3.cross(upW, new C.Cartesian3(1, 0, 0), new C.Cartesian3());
+    if (C.Cartesian3.magnitude(e1) < 0.1) e1 = C.Cartesian3.cross(upW, new C.Cartesian3(0, 1, 0), new C.Cartesian3());
+    C.Cartesian3.normalize(e1, e1);
+    var e2 = C.Cartesian3.cross(upW, e1, new C.Cartesian3());
+    C.Cartesian3.normalize(e2, e2);
+    for (var n = 0; n < count; n++) {
+      var d = null, oldest = -1;
+      for (var i = 0; i < debris.length; i++) {
+        if (!debris[i].active) { d = debris[i]; break; }
+        if (debris[i].age > oldest) { oldest = debris[i].age; d = debris[i]; }
+      }
+      if (!d) return;
+      var az = Math.random() * Math.PI * 2;
+      var elv = ground ? (0.26 + Math.random() * 1.08) : (-0.85 + Math.random() * 1.85);   // 지상 폭발: 위로 부채꼴
+      var ce = Math.cos(elv), se = Math.sin(elv);
+      var spd = big ? (26 + Math.random() * 74) : (16 + Math.random() * 46);
+      var cx = Math.cos(az), sxn = Math.sin(az);
+      d.vel.x = (e1.x * cx + e2.x * sxn) * ce * spd + upW.x * se * spd;
+      d.vel.y = (e1.y * cx + e2.y * sxn) * ce * spd + upW.y * se * spd;
+      d.vel.z = (e1.z * cx + e2.z * sxn) * ce * spd + upW.z * se * spd;
+      C.Cartesian3.clone(origin, d.base);
+      C.Cartesian3.clone(origin, d.pos);
+      C.Cartesian3.add(d.pos, C.Cartesian3.multiplyByScalar(upW, 2 + Math.random() * 4, wpkTmp.a), d.pos);
+      C.Cartesian3.clone(upW, d.upW);
+      d.active = true; d.age = 0; d.bounced = 0;
+      d.spark = Math.random() < 0.55;
+      d.water = !!water;
+      d.life = d.spark ? (big ? 1.25 + Math.random() * 1.25 : 0.7 + Math.random() * 0.7)
+                       : (big ? 1.7 + Math.random() * 1.7 : 1.0 + Math.random() * 0.9);
+      d.size = d.spark ? (big ? 3.0 + Math.random() * 3.5 : 2.0 + Math.random() * 2.0)
+                       : (big ? 7.0 + Math.random() * 8.0 : 4.0 + Math.random() * 4.0);
+      if (d.bb && !d.bb.show) d.bb.show = true;
+      if (d.trail && !d.trail.show) d.trail.show = true;
+      C.Cartesian3.clone(d.pos, d.seg[0]); C.Cartesian3.clone(d.pos, d.seg[1]);
+    }
+  }
+
+  function updateDebris(dt) {
+    for (var i = 0; i < debris.length; i++) {
+      var d = debris[i];
+      if (!d.active) continue;
+      d.age += dt;
+      if (d.age >= d.life) {
+        d.active = false;
+        if (d.bb && d.bb.show) d.bb.show = false;
+        if (d.trail && d.trail.show) d.trail.show = false;
+        continue;
+      }
+      var dr = 1 - 0.45 * dt;
+      d.vel.x *= dr; d.vel.y *= dr; d.vel.z *= dr;
+      d.vel.x -= d.upW.x * 9.81 * dt; d.vel.y -= d.upW.y * 9.81 * dt; d.vel.z -= d.upW.z * 9.81 * dt;
+      d.pos.x += d.vel.x * dt; d.pos.y += d.vel.y * dt; d.pos.z += d.vel.z * dt;
+      var hAbove = (d.pos.x - d.base.x) * d.upW.x + (d.pos.y - d.base.y) * d.upW.y + (d.pos.z - d.base.z) * d.upW.z;
+      if (hAbove < 0.8) {
+        var vn = d.vel.x * d.upW.x + d.vel.y * d.upW.y + d.vel.z * d.upW.z;
+        if (!d.spark && !d.bounced && vn < -5) {
+          d.bounced = 1;                               // 덩어리 파편은 한 번 튀어 오름
+          d.vel.x -= 1.4 * vn * d.upW.x; d.vel.y -= 1.4 * vn * d.upW.y; d.vel.z -= 1.4 * vn * d.upW.z;
+          d.vel.x *= 0.55; d.vel.y *= 0.55; d.vel.z *= 0.55;
+          d.pos.x = d.base.x + d.upW.x * 0.9; d.pos.y = d.base.y + d.upW.y * 0.9; d.pos.z = d.base.z + d.upW.z * 0.9;
+        } else {
+          d.active = false;
+          if (d.bb && d.bb.show) d.bb.show = false;
+          if (d.trail && d.trail.show) d.trail.show = false;
+          continue;
+        }
+      }
+      var u = d.age / d.life;
+      var sp = Math.sqrt(d.vel.x * d.vel.x + d.vel.y * d.vel.y + d.vel.z * d.vel.z) || 1;
+      // 궤적 스트리크 (파편 뒤로 흐르는 불꽃 끄리)
+      var streak = d.spark ? Math.min(46, Math.max(6, sp * 0.085)) : Math.min(20, Math.max(4, sp * 0.045));
+      d.seg[0].x = d.pos.x - d.vel.x / sp * streak; d.seg[0].y = d.pos.y - d.vel.y / sp * streak; d.seg[0].z = d.pos.z - d.vel.z / sp * streak;
+      d.seg[1].x = d.pos.x; d.seg[1].y = d.pos.y; d.seg[1].z = d.pos.z;
+      var heat = 1 - u;
+      if (d.bb) {
+        var sz = d.size * (1 - 0.55 * u) * (1 + 0.22 * Math.sin(d.age * 31 + d.seed * 7));
+        d.bb.billboard.width = sz; d.bb.billboard.height = sz;
+        var cr, cg, cb, ca;
+        if (heat > 0.66) { cr = 1; cg = 0.95; cb = 0.72; ca = 0.98; }
+        else if (heat > 0.3) { var hh = (heat - 0.3) / 0.36; cr = 1; cg = 0.42 + 0.36 * hh; cb = 0.10 + 0.30 * hh; ca = 0.80 + 0.15 * hh; }
+        else { cr = 0.42; cg = 0.14; cb = 0.06; ca = clamp(heat / 0.3, 0, 1) * 0.72; }
+        if (d.water) { cr = 0.9; cg = 0.95; cb = 1; ca *= 0.8; }
+        d.bb.billboard.color = new C.Color(cr, cg, cb, ca);
+      }
+      if (d.trail) {
+        var ta = clamp((1 - u) * 1.3, 0, 1);
+        d.trail.polyline.material.color = d.water ? new C.Color(0.85, 0.93, 1, ta * 0.8)
+          : new C.Color(1, 0.52 + 0.32 * heat, 0.18 + 0.26 * heat, ta);
+        d.trail.polyline.width = d.spark ? 4.2 : 5.5;
+      }
+    }
+  }
+
+  /* ---------- v2.6 가까운 폭발의 화면 번쩍임 ---------- */
+  function triggerBlastFlash(dist, big) {
+    var att = clamp(1 - dist / 1900, 0, 1);
+    if (att <= 0.02) return;
+    flashFx.amp = Math.max(flashFx.amp * Math.exp(-flashFx.t / 0.14), (big ? 1.0 : 0.55) * Math.pow(att, 1.4));
+    flashFx.t = 0;
   }
 
   function updateBlasts(dt) {
+    // 화면 플래시 감쇠
+    flashFx.t += dt;
+    var fo = flashFx.t < 0.8 ? flashFx.amp * Math.exp(-flashFx.t / 0.14) * 0.9 : 0;
+    flashFx.op = fo;
+    var fe = document.getElementById('blastFlash');
+    if (fe && Math.abs(fo - flashFx.lastOp) > 0.008) { flashFx.lastOp = fo; fe.style.opacity = fo.toFixed(3); }
+    updateDebris(dt);
     for (var i = 0; i < blasts.length; i++) {
       var e = blasts[i];
       if (!e.active) continue;
       e.age += dt;
       if (e.age >= e.life) {
         e.active = false;
-        if (e.fire) e.fire.show = false;
+        if (e.fireCore) e.fireCore.show = false;
+        if (e.fireMid) e.fireMid.show = false;
+        if (e.fireEnv) e.fireEnv.show = false;
         for (var s = 0; s < e.smoke.length; s++) e.smoke[s].show = false;
         for (var r = 0; r < e.rings.length; r++) e.rings[r].show = false;
         if (e.scorch) e.scorch.show = false;
         continue;
       }
-      var big = e.big, water = e.water;
-      // 1) 화구
-      var fireDur = big ? 0.85 : 0.5;
-      if (e.fire) {
-        if (e.age < fireDur) {
-          var u = e.age / fireDur, eu = 1 - Math.pow(1 - u, 2.6);
-          var sz = e.rFire[0] + (e.rFire[1] - e.rFire[0]) * eu;
-          e.fire.show = true;
-          var bb = e.fire.billboard;
-          bb.width = sz; bb.height = sz;
-          var fa = Math.pow(1 - u, 1.15);
-          bb.color = water ? new C.Color(0.95, 0.98, 1.0, fa * 0.9) : new C.Color(1.0, 0.94 - 0.44 * u, 0.80 - 0.72 * u, fa);
-        } else if (e.fire.show) e.fire.show = false;
+      var big = e.big, water = e.water, A = e.age;
+      // 1-a) 화이트 플래시 코어 — 아주 밝은 백열 구체 (순간적)
+      var coreDur = big ? 0.24 : 0.15;
+      if (e.fireCore) {
+        if (A < coreDur) {
+          var u0 = A / coreDur, eu0 = 1 - Math.pow(1 - u0, 3);
+          var sz0 = e.rFire[0] * 0.6 + e.rFire[1] * 0.75 * eu0;
+          e.fireCore.show = true;
+          e.fireCore.billboard.width = sz0; e.fireCore.billboard.height = sz0;
+          var a0 = Math.pow(1 - u0, 1.1);
+          e.fireCore.billboard.color = water ? new C.Color(0.94, 0.98, 1, a0) : new C.Color(1, 1, 0.93, a0);
+        } else if (e.fireCore.show) e.fireCore.show = false;
+      }
+      // 1-b) 다층 롤링 화구: 주황 외피 + 빨강 확장 껍질
+      var midDur = big ? 1.25 : 0.75;
+      if (e.fireMid) {
+        if (A < midDur) {
+          var u1 = A / midDur, eu1 = 1 - Math.pow(1 - u1, 2.6);
+          var sz1 = e.rFire[0] + (e.rFire[1] - e.rFire[0]) * eu1;
+          var wob = 1 + 0.06 * Math.sin(A * 26 + i * 1.7);
+          e.fireMid.show = true;
+          e.fireMid.billboard.width = sz1 * wob; e.fireMid.billboard.height = sz1 * wob;
+          var a1 = Math.pow(1 - u1, 0.85) * 0.98;
+          e.fireMid.billboard.color = water ? new C.Color(0.92, 0.97, 1, a1 * 0.9) : new C.Color(1, 0.72 - 0.44 * u1, 0.30 - 0.25 * u1, a1);
+        } else if (e.fireMid.show) e.fireMid.show = false;
+      }
+      var envDur = big ? 2.1 : 1.25;
+      if (e.fireEnv) {
+        if (A < envDur) {
+          var u2 = A / envDur, eu2 = 1 - Math.pow(1 - u2, 2.2);
+          var sz2 = e.rFire[0] * 1.15 + (e.rFire[1] * 1.32 - e.rFire[0] * 1.15) * eu2;
+          var wob2 = 1 + 0.07 * Math.sin(A * 19 + i * 2.3);
+          e.fireEnv.show = true;
+          e.fireEnv.billboard.width = sz2 * wob2; e.fireEnv.billboard.height = sz2 * wob2;
+          var a2 = Math.pow(1 - u2, 1.35) * (big ? 0.78 : 0.66);
+          e.fireEnv.billboard.color = water ? new C.Color(0.85, 0.93, 1, a2) : new C.Color(1, 0.22, 0.05, a2);
+        } else if (e.fireEnv.show) e.fireEnv.show = false;
       }
       // 2) 충격파 링 (지면·수면만, 폭격 미사일은 이중 링)
       if (e.ground) {
@@ -3516,38 +3830,49 @@ body.view-cockpit #canopy{display:block}
           var re = e.rings[r2];
           if (!re) continue;
           if (e.ringR[r2] <= 0) { if (re.show) re.show = false; continue; }
-          var rStart = r2 === 0 ? 0.02 : 0.18;
-          var rDur = big ? (r2 === 0 ? 0.85 : 1.15) : 0.55;
-          var tt = e.age - rStart;
+          var rStart = r2 === 0 ? 0.02 : 0.16;
+          var rDur = big ? (r2 === 0 ? 0.95 : 1.55) : 0.68;
+          var tt = A - rStart;
           if (tt < 0 || tt >= rDur) { if (re.show) re.show = false; continue; }
           var v = tt / rDur, ev = 1 - Math.pow(1 - v, 2.2);
           var rr = 3 + e.ringR[r2] * ev;
           re.show = true;
           re.ellipse.semiMajorAxis = rr; re.ellipse.semiMinorAxis = rr;
-          var ra = Math.pow(1 - v, 1.2);
-          // 충격파 링: 엷은 내부 채움 + 또렷한 테두리 (넓은 반투명 판이 아니라 링으로 보이게)
-          re.ellipse.material = water ? new C.Color(0.85, 0.95, 1.0, ra * 0.13) : new C.Color(1.0, 0.82, 0.55, ra * 0.11);
-          re.ellipse.outlineColor = water ? new C.Color(0.9, 0.97, 1.0, ra * 0.9) : new C.Color(1.0, 0.9, 0.65, ra * 0.9);
+          var ra = Math.pow(1 - v, 1.15);
+          re.ellipse.material = water ? new C.Color(0.85, 0.95, 1.0, ra * 0.14) : new C.Color(1.0, 0.82, 0.55, ra * 0.12);
+          re.ellipse.outlineColor = water ? new C.Color(0.92, 0.98, 1.0, ra) : new C.Color(1.0, 0.93, 0.72, ra);
           re.ellipse.outlineWidth = big ? 3 : 2;
         }
       }
-      // 3) 상승 연기 기둥 (3개 퍼프)
+      // 3) 두꺼운 연기 기둥 (8개 퍼프가 순차 상승·팽창·바람 드리프트, 4~7초 잔류)
       for (var s2 = 0; s2 < e.smoke.length; s2++) {
         var se = e.smoke[s2];
-        var st = s2 * (big ? 0.16 : 0.08);
-        var stt = e.age - st;
+        var st = s2 * (big ? 0.26 : 0.14) + (s2 % 2) * 0.05;
+        var stt = A - st;
         if (stt <= 0 || stt >= e.smokeDur) { if (se.show) se.show = false; continue; }
         var su = stt / e.smokeDur;
         se.show = true;
-        var rise = e.smokeRise * stt * (1 - 0.22 * su) + s2 * 2;
+        var euS = 1 - Math.pow(1 - su, 1.7);
+        var rise = e.smokeRise * stt * (1 - 0.30 * su) + s2 * 2.6;
+        var latS = (s2 - 3.5) * (big ? 7.0 : 3.2) * euS;
+        var dft = stt;
         var sp2 = e.smokePos[s2];
-        sp2.x = e.base.x + e.upW.x * rise; sp2.y = e.base.y + e.upW.y * rise; sp2.z = e.base.z + e.upW.z * rise;
-        var ssz = e.smokeSize[0] + (e.smokeSize[1] - e.smokeSize[0]) * (1 - Math.pow(1 - su, 2.0));
-        var sa = Math.min(1, stt / 0.10) * Math.pow(1 - su, 1.25) * (big ? 0.84 : 0.62);
+        sp2.x = e.base.x + e.upW.x * rise + e.drift.x * dft + e.side.x * latS;
+        sp2.y = e.base.y + e.upW.y * rise + e.drift.y * dft + e.side.y * latS;
+        sp2.z = e.base.z + e.upW.z * rise + e.drift.z * dft + e.side.z * latS;
+        var pv = 0.82 + 0.36 * (((s2 * 37) % 10) / 10);
+        var ssz = (e.smokeSize[0] + (e.smokeSize[1] - e.smokeSize[0]) * euS) * pv;
+        var sa = Math.min(1, stt / 0.12) * Math.pow(1 - su, 0.85) * (big ? 0.86 : 0.76);
         se.billboard.width = ssz; se.billboard.height = ssz;
-        if (water) se.billboard.color = new C.Color(0.88, 0.94, 1.0, sa);
-        else if (big) se.billboard.color = new C.Color(0.16, 0.15, 0.14, sa);
-        else se.billboard.color = new C.Color(0.42, 0.40, 0.38, sa);
+        if (water) se.billboard.color = new C.Color(0.86, 0.93, 1.0, sa * 0.95);
+        else {
+          var gG = clamp(1 - stt / 0.6, 0, 1);                 // 초기 불꽃 반사 → 곧 검은 연기
+          var baseC = big ? 0.19 : 0.38;
+          var cr = (baseC + (0.78 - baseC) * gG) * (1 + su * 0.18);
+          var cg = (baseC + (0.36 - baseC) * gG) * (1 + su * 0.18);
+          var cb = (baseC + (0.10 - baseC) * gG) * (1 + su * 0.18);
+          se.billboard.color = new C.Color(clamp(cr, 0, 1), clamp(cg, 0, 1), clamp(cb, 0, 1), sa);
+        }
       }
       // 4) 탄흔 (지면만, 물은 제외)
       if (e.scorch) {
@@ -3606,11 +3931,20 @@ body.view-cockpit #canopy{display:block}
       for (i = 0; i < blasts.length; i++) {
         var b = blasts[i];
         b.active = false;
-        if (b.fire) b.fire.show = false;
+        if (b.fireCore) b.fireCore.show = false;
+        if (b.fireMid) b.fireMid.show = false;
+        if (b.fireEnv) b.fireEnv.show = false;
         for (var s3 = 0; s3 < b.smoke.length; s3++) b.smoke[s3].show = false;
         for (var r3 = 0; r3 < b.rings.length; r3++) b.rings[r3].show = false;
         if (b.scorch) b.scorch.show = false;
       }
+      for (i = 0; i < debris.length; i++) {
+        var dd = debris[i]; dd.active = false;
+        if (dd.bb && dd.bb.show) dd.bb.show = false;
+        if (dd.trail && dd.trail.show) dd.trail.show = false;
+      }
+      flashFx.t = 9; flashFx.amp = 0; flashFx.op = 0; flashFx.lastOp = -1;
+      var bf = $('blastFlash'); if (bf) bf.style.opacity = '0';
       if (muzzleEnt && muzzleEnt.show) muzzleEnt.show = false;
       muzzleT = 0;
     }
@@ -3723,19 +4057,21 @@ body.view-cockpit #canopy{display:block}
       var pid = null;
       b.addEventListener('pointerdown', function (e) {
         e.preventDefault(); e.stopPropagation();
+        ensureAudio();   // v2.6: 무기 버튼 pointerdown마다 AudioContext를 동기 생성·resume()
         pid = e.pointerId; try { b.setPointerCapture(pid); } catch (err) {}
         wpn.held[key] = true; hideHintSoon();
         if (key === 'msl') fireMsl();
         else if (key === 'agm') fireAgm();
         else if (key === 'gun' && wpn.cd.gun <= 0) fireGunRound();
       });
+      b.addEventListener('touchstart', function () { ensureAudio(); }, { passive: true });
       function up(e) { if (pid === e.pointerId) { pid = null; wpn.held[key] = false; } }
       b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
       b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     }
     holdBtn('gunBtn', 'gun'); holdBtn('mslBtn', 'msl'); holdBtn('agmBtn', 'agm');
     var rb = $('reloadBtn');
-    if (rb) rb.addEventListener('click', function (e) { e.stopPropagation(); reloadAll(); });
+    if (rb) rb.addEventListener('click', function (e) { e.stopPropagation(); ensureAudio(); reloadAll(); });
   }
 
   /* ============================================================
@@ -3783,6 +4119,7 @@ body.view-cockpit #canopy{display:block}
       while (lap.acc >= FIXED_DT && iter < 7) { physStep(FIXED_DT); lap.acc -= FIXED_DT; iter++; }
       if (iter === 7) lap.acc = 0;
     }
+    updateHighG(dt);
     updateModels(false);
     if (DBG.indexOf('nocam') < 0) updateCamera(dt);
     updateCineAtmos(false);
@@ -4072,17 +4409,26 @@ body.view-cockpit #canopy{display:block}
   /* ============================================================
    *  20. Web Audio 합성 엔진음 (파일 0개)
    * ============================================================ */
-  /* v2.4: 사운드 기본 ON — 첫 포인터/키/터치에서 AudioContext.resume() (브라우저 자동재생 정책 대응) */
-  var audio = { ctx: null, on: true, master: null, osc: null, osc2: null, eFilt: null, eGain: null, nFilt: null, nGain: null, wGain: null,
+  /* v2.4/v2.6: 사운드 기본 ON — 어떤 제스처(포인터·터치·키)에서든 AudioContext를 만들고 resume() (브라우저 자동재생 정책 대응) */
+  var AUDIO_MASTER = 0.85;
+  var audio = { ctx: null, on: true, master: null, comp: null, osc: null, osc2: null, eFilt: null, eGain: null, nFilt: null, nGain: null, wGain: null,
                 rFilt: null, rGain: null, abOsc: null, abGain: null, boomCount: 0, lastRumble: 0, lastWind: 0,
-                noise: null, sfx: { gun: 0, launch: 0, boom: 0 } };
+                noise: null, sfx: { gun: 0, launch: 0, boom: 0 }, resumeTries: 0 };
   function initAudio() {
     if (audio.ctx) return;
     var ACtx = window.AudioContext || window.webkitAudioContext;
     if (!ACtx) return;
     try {
       var ctx = new ACtx();
-      var master = ctx.createGain(); master.gain.value = audio.on ? 0.55 : 0; master.connect(ctx.destination);
+      var master = ctx.createGain(); master.gain.value = audio.on ? AUDIO_MASTER : 0;
+      // v2.6: 리미터(다이내믹 컴프레서)를 마스터 뒤에 둬서 폰 스피커에서도 큰 효과음이 찌그러지지 않게
+      var comp = ctx.createDynamicsCompressor();
+      try {
+        comp.threshold.value = -16; comp.knee.value = 14; comp.ratio.value = 8;
+        comp.attack.value = 0.003; comp.release.value = 0.22;
+      } catch (e0) {}
+      master.connect(comp); comp.connect(ctx.destination);
+      audio.comp = comp;
       var len = Math.floor(ctx.sampleRate * 2);
       var buf = ctx.createBuffer(1, len, ctx.sampleRate);
       var d = buf.getChannelData(0);
@@ -4119,28 +4465,43 @@ body.view-cockpit #canopy{display:block}
       audio.noise = buf;
     } catch (e) { audio.ctx = null; }
   }
+  /* v2.6: 모든 제스처(무기 버튼 pointerdown·touchstart·키다운)에서 동기적으로 호출 —
+   * 앱이 백그라운드/통화 후 suspended로 돌아가도 다음 입력에서 즉시 되살아나게. */
+  function ensureAudio() {
+    if (!audio.ctx) initAudio();
+    var ctx = audio.ctx;
+    if (!ctx) return null;
+    try {
+      if (ctx.state !== 'running' && typeof ctx.resume === 'function') {
+        var pr = ctx.resume();
+        audio.resumeTries++;
+        if (pr && typeof pr.then === 'function') pr.then(function () { applySoundBtn(); }).catch(function () {});
+      }
+    } catch (e) {}
+    try { if (audio.master) audio.master.gain.setTargetAtTime(audio.on ? AUDIO_MASTER : 0.0, ctx.currentTime, 0.03); } catch (e) {}
+    return ctx;
+  }
   function applySoundBtn() {
     var b = $('soundBtn');
     if (!b) return;
     b.textContent = audio.on ? '🔊' : '🔇';
     b.classList.toggle('on', audio.on);
-    b.setAttribute('aria-label', audio.on ? '엔진음 끄기' : '엔진음 켜기');
+    b.setAttribute('aria-label', audio.on ? '사운드 끄기' : '사운드 켜기');
+    b.setAttribute('aria-pressed', audio.on ? 'true' : 'false');
+    b.title = audio.on ? '사운드 ON (M) — 엔진·기관총·폭발' : '사운드 OFF (M)';
   }
   function startAudioFromGesture() {
-    if (!audio.ctx) initAudio();
-    if (!audio.ctx) return;
-    try { if (audio.ctx.state === 'suspended') audio.ctx.resume(); } catch (e) {}
-    try { audio.master.gain.setTargetAtTime(audio.on ? 0.55 : 0.0, audio.ctx.currentTime, 0.05); } catch (e) {}
+    ensureAudio();
     applySoundBtn();
   }
   function toggleSound() {
-    if (!audio.ctx) initAudio();
+    ensureAudio();
     if (!audio.ctx) { showToast('이 브라우저는 Web Audio를 지원하지 않아요'); return; }
     audio.on = !audio.on;
-    try { if (audio.on && audio.ctx.state === 'suspended') audio.ctx.resume(); } catch (e) {}
-    audio.master.gain.setTargetAtTime(audio.on ? 0.55 : 0.0, audio.ctx.currentTime, 0.08);
+    try { if (audio.on && audio.ctx.state !== 'running') audio.ctx.resume(); } catch (e) {}
+    audio.master.gain.setTargetAtTime(audio.on ? AUDIO_MASTER : 0.0, audio.ctx.currentTime, 0.08);
     applySoundBtn();
-    showToast(audio.on ? '엔진음 ON (Web Audio 합성 · 스로틀 연동)' : '엔진음 OFF', 1500);
+    showToast(audio.on ? '사운드 ON — 엔진·기관총·폭발음' : '사운드 OFF', 1500);
   }
   function updateAudio() {
     if (!audio.ctx || !audio.on) return;
@@ -4149,27 +4510,28 @@ body.view-cockpit #canopy{display:block}
     audio.osc.frequency.setTargetAtTime(46 + 96 * p, t, 0.12);
     audio.osc2.frequency.setTargetAtTime(23 + 42 * p, t, 0.12);
     audio.eFilt.frequency.setTargetAtTime(240 + 980 * p, t, 0.12);
-    audio.eGain.gain.setTargetAtTime(0.06 + 0.21 * p, t, 0.12);
+    audio.eGain.gain.setTargetAtTime(0.05 + 0.17 * p, t, 0.12);
     audio.nFilt.frequency.setTargetAtTime(420 + 1000 * p, t, 0.12);
-    audio.nGain.gain.setTargetAtTime(0.012 + 0.17 * p * p + 0.12 * sim.abLevel, t, 0.12);
-    var wind = clamp(sim.V / 320, 0, 1) * 0.10;
+    audio.nGain.gain.setTargetAtTime(0.010 + 0.14 * p * p + 0.10 * sim.abLevel, t, 0.12);
+    var wind = clamp(sim.V / 320, 0, 1) * 0.08;
     audio.wGain.gain.setTargetAtTime(wind, t, 0.2);
     // 저고도(AGL<150m) · 고속(V>100) 바람 럼블 + AB 저역 버너
     var low = (sim.onGround || sim.crashed) ? 0 : clamp((150 - sim.agl) / 150, 0, 1) * clamp((sim.V - 100) / 120, 0, 1);
-    var rum = low * (0.09 + 0.11 * sim.abLevel);
+    var rum = low * (0.07 + 0.09 * sim.abLevel);
     if (audio.rGain) {
       audio.rGain.gain.setTargetAtTime(rum, t, 0.15);
       audio.rFilt.frequency.setTargetAtTime(120 + 140 * clamp(sim.V / 400, 0, 1), t, 0.2);
     }
-    if (audio.abGain) audio.abGain.gain.setTargetAtTime(sim.abLevel * 0.13, t, 0.15);
+    if (audio.abGain) audio.abGain.gain.setTargetAtTime(sim.abLevel * 0.10, t, 0.15);
     audio.lastRumble = rum; audio.lastWind = wind;
   }
   // v2.4 소닉붐 '쾅!' — 화이트 노이즈 버스트(저역 스윕) + 피치 드롭 서브베이스, 약 0.7초
   function playSonicBoom() {
     audio.boomCount = (audio.boomCount || 0) + 1;
-    if (!audio.ctx || !audio.on) return;
+    if (!audio.on) return;
+    var ctx = ensureAudio(); if (!ctx) return;
     try {
-      var ctx = audio.ctx, t = ctx.currentTime;
+      var t = ctx.currentTime;
       var len = Math.floor(ctx.sampleRate * 0.72);
       var buf = ctx.createBuffer(1, len, ctx.sampleRate);
       var d = buf.getChannelData(0);
@@ -4189,91 +4551,114 @@ body.view-cockpit #canopy{display:block}
     } catch (e) {}
   }
 
-  /* ---------- v2.5 무장 효과음 (Web Audio 합성 — 기존 사운드 ON/OFF 토글 존중) ---------- */
-  function playGunShot() {
-    if (!audio.ctx || !audio.on || !audio.noise) return;
-    audio.sfx.gun++;
+  /* ---------- v2.6 무장 효과음 (Web Audio 합성 · 폰 스피커가 재생하는 중역 150~3500 Hz 강조 + 리미터) ---------- */
+  function noiseBurst(ctx, t, dur, type, f0, f1, q, peak) {
     try {
-      var ctx = audio.ctx, t = ctx.currentTime;
-      var src = ctx.createBufferSource(); src.buffer = audio.noise;
-      var bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 820 + Math.random() * 240; bp.Q.value = 0.8;
+      var src = ctx.createBufferSource(); src.buffer = audio.noise; src.loop = true;
+      var f = ctx.createBiquadFilter(); f.type = type; f.Q.value = q || 0.8;
+      f.frequency.setValueAtTime(Math.max(30, f0), t);
+      if (f1 && f1 !== f0) f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
       var g = ctx.createGain();
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.40, t + 0.004);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.052);
-      src.connect(bp); bp.connect(g); g.connect(audio.master);
-      src.start(t, Math.random() * 1.5, 0.06);
-      var o = ctx.createOscillator(); o.type = 'square';
-      o.frequency.setValueAtTime(170 + Math.random() * 30, t);
-      o.frequency.exponentialRampToValueAtTime(62, t + 0.04);
-      var og = ctx.createGain();
-      og.gain.setValueAtTime(0.13, t); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
-      o.connect(og); og.connect(audio.master); o.start(t); o.stop(t + 0.05);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(f); f.connect(g); g.connect(audio.master);
+      src.start(t, Math.random() * 1.5); src.stop(t + dur + 0.03);
+    } catch (e) {}
+  }
+  function tonePunch(ctx, t, type, f0, f1, dur, peak, glide) {
+    try {
+      var o = ctx.createOscillator(); o.type = type || 'sine';
+      o.frequency.setValueAtTime(Math.max(20, f0), t);
+      o.frequency.exponentialRampToValueAtTime(Math.max(16, f1), t + dur * (glide || 0.8));
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(audio.master); o.start(t); o.stop(t + dur + 0.03);
+    } catch (e) {}
+  }
+  function playGunShot() {
+    if (!audio.on) return;
+    var ctx = ensureAudio(); if (!ctx || !audio.noise) return;
+    audio.sfx.gun++;
+    try {
+      var t = ctx.currentTime;
+      var v = 0.9 + Math.random() * 0.2;
+      // M61 발칸 "BRRRRT": 중역 크랙 + 몸통 럼블 + 날카로운 히스 + 기계식 타격
+      noiseBurst(ctx, t, 0.050, 'bandpass', 900 + Math.random() * 320, 520, 0.7, 0.74 * v);
+      noiseBurst(ctx, t, 0.045, 'bandpass', 250 + Math.random() * 40, 160, 0.9, 0.62 * v);
+      noiseBurst(ctx, t, 0.026, 'highpass', 3400, 2600, 0.7, 0.24 * v);
+      tonePunch(ctx, t, 'square', 155 + Math.random() * 30, 52, 0.048, 0.34 * v, 0.9);
     } catch (e) {}
   }
   function playMissileLaunch(kind) {
-    if (!audio.ctx || !audio.on || !audio.noise) return;
+    if (!audio.on) return;
+    var ctx = ensureAudio(); if (!ctx || !audio.noise) return;
     audio.sfx.launch++;
     try {
-      var ctx = audio.ctx, t = ctx.currentTime;
+      var t = ctx.currentTime;
       var big = kind === 'agm';
-      var dur = big ? 0.75 : 0.55;
-      var src = ctx.createBufferSource(); src.buffer = audio.noise; src.loop = true;
-      var bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.1;
-      bp.frequency.setValueAtTime(big ? 260 : 420, t);
-      bp.frequency.exponentialRampToValueAtTime(big ? 1500 : 2400, t + dur * 0.5);
-      bp.frequency.exponentialRampToValueAtTime(big ? 180 : 260, t + dur);
-      var g = ctx.createGain();
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(big ? 0.55 : 0.42, t + 0.03);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      src.connect(bp); bp.connect(g); g.connect(audio.master); src.start(t); src.stop(t + dur + 0.05);
-      var o = ctx.createOscillator(); o.type = 'sawtooth';
-      o.frequency.setValueAtTime(big ? 70 : 150, t);
-      o.frequency.exponentialRampToValueAtTime(big ? 240 : 520, t + dur * 0.6);
-      var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
-      var og = ctx.createGain();
-      og.gain.setValueAtTime(0.0001, t);
-      og.gain.exponentialRampToValueAtTime(big ? 0.22 : 0.14, t + 0.04);
-      og.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(lp); lp.connect(og); og.connect(audio.master); o.start(t); o.stop(t + dur + 0.05);
+      var dur = big ? 0.95 : 0.62;
+      // 1) 점화 펀치 (저역)
+      tonePunch(ctx, t, 'sine', big ? 120 : 150, big ? 30 : 42, big ? 0.34 : 0.24, big ? 1.0 : 0.85, 0.85);
+      // 2) 로켓 화이트노이즈 휘쉭 (250~3500 Hz 스윕)
+      noiseBurst(ctx, t, dur, 'bandpass', big ? 240 : 380, big ? 1500 : 3000, 0.9, big ? 0.85 : 0.72);
+      noiseBurst(ctx, t + 0.02, dur * 0.9, 'bandpass', big ? 1100 : 1700, big ? 180 : 260, 0.8, big ? 0.6 : 0.42);
+      // 3) 💣 AGM 은 무거운 저역 포효까지
+      if (big) noiseBurst(ctx, t, 1.1, 'lowpass', 420, 120, 0.7, 0.7);
+      // 4) 배기 그르렁
+      tonePunch(ctx, t, 'sawtooth', big ? 62 : 130, big ? 190 : 420, dur * 0.8, big ? 0.34 : 0.2, 0.9);
+      // 5) 초반 '퍽!' 발사 충격
+      noiseBurst(ctx, t, 0.09, 'bandpass', 1200, 400, 0.8, 0.75);
     } catch (e) {}
   }
   function playExplosion(size, dist) {
-    if (!audio.ctx || !audio.on || !audio.noise) return;
+    if (!audio.on) return;
     var big = size > 1;
-    var atten = clamp(1 - dist / (big ? 6000 : 2600), 0, 1);
+    var atten = clamp(1 - dist / (big ? 6500 : 3200), 0, 1);
     if (atten <= 0.01) return;
+    var ctx = ensureAudio(); if (!ctx || !audio.noise) return;
     audio.sfx.boom++;
     try {
-      var ctx = audio.ctx, t = ctx.currentTime;
-      var dur = big ? 1.7 : 0.65;
-      var vol = (big ? 0.95 : 0.6) * (0.18 + 0.82 * atten);
-      var src = ctx.createBufferSource(); src.buffer = audio.noise; src.loop = true;
-      var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.6;
-      lp.frequency.setValueAtTime(big ? 2200 : 1600, t);
-      lp.frequency.exponentialRampToValueAtTime(big ? 55 : 95, t + dur * 0.85);
-      var g = ctx.createGain();
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      src.connect(lp); lp.connect(g); g.connect(audio.master); src.start(t); src.stop(t + dur + 0.05);
-      var o = ctx.createOscillator(); o.type = 'sine';
-      o.frequency.setValueAtTime(big ? 105 : 120, t);
-      o.frequency.exponentialRampToValueAtTime(big ? 24 : 34, t + dur * 0.8);
-      var og = ctx.createGain();
-      og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(vol * 0.9, t + 0.02);
-      og.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(og); og.connect(audio.master); o.start(t); o.stop(t + dur + 0.05);
+      var t = ctx.currentTime;
+      var dur = big ? 2.4 : 1.05;
+      var vol = (big ? 1.0 : 0.82) * (0.20 + 0.80 * Math.pow(atten, 0.8));
+      // 1) 서브 펀치 (가슴을 때리는 저음)
+      tonePunch(ctx, t, 'sine', big ? 110 : 130, big ? 24 : 36, dur * 0.85, vol * 1.0, 0.75);
+      // 2) 중역 크랙·럼블 (폰 스피커가 실제로 재생하는 60~1400 Hz)
+      noiseBurst(ctx, t, dur * 0.55, 'bandpass', big ? 900 : 1050, big ? 170 : 260, 0.55, vol * 0.95);
+      noiseBurst(ctx, t, dur, 'lowpass', big ? 1600 : 1500, big ? 70 : 120, 0.7, vol * 0.8);
+      // 3) 첫 타격의 날카로운 '콰앙' 크랙
+      noiseBurst(ctx, t, 0.075, 'highpass', 2400, 900, 0.6, vol * 0.7);
+      // 4) 파편·잔해가 튀는 지지직 타닥 타닥 (꼬리)
+      var pops = big ? 16 : 8;
+      for (var i = 0; i < pops; i++) {
+        var pt = t + 0.18 + Math.random() * dur * 0.72;
+        var pg = (0.12 + Math.random() * 0.24) * vol * Math.max(0.15, 1 - (pt - t) / (dur * 1.05));
+        var pf = 900 + Math.random() * 2200;
+        var pn = ctx.createBufferSource(); pn.buffer = audio.noise;
+        var pfilt = ctx.createBiquadFilter(); pfilt.type = 'bandpass'; pfilt.frequency.value = pf; pfilt.Q.value = 1.4;
+        var pgn = ctx.createGain();
+        pgn.gain.setValueAtTime(0.0001, pt);
+        pgn.gain.exponentialRampToValueAtTime(Math.max(0.0005, pg), pt + 0.004);
+        pgn.gain.exponentialRampToValueAtTime(0.0001, pt + 0.03 + Math.random() * 0.05);
+        pn.connect(pfilt); pfilt.connect(pgn); pgn.connect(audio.master);
+        pn.start(pt, Math.random() * 1.5, 0.1); pn.stop(pt + 0.12);
+      }
+      // 5) 대형(AGM)이면 긴 저역 포효 추가
+      if (big) noiseBurst(ctx, t + 0.12, dur * 0.8, 'lowpass', 500, 60, 0.6, vol * 0.75);
     } catch (e) {}
   }
   function playReloadClick() {
-    if (!audio.ctx || !audio.on) return;
+    if (!audio.on) return;
+    var ctx = ensureAudio(); if (!ctx) return;
     try {
-      var ctx = audio.ctx, t = ctx.currentTime;
+      var t = ctx.currentTime;
       var o = ctx.createOscillator(); o.type = 'triangle';
       o.frequency.setValueAtTime(480, t); o.frequency.setValueAtTime(720, t + 0.07);
       var g = ctx.createGain();
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
       o.connect(g); g.connect(audio.master); o.start(t); o.stop(t + 0.16);
     } catch (e) {}
   }
@@ -4314,6 +4699,7 @@ body.view-cockpit #canopy{display:block}
     }
     tr.addEventListener('pointerdown', function (e) {
       e.preventDefault(); e.stopPropagation();
+      ensureAudio();
       pid = e.pointerId; try { tr.setPointerCapture(pid); } catch (err) {}
       setFromY(e.clientY); hideHintSoon();
     });
@@ -4364,6 +4750,7 @@ body.view-cockpit #canopy{display:block}
     }
     el.addEventListener('pointerdown', function (e) {
       e.preventDefault(); e.stopPropagation();
+      ensureAudio();
       pid = e.pointerId; try { el.setPointerCapture(pid); } catch (err) {}
       upd(e); hideHintSoon();
     });
@@ -4400,6 +4787,7 @@ body.view-cockpit #canopy{display:block}
   function onKeyDown(e) {
     if (modalOpen) { if (e.key === 'Escape') closeModals(); return; }
     if (isTyping(e)) return;
+    ensureAudio();   // v2.6: 무기 단축키(F·B·G·Space·T) 포함 모든 키다운에서 동기 resume
     var kk = e.key.toLowerCase();
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'shift'].indexOf(kk) >= 0) e.preventDefault();
     input.keys[kk] = true;
@@ -4830,16 +5218,14 @@ body.view-cockpit #canopy{display:block}
     bindStick();
     bindMiniButtons();
     bindWeapons();
-    // v2.4: 사운드 기본 ON — 첫 포인터/클릭/터치/키 입력에서 AudioContext를 깨워 바로 들리게
-    var audioGesture = function () {
-      startAudioFromGesture();
-      window.removeEventListener('pointerdown', audioGesture, true);
-      window.removeEventListener('keydown', audioGesture, true);
-      window.removeEventListener('touchstart', audioGesture, true);
-    };
+    // v2.6: 사운드 기본 ON — 모든 포인터·터치·키 입력(캡처 단계)에서 AudioContext를 동기적으로 깨우고 resume()
+    //      (한 번만 듣고 리스너를 제거하지 않음 — 통화·백그라운드 후 suspended돼도 다음 입력으로 바로 복귀)
+    var audioGesture = function () { startAudioFromGesture(); };
     window.addEventListener('pointerdown', audioGesture, true);
-    window.addEventListener('keydown', audioGesture, true);
     window.addEventListener('touchstart', audioGesture, true);
+    window.addEventListener('keydown', audioGesture, true);
+    window.addEventListener('click', audioGesture, true);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) ensureAudio(); });
     applySoundBtn();
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
@@ -4922,11 +5308,16 @@ body.view-cockpit #canopy{display:block}
         wpnReload: { gun: wpn.reloadT.gun, msl: wpn.reloadT.msl, agm: wpn.reloadT.agm },
         wpnShots: { gun: wpn.shots.gun, msl: wpn.shots.msl, agm: wpn.shots.agm },
         wpnImpacts: { gun: wpn.impacts.gun, msl: wpn.impacts.msl, agm: wpn.impacts.agm },
-        wpnActive: { msl: countActive(mslSlots), agm: countActive(agmSlots), tracers: countActive(tracers), puffs: countActive(puffs), blasts: countActive(blasts) },
+        wpnActive: { msl: countActive(mslSlots), agm: countActive(agmSlots), tracers: countActive(tracers), puffs: countActive(puffs), blasts: countActive(blasts), debris: countActive(debris) },
         wpnReady: wpn.ready,
         ccipOn: ccipSt.shown, ccipX: ccipSt.x, ccipY: ccipSt.y, ccipT: ccipSt.t, ccipLat: ccipSt.lat, ccipLng: ccipSt.lng,
         shakeAmp: shakeFx.amp,
         audioSfx: { gun: audio.sfx.gun, launch: audio.sfx.launch, boom: audio.sfx.boom },
+        // v2.6 고G 시네마틱 · 폭발 플래시 · 스모크/파편 지표
+        highG: gFx.sm, gPeak: gFx.gPeak, gVigOp: (function () { var el = $('gVig'); return el ? parseFloat(el.style.opacity || '0') : -1; })(),
+        blastFlashOp: (function () { var el = $('blastFlash'); return el ? parseFloat(el.style.opacity || '0') : -1; })(),
+        trailOvL: fxTrails.ovL.length, trailOvR: fxTrails.ovR.length, trailOvAct: fxTrails.ovAct,
+        audioCtxState: audio.ctx ? audio.ctx.state : 'none', audioMaster: audio.master ? audio.master.gain.value : 0,
         rollFullDeg: (function () { if (!sim.pos || !sim.left) return 0; var uw = C.Cartesian3.normalize(C.Cartesian3.clone(sim.pos, new C.Cartesian3()), new C.Cartesian3()); return toDeg(Math.atan2(C.Cartesian3.dot(sim.left, uw), C.Cartesian3.dot(sim.up, uw))); })(),
         fwdUp: (function () { if (!sim.pos || !sim.fwd) return 0; var uw = C.Cartesian3.normalize(C.Cartesian3.clone(sim.pos, new C.Cartesian3()), new C.Cartesian3()); return C.Cartesian3.dot(sim.fwd, uw); })(),
         upUp: (function () { if (!sim.pos || !sim.up) return 0; var uw = C.Cartesian3.normalize(C.Cartesian3.clone(sim.pos, new C.Cartesian3()), new C.Cartesian3()); return C.Cartesian3.dot(sim.up, uw); })()
@@ -5060,6 +5451,7 @@ body.view-cockpit #canopy{display:block}
       dt = +dt || 0.016;
       var n = Math.max(1, Math.round(dt * 60));
       for (var i = 0; i < n; i++) { physStep(1 / 60); updateWeapons(1 / 60); }
+      updateHighG(dt);
       updateModels(true); updateCamera(dt); updateMachFx(dt); updateEffects(dt); updateSpeedFx(); updateHudFrame(); updateInstruments();
       return this.state();
     },
@@ -5069,6 +5461,7 @@ body.view-cockpit #canopy{display:block}
       var dt = 1 / 60;
       for (var i = 0; i < n; i++) {
         physStep(dt);
+        updateHighG(dt);
         updateMachFx(dt);
         updateEffects(dt);
         updateWeapons(dt);
@@ -5094,7 +5487,7 @@ body.view-cockpit #canopy{display:block}
         held: { gun: wpn.held.gun, msl: wpn.held.msl, agm: wpn.held.agm },
         shots: { gun: wpn.shots.gun, msl: wpn.shots.msl, agm: wpn.shots.agm },
         impacts: { gun: wpn.impacts.gun, msl: wpn.impacts.msl, agm: wpn.impacts.agm },
-        active: { msl: countActive(mslSlots), agm: countActive(agmSlots), tracers: countActive(tracers), puffs: countActive(puffs), blasts: countActive(blasts) },
+        active: { msl: countActive(mslSlots), agm: countActive(agmSlots), tracers: countActive(tracers), puffs: countActive(puffs), blasts: countActive(blasts), debris: countActive(debris) },
         mslSide: wpn.mslSide, lastGunAt: wpn.lastGunAt, lastMslAt: wpn.lastMslAt, lastAgmAt: wpn.lastAgmAt,
         ccip: { on: ccipSt.shown, x: ccipSt.x, y: ccipSt.y, t: ccipSt.t, lat: ccipSt.lat, lng: ccipSt.lng, h: ccipSt.h, dist: ccipSt.dist, pred: ccipSt.pred },
         shakeAmp: shakeFx.amp, sfx: { gun: audio.sfx.gun, launch: audio.sfx.launch, boom: audio.sfx.boom },
