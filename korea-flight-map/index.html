@@ -328,12 +328,12 @@ body.view-cockpit #canopy{display:block}
 /* v2.9 협곡 출격 프리셋 (v3.0 공중 프리셋 공통) */
 .cyBtn{border-color:rgba(255,196,84,.5);background:rgba(255,170,60,.12)}
 .cyBtn.active{border-color:rgba(255,196,84,.9);background:rgba(255,170,60,.32)}
-/* v3.0 세계 워프 프리셋 — 2열 컴팩트 그리드 (스크롤 최소) */
+/* v3.0 세계 워프 프리셋 — 2열 컴팩트 그리드 (스크롤 최소) · .wdBtn (HUD 무기 .wBtn과 충돌 방지) */
 .wGrid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-.wBtn{flex:none;min-width:0;width:100%;padding:6px 8px;font-size:11px;line-height:1.25;
+.wdBtn{flex:none;min-width:0;width:100%;padding:6px 8px;font-size:11px;line-height:1.25;
   border-color:rgba(120,200,255,.42);background:rgba(70,150,255,.12)}
-.wBtn small{font-size:9.5px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wBtn.active{border-color:rgba(120,220,255,.95);background:rgba(70,160,255,.34)}
+.wdBtn small{font-size:9.5px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wdBtn.active{border-color:rgba(120,220,255,.95);background:rgba(70,160,255,.34)}
 
 /* ============ 스플래시 ============ */
 #splash{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;
@@ -5581,7 +5581,7 @@ body.view-cockpit #canopy{display:block}
     html += '<div class="ap-block"><div class="ap-head">🌍 세계 워프 <small>공중 스폰 · 기어 UP · 순항 속도 · ' + WORLDS.length + '곳</small></div><div class="wGrid">';
     WORLDS.forEach(function (wd, wi) {
       var activeW = sim.airport === wd;
-      html += '<button class="rwBtn wBtn' + (activeW ? ' active' : '') + '" data-wd="' + wi + '">' + wd.flag + ' ' + wd.name +
+      html += '<button class="rwBtn wdBtn' + (activeW ? ' active' : '') + '" data-wd="' + wi + '">' + wd.flag + ' ' + wd.name +
         '<small>' + wd.desc + ' · ' + fmtInt(wd.alt) + 'm</small></button>';
     });
     html += '</div></div>';
@@ -5605,7 +5605,7 @@ body.view-cockpit #canopy{display:block}
         showToast(cy.toast, 2400);
       });
     }
-    var wbtns = box.querySelectorAll('.wBtn');
+    var wbtns = box.querySelectorAll('.wdBtn');
     for (var k = 0; k < wbtns.length; k++) {
       wbtns[k].addEventListener('click', function () {
         var wd = WORLDS[+this.dataset.wd];
