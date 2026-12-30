@@ -183,10 +183,20 @@
       'body.ap-active #thrCol,body.ap-active #stickCol,body.ap-active #wpnCol,body.ap-active #ccip,body.ap-active #hud,body.ap-active #canopy,body.ap-active #instr,body.ap-active #gVig,body.ap-active #speedfx,body.ap-active #hyperVig,body.ap-active #shockRing{display:none!important}',
       '#apUI{display:none;position:fixed;inset:0;z-index:15;pointer-events:none}',
       'body.ap-active #apUI{display:block}',
+      /* v3.3.1: 상단 칩·계기 바를 콤팩트하게 — 좁은 가로 화면에서 🚁 토글이 SPD 계기를 덮지 않게 */
+      'body.ap-active .tb-left,body.ap-active .tb-right{gap:4px}',
+      'body.ap-active .chip{height:36px;padding:0 10px;font-size:11.5px;border-radius:11px;gap:4px}',
+      'body.ap-active .chip.icon{width:36px;padding:0;font-size:15px}',
+      'body.ap-active .chip .ic{font-size:13px}',
       /* Apache 계기 바 (전투기 #instr와 같은 자리·같은 모양) */
-      '#apHud{position:fixed;z-index:20;left:50%;top:calc(8px + var(--sat));transform:translateX(-50%);height:48px;display:flex;align-items:stretch;gap:5px;padding:4px 8px;border-radius:14px;pointer-events:auto;box-shadow:0 6px 20px rgba(0,0,0,.28);background:var(--glass);border:1px solid var(--line)}',
-      '#apHud .ins{min-width:52px}',
-      '#apAdi{position:relative;width:34px;height:34px;border-radius:50%;overflow:hidden;flex:0 0 auto;border:1.5px solid rgba(255,255,255,.3);background:#0b1a2e}',
+      '#apHud{position:fixed;z-index:20;left:50%;top:calc(8px + var(--sat));transform:translateX(-50%);height:44px;display:flex;align-items:stretch;gap:4px;padding:3px 7px;border-radius:14px;pointer-events:auto;box-shadow:0 6px 20px rgba(0,0,0,.28);background:var(--glass);border:1px solid var(--line);max-width:calc(100vw - 12px)}',
+      '#apHud .ins{min-width:46px;padding:0 4px}',
+      '#apHud .ins .val b{font-size:14px}',
+      '#apHud .ins .val i{font-size:8px}',
+      '#apHud .ins small{font-size:7.5px}',
+      '#apHud.tight .ins{min-width:40px;padding:0 2px}',
+      '#apHud.tight .ins .val b{font-size:13px}',
+      '#apAdi{position:relative;width:30px;height:30px;border-radius:50%;overflow:hidden;flex:0 0 auto;border:1.5px solid rgba(255,255,255,.3);background:#0b1a2e}',
       '#apAdiInner{position:absolute;left:-50%;top:-50%;width:200%;height:200%;background:linear-gradient(180deg,#3b7fd4 0%,#5a9be4 49.4%,#e8f2ff 49.4%,#e8f2ff 50.6%,#7a5a36 50.6%,#5c4126 100%);transform-origin:50% 50%;will-change:transform}',
       '#apAdiMark{position:absolute;left:50%;top:50%;width:20px;height:2px;margin:-1px 0 0 -10px;border-radius:1px;background:#ffd84d;box-shadow:0 0 0 1px rgba(0,0,0,.5)}',
       /* 콜렉티브 (좌측 세로) */
@@ -199,13 +209,24 @@
       '#apColCol.climb #apColKnob{background:linear-gradient(180deg,#f2fbff,#7cc9ff 60%,#2f8de0);box-shadow:0 2px 10px rgba(0,0,0,.5),0 0 12px rgba(110,200,255,.55)}',
       '#apColCol.descend #apColKnob{background:linear-gradient(180deg,#ffeede,#ffb066 60%,#d9661e);box-shadow:0 2px 10px rgba(0,0,0,.5),0 0 12px rgba(255,150,60,.55)}',
       '.apColLbl{position:absolute;left:0;right:0;text-align:center;font-size:7.5px;font-weight:800;letter-spacing:.3px;color:rgba(255,255,255,.62);pointer-events:none;line-height:1}',
-      '.apColLbl.top{top:6px}.apColLbl.mid{top:50%;margin-top:5px;color:rgba(134,255,191,.92)}.apColLbl.bot{bottom:5px}',
+      '.apColLbl.top{top:6px;text-shadow:0 1px 3px rgba(0,0,0,.9)}.apColLbl.bot{bottom:5px;text-shadow:0 1px 3px rgba(0,0,0,.9)}',
+      /* v3.3.1: 중앙 디텐트 라벨(호버/+m/s)은 초록 노브에 가리지 않도록 트랙 오른쪽 바깥 칩으로 */
+      '.apColLbl.mid{left:100%;right:auto;top:50%;margin:0 0 0 5px;transform:translateY(-50%);text-align:left;white-space:nowrap;color:#c8ffdf;background:rgba(4,10,18,.72);border:1px solid rgba(134,255,191,.42);border-radius:6px;padding:2px 4px;line-height:1.1;box-shadow:0 2px 8px rgba(0,0,0,.45)}',
       '#apColBadge{width:56px;height:34px;border-radius:12px;border:1px solid var(--line);background:var(--glass);color:#dff3ff;font-size:11px;font-weight:900;letter-spacing:.5px;display:flex;align-items:center;justify-content:center}',
       '#apColBadge.hover{color:#9dffcf;border-color:rgba(134,255,191,.6);box-shadow:0 0 12px rgba(90,255,170,.28)}',
       '#apColBadge.gnd{color:#ffd66b;border-color:rgba(255,214,107,.55)}',
       /* 무장 2×2 클러스터 (전투기 #wpnCol과 같은 자리) */
-      '#apWpnCol{position:fixed;z-index:21;left:calc(72px + var(--sal));bottom:calc(14px + var(--sab));display:grid;grid-template-columns:74px 74px;grid-auto-rows:50px;gap:6px;pointer-events:none}',
+      '#apWpnCol{position:fixed;z-index:21;left:calc(72px + var(--sal));bottom:calc(14px + var(--sab));display:grid;grid-template-columns:78px 78px;grid-auto-rows:48px;gap:5px;pointer-events:none}',
       '#apWpnCol button{pointer-events:auto}',
+      /* v3.3.1: 2×2 무장 버튼 콤팩트 — 30mm 체인건 라벨이 버튼 밖으로 잘리지 않게 */
+      '#apWpnCol .wBtn{height:48px;padding:0 4px;gap:3px;border-radius:12px}',
+      '#apWpnCol .wBtn .wi{font-size:14px;width:16px}',
+      '#apWpnCol .wBtn .wt b{font-size:13px}',
+      '#apWpnCol .wBtn .wt small{font-size:7.5px;letter-spacing:-.2px}',
+      '#apWpnCol .wReload{height:48px;font-size:10.5px;border-radius:12px}',
+      /* v3.3.1: 하단 지역 배지는 좌측 무장 클러스터와 겹치지 않게 JS가 빈 공간에 앉힌다 */
+      'body.ap-active #locBadge{font-size:10px}',
+      'body.ap-active #locBadge #locName{max-width:30vw}',
       /* 사이클릭 스틱 (우측) */
       '#apStickCol{position:fixed;z-index:20;right:calc(10px + var(--sar));bottom:calc(14px + var(--sab));display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:auto}',
       '#apStick{position:relative;width:120px;height:120px;border-radius:50%;touch-action:none;overflow:hidden;background:radial-gradient(circle at 50% 50%,rgba(26,44,78,.30),rgba(5,10,20,.56));border:1.5px solid rgba(255,255,255,.22);box-shadow:0 8px 26px rgba(0,0,0,.35),inset 0 0 24px rgba(100,170,255,.12)}',
@@ -251,7 +272,8 @@
       '.apCn.tint{inset:0;box-shadow:inset 0 0 90px rgba(4,10,20,.6)}',
       '#apCkHud{position:absolute;left:50%;bottom:calc(118px + var(--sab));transform:translateX(-50%);font-size:10px;font-weight:800;color:#a8ffd3;text-shadow:0 1px 3px rgba(0,0,0,.9);white-space:nowrap}',
       /* 반응형 */
-      '@media (max-height:440px){#apHud{height:46px;padding:3px 7px;gap:4px}#apColTrack{height:172px}#apStick{width:112px;height:112px}#apWpnCol{grid-template-columns:70px 70px;grid-auto-rows:44px;gap:5px}}',
+      '@media (max-height:440px){#apHud{height:42px;padding:2px 6px;gap:3px}#apColTrack{height:172px}#apStick{width:112px;height:112px}#apWpnCol{grid-template-columns:76px 76px;grid-auto-rows:44px;gap:4px}#apWpnCol .wBtn{height:44px}#apWpnCol .wReload{height:44px}}',
+      '@media (max-height:370px){#apHud{height:40px}#apHud .ins{min-width:42px;padding:0 3px}#apWpnCol{grid-template-columns:74px 74px;grid-auto-rows:42px}#apWpnCol .wBtn{height:42px}#apWpnCol .wReload{height:42px}}',
       '@media (orientation:portrait){#apHud{top:calc(56px + var(--sat))}#apColCol,#apStickCol,#apWpnCol{bottom:calc(92px + var(--sab))}#apStick{width:116px;height:116px}#apColTrack{height:176px}#apAimLbl{top:calc(50% + 28px)}}'
     ].join('\n');
     document.head.appendChild(css);
@@ -342,6 +364,81 @@
     if (mid) mid.textContent = hov ? '호버' : (c > 0 ? '+' + Math.round(c * P.V_UP_MAX) + 'm/s' : Math.round(-c * P.V_DOWN_MAX) + 'm/s↓');
   }
 
+  /* ==========================================================================
+   *  v3.3.1 레이아웃 안전장치 — 겹침 0 보장
+   *  좁은 가로 화면(예: 844×390)에서 중심 고정된 #apHud·#locBadge가 좌우 칩·무장 버튼과
+   *  겹치지 않도록 실제 경계를 재서 빈 공간 안으로 앉힌다.
+   * ========================================================================== */
+  var LO = { next: 0 };
+  function px(v) { return (Math.round(v * 10) / 10) + 'px'; }
+  function hudResetInline() {
+    var hud = $('apHud');
+    if (!hud) return;
+    hud.style.left = ''; hud.style.top = ''; hud.style.transform = '';
+    hud.classList.remove('tight');
+    var b = $('locBadge');
+    if (b) { b.style.left = ''; b.style.transform = ''; b.style.maxWidth = ''; }
+  }
+  function layoutSafety(force) {
+    if (!active) return;
+    var now = performance.now();
+    if (!force && now < LO.next) return;
+    LO.next = now + 200;
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var portrait = vh > vw;
+    var lb = document.querySelector('#topbar .tb-left');
+    var rb = document.querySelector('#topbar .tb-right');
+    var lr = lb ? lb.getBoundingClientRect() : null;
+    var rr = rb ? rb.getBoundingClientRect() : null;
+
+    /* --- 1) 상단 계기 바: 좌우 칩 사이 빈 공간 안으로 --- */
+    var hud = $('apHud');
+    if (hud) {
+      hud.style.transform = 'none';
+      var hr = hud.getBoundingClientRect();
+      var need = (lr && lr.width ? lr.right : 0) + 8;
+      var limit = (rr && rr.width ? rr.left : vw) - 8;
+      var free = limit - need;
+      if (!portrait && free < hr.width && !hud.classList.contains('tight')) {
+        hud.classList.add('tight');
+        hr = hud.getBoundingClientRect();
+      }
+      if (portrait) {
+        // 세로 모드: CSS 미디어 쿼리가 이미 칩 아래 두 번째 줄에 둔다 — 가로만 가운데 정렬
+        hud.style.top = '';
+        hud.style.left = px(Math.max(2, (vw - hr.width) / 2));
+      } else if (free < hr.width) {
+        // 빈 공간이 정말 부족하면 칩 줄 아래 둘째 줄로 내린다 (겹침 0 보장)
+        var rowTop = Math.max(lr ? lr.bottom : 0, rr ? rr.bottom : 0) + 6;
+        hud.style.top = px(rowTop);
+        hud.style.left = px(Math.max(2, (vw - hr.width) / 2));
+      } else {
+        hud.style.top = '';
+        var wantLeft = (vw - hr.width) / 2;
+        if (wantLeft + hr.width > limit) wantLeft = limit - hr.width;
+        if (wantLeft < need) wantLeft = need;
+        hud.style.left = px(wantLeft);
+      }
+    }
+
+    /* --- 2) 하단 지역 배지: 좌 무장 클러스터 ↔ 우 스틱 사이 빈 공간으로 --- */
+    var badge = $('locBadge'), wp = $('apWpnCol'), stc = $('apStickCol');
+    if (badge && wp && stc) {
+      var wr = wp.getBoundingClientRect(), sr = stc.getBoundingClientRect(), br = badge.getBoundingClientRect();
+      var overlapY = br.top < Math.max(wr.bottom, sr.bottom) - 1 && br.bottom > Math.min(wr.top, sr.top) + 1;
+      if (overlapY) {
+        var gs = wr.right + 8, ge = sr.left - 8;
+        var avail = Math.max(120, ge - gs);
+        badge.style.transform = 'none';
+        badge.style.maxWidth = px(avail);
+        var bw = Math.min(br.width, avail);
+        badge.style.left = px(gs + Math.max(0, (avail - bw) / 2));
+      } else if (badge.style.maxWidth) {
+        badge.style.left = ''; badge.style.transform = ''; badge.style.maxWidth = '';
+      }
+    }
+  }
+
   function bindDom() {
     // --- 콜렉티브 슬라이더 ---
     var tr = $('apColTrack'); var pid = null;
@@ -427,6 +524,8 @@
       W.held.gun = false; W.held.rocket = false; W.held.hellfire = false;
       resetStickKnob();
     });
+    window.addEventListener('resize', function () { try { layoutSafety(true); } catch (e) {} });
+    window.addEventListener('orientationchange', function () { try { setTimeout(function () { layoutSafety(true); }, 240); } catch (e) {} });
   }
 
   /* ==========================================================================
@@ -1600,6 +1699,10 @@
    * ========================================================================== */
   var camSt = { init: false, pos: null, look: null, fov: 60 };
   var camTs = { dir: null, up: null, eye: null };
+  /* v3.3.1: 3인칭 체이스 프레임 — 뒤 30m·위 6.2m, 시선은 기체 기수 앞·로터 허브 높이(수평 아래 6°).
+   *  이전(뒤 13.5m·위 4.6m + 시선이 기체 위쪽)은 아파치가 화면 아래로 빠져 로터 끝만 걸렸다.
+   *  이제 로터 원반 50~61% · 동체 58~81% · 수평선 31% — 기체 전체가 화면 아래-중앙에 보인다. */
+  var CHASE = { back: 30, up: 6.2, lookFwd: 29.8, lookUp: -3.1, backP: 32, upP: 6.4, lookFwdP: 31.9, lookUpP: -2.7 };
 
   function setView(m) {
     view = (m === 'cockpit' || m === 'tads') ? m : 'chase';
@@ -1608,6 +1711,7 @@
     var vt = $('viewTxt'); if (vt) vt.textContent = view === 'tads' ? 'TADS' : (view === 'cockpit' ? '콕핏' : '3인칭');
     var vb = $('viewBtn'); if (vb) vb.classList.toggle('on', view !== 'chase');
     camSt.init = false;
+    try { layoutSafety(true); } catch (eLv) {}
   }
   function toggleView() {
     var next = view === 'chase' ? 'cockpit' : (view === 'cockpit' ? 'tads' : 'chase');
@@ -1644,12 +1748,14 @@
       C.Cartesian3.clone(AX.upB, camTs.up);
       fovDeg = portrait ? 80 : 72;
     } else {
-      // 3인칭 체이스: 뒤 13.5m · 위 4.6m 에서 기체를 내려다보며 부드럽게 추적
+      // 3인칭 체이스: 뒤 30m · 위 6.2m — 동체·메인로터·테일로터가 모두 화면 아래-중앙(하단 50~81%)에 들어오게 프레이밍
       if (!camSt.pos) { camSt.pos = new C.Cartesian3(); camSt.look = new C.Cartesian3(); }
-      var wantPos = localToWorld(-13.5, 0, 4.6, scratch.v4);
+      var cBack = portrait ? CHASE.backP : CHASE.back;
+      var cUp = portrait ? CHASE.upP : CHASE.up;
+      var wantPos = localToWorld(-cBack, 0, cUp, scratch.v4);
       C.Cartesian3.clone(wantPos, scratch.v5);
-      C.Cartesian3.add(scratch.v5, C.Cartesian3.multiplyByScalar(AX.fwd, 8.5, scratch.v1), scratch.v5);
-      C.Cartesian3.add(scratch.v5, C.Cartesian3.multiplyByScalar(AX.upB, 0.9, scratch.v1), scratch.v5);
+      C.Cartesian3.add(scratch.v5, C.Cartesian3.multiplyByScalar(AX.fwd, portrait ? CHASE.lookFwdP : CHASE.lookFwd, scratch.v1), scratch.v5);
+      C.Cartesian3.add(scratch.v5, C.Cartesian3.multiplyByScalar(AX.upB, portrait ? CHASE.lookUpP : CHASE.lookUp, scratch.v1), scratch.v5);
       if (!camSt.init) {
         C.Cartesian3.clone(wantPos, camSt.pos);
         C.Cartesian3.clone(scratch.v5, camSt.look);
@@ -1908,6 +2014,7 @@
     if (!active || !S.spawned) return;
     updateHudText();
     updateAudio();
+    try { layoutSafety(false); } catch (eL) {}
     try { host.minimapTick(); } catch (e) {}
   }
 
@@ -1968,6 +2075,7 @@
     updateColUI();
     AIM.nextAt = 0;
     camSt.init = false;
+    try { layoutSafety(true); } catch (eLs) {}
     return true;
   }
   function deactivate() {
@@ -1979,6 +2087,7 @@
     try { resetStickKnob(); } catch (e) {}
     hideApacheEntities();
     hideCrashOverlay();
+    try { hudResetInline(); } catch (e2) {}
   }
 
   function pose() {
