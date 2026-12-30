@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
-<title>대한민국 비행 시뮬레이터 · Korea Flight Sim v3.2</title>
+<title>대한민국 비행 시뮬레이터 · Korea Flight Sim v3.3</title>
 <style>
 :root{
   --sat: env(safe-area-inset-top, 0px);
@@ -417,6 +417,7 @@ body.view-cockpit #canopy{display:block}
   <div class="tb-left">
     <button id="airportBtn" class="chip" aria-haspopup="dialog" title="출발 공항 선택"><span class="ic">🛫</span><span id="airportName">인천</span></button>
     <button id="settingsBtn" class="chip icon" aria-label="설정과 도움말" title="설정 · 토큰 · 도움말">⚙</button>
+    <button id="modeBtn" class="chip icon" title="기체 전환 — ✈ 스텔스 전투기 ↔ 🚁 AH-64 아파치" aria-label="기체 전환 (전투기↔아파치)"><span class="ic" id="modeIco">✈</span></button>
   </div>
 
   <div id="instr" class="glass" role="group" aria-label="비행 계기">
@@ -592,13 +593,14 @@ body.view-cockpit #canopy{display:block}
         <li><b>PC</b> — <b>W/S</b> 스로틀 · <b>Shift</b> AB(누르는 동안) · <b>↓</b> 기수↑ / <b>↑</b> 기수↓ · <b>←/→</b> 또는 <b>A/D</b> 롤 · <b>Space</b>(지상) 브레이크 · <b>X</b> 공중 에어브레이크 · <b>V</b> 시점 전환 · <b>R</b> 리셋 · <b>M</b> 소리</li>
         <li><b>무장</b> — 화면 <b>왼쪽 아래</b> <b>🔫</b> 기관총(꾹 누르면 연사) · <b>🚀</b> 미사일(직사·전술핵급 폭발) · <b>💣</b> 폭격 미사일(노란 CCIP 조준점으로 유도·전술핵급 폭발) · <b>🔄</b> 재장전. PC: <b>G</b>(꾹) 기관총 · <b>F</b> 또는 공중 <b>Space</b> 미사일 · <b>B</b> 폭격 · <b>T</b> 재장전. 탄이 떨어지면 자동으로 재장전돼요.</li>
         <li><b>360° 자유 기동</b>: 스틱을 끝까지 당기면 수직 루프, 좌우로 끝까지 기울이면 배럴롤이 그대로 이어집니다(배면비행 중에는 자동 수평이 개입하지 않아요).</li>
+        <li><b>🚁 AH-64 아파치 (v3.3 · 상단 <b>✈↔🚁</b> 토글 또는 출격 모달의 기체 선택)</b> — <code>apache.js</code> 완전 분리 모듈. 왼쪽 <b>콜렉티브</b>(▲상승 +20 · 가운데 <b>호버</b> · ▼하강 −16 m/s) · 오른쪽 <b>사이클릭 스틱</b>(▲전진 최대 288 km/h · 떼면 자동 수평·제동 → <b>0 km/h 호버</b> · 좌우 선회/뱅크) · 왼쪽 <b>2×2 무장</b> 🔫 <b>M230 30mm 체인건</b>(꾹 연사) · 🚀 <b>하이드라 70</b>(2발 연발 로켓) · 💣 <b>AGM-114 헬파이어</b>(조준점 유도 · 전술핵급 버섯구름 · OSM 건물 파괴) · ↻ 재장전. PC: <b>W/S·↑↓</b> 전진/후진 · <b>A/D·←→</b> 선회 · <b>E/Space</b> 상승 · <b>Q/Shift</b> 하강 · <b>G</b> 체인건 · <b>F</b> 하이드라 · <b>B</b> 헬파이어 · <b>T</b> 재장전 · <b>C/V</b> 시점(3인칭→콕핏→TADS) · <b>R</b> 리셋 · <b>M</b> 소리. 착륙: 지면·수평·수평속도 35 km/h 이하·하강 6 m/s 이하로 내려앉으면 지상 정지.</li>
         <li><b>이륙</b>: 스로틀 MAX 또는 AB → 70 kt 넘으면 스틱을 아래로 당겨(기수 11°) → 약 160 kt에서 양력이 무게를 넘으면 자동 이륙. <b>착륙</b>: <b>활주로 안에서만</b> 가능 — 뱅크 30° 이내 · 기수 -14~22° · 하강률 10 m/s 이내 · 속도 486 km/h 이하로 접지 후 브레이크. <b>추락</b>: 활주로 밖 지면·바다·건물에 닿으면 즉시 추락! <b>실속</b>: 받음각 22° 넘으면 양력이 떨어지고 기수가 떨어져요. <b>자동 안정</b>: 스틱을 놓으면 날개가 자동으로 수평을 잡고 기수 자세를 유지해요.</li>
       </ul>
     </div>
 
     <div class="msec">
       <div class="mtitle">🗺 데이터 · 크레딧</div>
-      <p class="mnote">위성: Esri World Imagery · VWorld WMTS Satellite(선택) · 3D 건물: Cesium OSM Buildings(ion, 토큰 시) · 지형: ArcGIS World Elevation 3D / Cesium World Terrain(ion) · 지역명: OpenStreetMap Nominatim + Natural Earth 10m 마스크 · 활주로: 자체 캔버스 오버레이(단일 타일 이미지) · 기체: Mint <b>Stealth Fighter Jet</b>(CC0 1.0 · mint.gg) 19,190 tris · 랜딩기어·쌍발 애프터버너 화염: 자체 제작 절차적 GLB · 엔진: CesiumJS 1.148.1</p>
+      <p class="mnote">위성: Esri World Imagery · VWorld WMTS Satellite(선택) · 3D 건물: Cesium OSM Buildings(ion, 토큰 시) · 지형: ArcGIS World Elevation 3D / Cesium World Terrain(ion) · 지역명: OpenStreetMap Nominatim + Natural Earth 10m 마스크 · 활주로: 자체 캔버스 오버레이(단일 타일 이미지) · 기체: Mint <b>Stealth Fighter Jet</b>(CC0 1.0 · mint.gg) 19,190 tris · 랜딩기어·쌍발 애프터버너 화염: 자체 제작 절차적 GLB · 🚁 <b>AH-64 아파치</b>: vibeassets <code>assets/apache.glb</code>(CC0 1.0 · 7,705 정점 · 임베디드 JPEG 텍스처) + <code>apache.js</code> 자체 제작 절차적 회전자(메인 4엽+블러 고스트 · 테일 4엽) · 엔진: CesiumJS 1.148.1</p>
     </div>
   </div>
 </div>
@@ -615,7 +617,7 @@ body.view-cockpit #canopy{display:block}
 <!-- 스플래시 -->
 <div id="splash">
   <div class="spinner"></div>
-  <div id="splashTitle">✈️ 대한민국 비행 시뮬레이터 v3.2</div>
+  <div id="splashTitle">✈️ 대한민국 비행 시뮬레이터 v3.3 · 🚁 AH-64 아파치</div>
   <div id="splashStep">엔진 불러오는 중…</div>
   <div id="splashErr">
     <div id="splashErrMsg" class="mnote">3D 엔진을 불러오지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.</div>
@@ -623,6 +625,7 @@ body.view-cockpit #canopy{display:block}
   </div>
 </div>
 
+<script src="./apache.js"></script>
 <script>
 (function () {
   'use strict';
@@ -1041,6 +1044,7 @@ body.view-cockpit #canopy{display:block}
   var airportGroups = {};          // airport.id -> { layers, lights, labels } (한 번 만들어 두고 show 토글만)
   var currentAirport = null;
   var lap = { last: 0, acc: 0 };
+  var vehicleMode = 'jet';         // v3.3: 'jet' | 'apache' — 최소 디스패처가 고르는 활성 기체 모드
 
   var sim = {
     pos: null, vel: null, fwd: null, left: null, up: null,
@@ -1418,6 +1422,11 @@ body.view-cockpit #canopy{display:block}
     if (DBG.indexOf('noframe') < 0) window.requestAnimationFrame(frame);
     setViewMode('chase', true);
     updateThrUI();
+    // --- v3.3: 🚁 아파치 모듈(ApacheModule) 초기화 — 월드/폭발/OSM 파괴 브리지만 전달 (전투기 코드와 분리) ---
+    if (window.ApacheModule && window.ApacheModule.init) {
+      try { window.ApacheModule.init(buildApacheHost()); } catch (eAp) { console.warn('ApacheModule init failed', eAp); }
+    }
+    updateModeUI();
   }
 
   /* ============================================================
@@ -3488,6 +3497,7 @@ body.view-cockpit #canopy{display:block}
     showCrashOverlay(sim.crashKind);
   }
   function respawnNow() {
+    if (apacheActive()) return window.ApacheModule ? window.ApacheModule.respawnNow() : false;
     if (!sim.crashed) return false;
     sim.crashed = false;
     sim.respawnAt = 0;
@@ -5134,6 +5144,12 @@ body.view-cockpit #canopy{display:block}
     if (dt > 0.1) dt = 0.1;
     frames++;
     lap.seq = (lap.seq || 0) + 1;          // v3.0: 프레임당 지형 샘플 캐시 키
+    if (apacheActive()) {                  // v3.3: 🚁 아파치 모드 — 전투기 비행 파이프라인과 완전히 분리
+      updateCrashFx(dt);                   // 공유 셰이크·추락 플래시 감쇠
+      if (DBG.indexOf('nophys') < 0) window.ApacheModule.frame(dt, now);
+      processDestroyQueue(3000);           // 공유 OSM 건물 파괴 스윕
+      return;
+    }
     var ts = updateAbRamp(dt);
     lap.acc += dt * ts;
     var iter = 0;
@@ -5162,6 +5178,7 @@ body.view-cockpit #canopy{display:block}
     var now = performance.now();
     var dtF = now - lastFpsAt;
     if (dtF > 0) { fps = Math.round(frames * 1000 / dtF); frames = 0; lastFpsAt = now; }
+    if (apacheActive()) { if (window.ApacheModule) window.ApacheModule.slowTick(); return; }
     // v3.2 선명도 최대화: FPS가 잠깐 낮아도 해상도를 몰래 낮추지 않는다 (실효 DPR 상한 2.5× 유지)
     if (!sim.pos) return;
     var carto = C.Cartographic.fromCartesian(sim.pos);
@@ -5174,6 +5191,7 @@ body.view-cockpit #canopy{display:block}
   }
 
   function tickFast() {
+    if (apacheActive()) { if (window.ApacheModule) window.ApacheModule.fastTick(); return; }
     updateInstruments();
     updateHudText();
     updateAudio();
@@ -5397,6 +5415,7 @@ body.view-cockpit #canopy{display:block}
     geo.timer = setTimeout(function () { geo.timer = null; runGeocode(); }, delay);
   }
   function runGeocode() {
+    if (apacheActive()) return;
     if (!sim.pos) return;
     var carto = C.Cartographic.fromCartesian(sim.pos);
     var lat = C.Math.toDegrees(carto.latitude), lng = C.Math.toDegrees(carto.longitude);
@@ -5528,6 +5547,7 @@ body.view-cockpit #canopy{display:block}
   }
   function toggleSound() {
     ensureAudio();
+    if (apacheActive()) { if (window.ApacheModule) window.ApacheModule.toggleSound(); return; }
     if (!audio.ctx) { showToast('이 브라우저는 Web Audio를 지원하지 않아요'); return; }
     audio.on = !audio.on;
     try { if (audio.on && audio.ctx.state !== 'running') audio.ctx.resume(); } catch (e) {}
@@ -5892,6 +5912,7 @@ body.view-cockpit #canopy{display:block}
     var mrb = $('modalResetBtn'); if (mrb) mrb.addEventListener('click', function (e) { e.stopPropagation(); closeModals(); doReset(); });
   }
   function doReset() {
+    if (apacheActive()) { if (window.ApacheModule) window.ApacheModule.resetToSpawn(); return; }
     if (!sim.airport) return;
     if (sim.airport.isAirborne) {
       placeInAirborne(sim.airport);
@@ -5903,6 +5924,118 @@ body.view-cockpit #canopy{display:block}
     showToast(sim.airport.full + ' ' + sim.runway.label + ' 활주로로 리셋', 1800);
   }
 
+  /* ============================================================
+   *  20.5 v3.3 기체 모드 디스패처 — ✈ 스텔스 전투기 ↔ 🚁 AH-64 아파치(ApacheModule)
+   *      전투기의 비행물리·모델·무장·사운드와 아파치 모듈은 완전히 분리되어 있고,
+   *      이 블록은 '어느 쪽을 돌릴지'만 고르는 최소 연결부다 (상태·지도·폭발 풀만 공유).
+   * ============================================================ */
+  function apacheActive() {
+    return vehicleMode === 'apache' && !!(window.ApacheModule && window.ApacheModule.isReady && window.ApacheModule.isReady());
+  }
+  function mmPose() {
+    if (apacheActive()) { try { var p = window.ApacheModule.pose(); if (p) return p; } catch (e) {} }
+    return sim;
+  }
+  function silenceJetAudio() {
+    if (!audio.ctx || !audio.master) return;
+    var t = audio.ctx.currentTime;
+    try {
+      [audio.eGain, audio.nGain, audio.wGain, audio.rGain, audio.abGain].forEach(function (g) { if (g) g.gain.setTargetAtTime(0, t, 0.05); });
+    } catch (e) {}
+  }
+  function flashCrashFx() { crashFx.amp = 1.0; crashFx.t = 0; crashFx.lastOp = -1; }
+  function buildApacheHost() {
+    return {
+      get C() { return C; }, get viewer() { return viewer; }, get scene() { return scene; }, get camera() { return camera; },
+      isMobile: IS_MOB_PERF, debug: DBG,
+      showToast: showToast, hideHintSoon: hideHintSoon, closeModals: closeModals,
+      addShake: addShake, getShake: function () { return shakeFx.amp; },
+      flashCrashFx: flashCrashFx, silenceJetAudio: silenceJetAudio,
+      groundHeightAt: function (lat, lng) { return groundHeightAt(lat, lng, null); },
+      isLand: isLand, seaLabel: seaLabel, proximityLabel: proximityLabel, setLocLabel: setLocLabel,
+      osmActive: function () { return !!(osmTileset && ionStatus === 'on' && osmTileset.show); },
+      minimapTick: function () { updateMinimap(false); },
+      airborne: {
+        list: function () {
+          return AIRBORNE.map(function (c) {
+            return { id: c.id, name: c.name, flag: c.flag, desc: c.desc, lat: c.lat, lng: c.lng, alt: c.alt, heading: c.heading, isWorld: !!c.isWorld, label: c.label, toast: c.toast, radiusKm: c.radiusKm };
+          });
+        },
+        safeAlt: function (id) {
+          var cy = AIRBORNE.filter(function (c) { return c.id === id; })[0];
+          if (!cy) return null;
+          try { return Math.max(cy.safeElev || cy.alt || 0, airborneSafeAlt(cy)); } catch (e) { return cy.alt || null; }
+        }
+      },
+      world: {
+        blast: spawnBlast, flash: triggerBlastFlash, nukeAudio: playNukeBlast, explosionAudio: playExplosion, puff: spawnPuff,
+        updateFx: function (dt) { updatePuffs(dt); updateBlasts(dt); },
+        addDestroyZone: addDestroyZone, clearDestroyZones: clearDestroyZones, inDestroyZone: inDestroyZone,
+        crashBoom: playCrashBoom, touchdown: playTouchdown, reloadClick: playReloadClick,
+        isSoundOn: function () { return audio.on; },
+        setSoundOn: function (on) {
+          ensureAudio(); audio.on = !!on;
+          try { if (audio.master) audio.master.gain.setTargetAtTime(audio.on ? AUDIO_MASTER : 0.0, audio.ctx.currentTime, 0.04); } catch (e) {}
+          applySoundBtn();
+        },
+        syncOsm: function (altMSL) {
+          if (osmTileset && ionStatus === 'on') { var showB = altMSL < 3000; if (osmTileset.show !== showB) osmTileset.show = showB; }
+        },
+        stats: function () { return { osm: !!osmTileset, ion: ionStatus, destroyZones: destroyZones.length, hiddenBuildings: destroyHiddenCount, destroyQueued: destroyQueue.length }; }
+      }
+    };
+  }
+  function modeSwitchHtml() {
+    var ap = apacheActive();
+    return '<div class="ap-block"><div class="ap-head">기체 선택 <small>✈ 전투기 ↔ 🚁 AH-64 아파치 — 비행·무장·사운드 완전 분리 모듈</small></div><div class="ap-rw">' +
+      '<button id="modeJetBtn" class="rwBtn modeBtn' + (!ap ? ' active' : '') + '" type="button">✈ 전투기<small>스텔스 전투기 · 활주로 이륙 · 전술핵 미사일</small></button>' +
+      '<button id="modeApaBtn" class="rwBtn modeBtn' + (ap ? ' active' : '') + '" type="button">🚁 아파치<small>AH-64 공격헬기 · 자동 호버 · 풀무장</small></button>' +
+      '</div></div>';
+  }
+  function bindModeSwitch(box) {
+    var jb = box.querySelector('#modeJetBtn'), ab = box.querySelector('#modeApaBtn');
+    if (jb) jb.addEventListener('click', function () { setVehicleMode('jet'); buildAirportList(); });
+    if (ab) ab.addEventListener('click', function () { setVehicleMode('apache'); buildAirportList(); });
+  }
+  function updateModeUI() {
+    var ico = $('modeIco'), txt = $('modeTxt'), mb = $('modeBtn');
+    if (apacheActive()) { if (ico) ico.textContent = '🚁'; if (txt) txt.textContent = '아파치'; }
+    else { if (ico) ico.textContent = '✈'; if (txt) txt.textContent = '전투기'; }
+    if (mb) mb.classList.toggle('on', !!apacheActive());
+  }
+  function setVehicleMode(m) {
+    m = (m === 'apache') ? 'apache' : 'jet';
+    if (m === vehicleMode) { updateModeUI(); return vehicleMode; }
+    if (m === 'apache') {
+      if (!window.ApacheModule) { showToast('아파치 모듈(apache.js)을 불러오지 못했어요'); return vehicleMode; }
+      vehicleMode = 'apache';
+      hideCrashOverlay();
+      document.body.classList.remove('view-cockpit');
+      // 전투기 모델·궤적·투사체를 잠시 숨김 (상태는 그대로 보존 — 복귀 시 이어서 비행)
+      try { if (jetModel) jetModel.show = false; if (gearModel) gearModel.show = false; if (flameModel) flameModel.show = false; } catch (e1) {}
+      try { wingtips.forEach(function (ps) { ps.show = false; ps.emissionRate = 0; }); } catch (e2) {}
+      try { resetFlightFx(); resetWeapons(); } catch (e3) {}
+      silenceJetAudio();
+      try { window.ApacheModule.activate(); } catch (e) { console.warn('apache activate', e); vehicleMode = 'jet'; return vehicleMode; }
+      updateModeUI();
+      showToast('🚁 AH-64 아파치 모드 — 전투기와 완전 분리 · 콜렉티브/사이클릭 · 풀무장', 2400);
+    } else {
+      try { window.ApacheModule.deactivate(); } catch (e) {}
+      vehicleMode = 'jet';
+      document.body.classList.remove('ap-active', 'ap-view-cockpit', 'ap-view-tads');
+      setViewMode(viewMode);              // 전투기 시점·HUD·캐노피 복원
+      updatePitchModeUI();                // 전투기 안내·힌트 복원
+      camState.init = false;
+      updateAirportUI(); updateThrUI(); updateWeaponUI(); applySoundBtn(); updateModeUI();
+      try { updateModels(true); } catch (e4) {}
+      showToast('✈ 스텔스 전투기 모드 — 활주로/공중 상태 그대로', 1800);
+    }
+    return vehicleMode;
+  }
+  function toggleVehicleMode() {
+    setVehicleMode(vehicleMode === 'apache' ? 'jet' : 'apache');
+  }
+
   function isTyping(e) {
     var t = e.target, tag = t && t.tagName;
     return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!(t && t.isContentEditable);
@@ -5910,6 +6043,7 @@ body.view-cockpit #canopy{display:block}
   function onKeyDown(e) {
     if (modalOpen) { if (e.key === 'Escape') closeModals(); return; }
     if (isTyping(e)) return;
+    if (apacheActive()) { if (window.ApacheModule) window.ApacheModule.onKeyDown(e); return; }
     ensureAudio();   // 무기 단축키(F·B·G·Space·T) 포함 모든 키다운에서 동기 resume
     var kk = e.key.toLowerCase();
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'shift'].indexOf(kk) >= 0) e.preventDefault();
@@ -5926,6 +6060,7 @@ body.view-cockpit #canopy{display:block}
     else if (kk === 'g') { if (wpn.cd.gun <= 0) fireGunRound(); }
   }
   function onKeyUp(e) {
+    if (apacheActive()) { if (window.ApacheModule) window.ApacheModule.onKeyUp(e); return; }
     var kk = e.key.toLowerCase();
     delete input.keys[kk];
   }
@@ -5950,6 +6085,7 @@ body.view-cockpit #canopy{display:block}
     if (sim.fwd) updateModels(true);
   }
   function toggleView() {
+    if (apacheActive()) { if (window.ApacheModule) window.ApacheModule.toggleView(); return; }
     setViewMode(viewMode === 'chase' ? 'cockpit' : 'chase');
     showToast(viewMode === 'cockpit' ? '조종석 콕핏 시점 (HUD) — V로 전환' : '3인칭 체이스 시점 — V로 전환', 1600);
   }
@@ -5959,6 +6095,12 @@ body.view-cockpit #canopy{display:block}
   }
   function buildAirportList() {
     var box = $('airportList'); if (!box) return;
+    if (apacheActive()) {                       // v3.3: 🚁 아파치 출격 지점 목록 (+ 기체 선택 스위처)
+      box.innerHTML = modeSwitchHtml();
+      if (window.ApacheModule) window.ApacheModule.buildSpawnList(box);
+      bindModeSwitch(box);
+      return;
+    }
     var html = '';
     AIRPORTS.forEach(function (ap, ai) {
       html += '<div class="ap-block"><div class="ap-head">' + ap.full + ' <small>' + ap.icao + ' · 해발 ' + ap.elev + 'm</small></div><div class="ap-rw">';
@@ -5985,7 +6127,8 @@ body.view-cockpit #canopy{display:block}
         '<small>' + wd.desc + ' · ' + fmtInt(wd.alt) + 'm</small></button>';
     });
     html += '</div></div>';
-    box.innerHTML = html;
+    box.innerHTML = modeSwitchHtml() + html;
+    bindModeSwitch(box);
     var btns = box.querySelectorAll('.rwBtn[data-ap]');
     for (var i = 0; i < btns.length; i++) {
       btns[i].addEventListener('click', function () {
@@ -6209,6 +6352,7 @@ body.view-cockpit #canopy{display:block}
   }
   function drawMinimap() {
     if (!mm.open) return;
+    var PS = mmPose();
     var cv = mm.canvas || (mm.canvas = $('minimapCanvas'));
     if (!cv) return;
     var world = (mm.mode === 'world');
@@ -6238,7 +6382,7 @@ body.view-cockpit #canopy{display:block}
       }
       g.stroke(); g.setLineDash([]);
     }
-    var activePreset = sim.airport;
+    var activePreset = PS.airport;
     if (world) {
       // 공항(대한민국) · 협곡 · 세계 워프 랜드마크 — 작은 점으로 전 세계에 표시
       AIRPORTS.forEach(function (ap) {
@@ -6285,13 +6429,13 @@ body.view-cockpit #canopy{display:block}
       })();
     }
     // 내 비행기 실시간 위치 + 기수 방향 화살표
-    if (sim.pos && C) {
-      var c = C.Cartographic.fromCartesian(sim.pos);
+    if (PS && PS.pos && C) {
+      var c = C.Cartographic.fromCartesian(PS.pos);
       var la = C.Math.toDegrees(c.latitude), ln = mmNormLon(C.Math.toDegrees(c.longitude));
       if (la >= B.latMin - 0.5 && la <= B.latMax + 0.5 && ln >= B.lngMin - 0.5 && ln <= B.lngMax + 0.5) {
         var pp = mmProject(clamp(la, B.latMin, B.latMax), clamp(ln, B.lngMin, B.lngMax), W, H);
         var ar = world ? 0.78 : 1.0;   // 세계 지도에서는 아이콘을 살짝 작게
-        g.save(); g.translate(pp[0], pp[1]); g.scale(ar, ar); g.rotate(toRad(sim.heading || 0));
+        g.save(); g.translate(pp[0], pp[1]); g.scale(ar, ar); g.rotate(toRad(PS.heading || 0));
         g.strokeStyle = 'rgba(255,90,77,.6)'; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, 14, 0, Math.PI * 2); g.stroke();
         g.fillStyle = '#ff5a4d'; g.strokeStyle = '#ffffff'; g.lineWidth = 2;
         g.beginPath(); g.moveTo(0, -19); g.lineTo(12, 13); g.lineTo(0, 6); g.lineTo(-12, 13); g.closePath(); g.fill(); g.stroke();
@@ -6300,14 +6444,14 @@ body.view-cockpit #canopy{display:block}
     }
     // 하단 요약: 위도·경도·지역명·고도·속도
     var info = $('minimapInfo');
-    if (info && sim.pos && C) {
-      var c2 = C.Cartographic.fromCartesian(sim.pos);
+    if (info && PS && PS.pos && C) {
+      var c2 = C.Cartographic.fromCartesian(PS.pos);
       var la2 = C.Math.toDegrees(c2.latitude), ln2 = C.Math.toDegrees(c2.longitude);
       var nmEl = $('locName');
       var nm = (nmEl && nmEl.textContent) || '';
       info.textContent = Math.abs(la2).toFixed(2) + '°' + (la2 >= 0 ? 'N' : 'S') + ' ' +
         Math.abs(ln2).toFixed(2) + '°' + (ln2 >= 0 ? 'E' : 'W') + ' · ' + nm + ' · ' +
-        fmtInt(sim.altMSL || 0) + 'm · ' + Math.round(sim.V * 3.6) + ' km/h';
+        fmtInt(PS.altMSL || 0) + 'm · ' + Math.round((PS.V || 0) * 3.6) + ' km/h';
     }
     var ttl = $('mmTitle'); if (ttl) ttl.textContent = world ? '🗺️ 세계 지도 · 현재 위치' : '🗺️ 한국 상공 · 현재 위치';
     var tgb = $('mmModeBtn'); if (tgb) tgb.textContent = world ? '🇰🇷 한국' : '🌍 세계';
@@ -6316,8 +6460,9 @@ body.view-cockpit #canopy{display:block}
     if (!mm.open) return;
     var now = performance.now();
     if (!force && now - mm.lastDraw < 220) return;
-    if (sim.pos && C) {
-      var c = C.Cartographic.fromCartesian(sim.pos);
+    var PS = mmPose();
+    if (PS && PS.pos && C) {
+      var c = C.Cartographic.fromCartesian(PS.pos);
       var la = C.Math.toDegrees(c.latitude), ln = C.Math.toDegrees(c.longitude);
       // 사용자가 직접 토글하지 않았으면: 한국 영공 안 = 🇰🇷 한국 확대, 밖 = 🌍 세계 지도
       if (!mm.locked) {
@@ -6396,6 +6541,8 @@ body.view-cockpit #canopy{display:block}
       openModal('settingsModal');
     });
     $('viewBtn').addEventListener('click', function (e) { e.stopPropagation(); toggleView(); });
+    var mbtn = $('modeBtn');
+    if (mbtn) mbtn.addEventListener('click', function (e) { e.stopPropagation(); toggleVehicleMode(); });
     $('soundBtn').addEventListener('click', function (e) { e.stopPropagation(); toggleSound(); });
     var pmb = $('pitchModeBtn');
     if (pmb) pmb.addEventListener('click', function (e) { e.stopPropagation(); togglePitchMode(); });
@@ -6499,6 +6646,7 @@ body.view-cockpit #canopy{display:block}
     updateCineUI();
     updateThrUI();
     updateWeaponUI();
+    updateModeUI();
   }
 
   function initStats() {
@@ -6520,6 +6668,7 @@ body.view-cockpit #canopy{display:block}
     state: function () {
       var c = sim.pos ? C.Cartographic.fromCartesian(sim.pos) : null;
       return {
+        vehicleMode: vehicleMode, apacheActive: apacheActive(),
         speedMs: sim.V, kt: sim.V * 1.94384, kmh: sim.V * 3.6,
         altMSL: sim.altMSL, agl: sim.agl, onGround: sim.onGround, crashed: sim.crashed,
         heading: sim.heading, pitchDeg: sim.pitchDeg, rollDeg: sim.rollDeg,
@@ -6609,6 +6758,8 @@ body.view-cockpit #canopy{display:block}
     setThrottle: function (v) { sim.thr = clamp(+v || 0, 0, 1); updateThrUI(); },
     setAB: function (b) { sim.ab = !!b; if (sim.ab) sim.thr = 1; updateThrUI(); },
     setView: function (m) { setViewMode(m); },
+    setVehicleMode: function (m) { return setVehicleMode(m); },
+    toggleVehicleMode: toggleVehicleMode,
     place: function (apId, rwIdx) {
       var ap = AIRPORTS.filter(function (a) { return a.id === apId; })[0] || AIRPORTS[0];
       if (sim.airport !== ap) buildAirport(ap);

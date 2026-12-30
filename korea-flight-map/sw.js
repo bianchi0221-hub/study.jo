@@ -1,11 +1,18 @@
-/* korea-flight-map 초경량 Service Worker (PWA 설치 요건용).
+/* korea-flight-map 초경량 Service Worker (PWA 설치 요건용) — v3.3(kfm-pwa-v11).
  * 원칙: network-first. 앱 셸과 정적 로컬 파일만 캐시하고,
  * 외부 요청(Esri / Cesium CDN·ion / VWorld / Nominatim 등)과 쿼리스트링(?ion=, ?key= ...)은
- * 절대 가로채거나 캐시하지 않는다. */
-var CACHE = 'kfm-pwa-v10';
+ * 절대 가로채거나 캐시하지 않는다.
+ * v3.3: 🚁 아파치 모듈(apache.js) + assets/apache.glb를 설치 시 프리캐시에 추가. */
+var CACHE = 'kfm-pwa-v11';
+var PRECACHE = ['./', './index.html', './apache.js', './assets/apache.glb', './manifest.webmanifest'];
 
-self.addEventListener('install', function () {
+self.addEventListener('install', function (event) {
   self.skipWaiting();
+  try {
+    if (event && event.waitUntil) {
+      event.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(PRECACHE); }).catch(function () {}));
+    }
+  } catch (e) {}
 });
 
 self.addEventListener('activate', function (event) {
@@ -35,7 +42,7 @@ self.addEventListener('fetch', function (event) {
   if (url.pathname.indexOf(scopePath) !== 0) return;
   var rel = url.pathname.slice(scopePath.length);
   var isShell = (rel === '' || rel === 'index.html');
-  var allowed = isShell || rel === 'manifest.webmanifest' ||
+  var allowed = isShell || rel === 'apache.js' || rel === 'manifest.webmanifest' ||
                 rel.indexOf('icons/') === 0 || rel.indexOf('assets/') === 0;
   if (!allowed) return;
 
