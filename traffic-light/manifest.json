@@ -1,0 +1,17 @@
+{
+  "name": "내 주변 보행신호",
+  "short_name": "보행신호",
+  "description": "강남구(선릉·한티·대치·역삼·휘문고) 실시간 보행신호 잔여시간",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0f1012",
+  "theme_color": "#111214",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

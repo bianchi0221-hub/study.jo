@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<title>내 주변 보행신호</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#111214">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+  :root {
+    --bg: #d9dfe6;
+    --green: #0a8f4d;
+    --red: #d92d20;
+    --yellow: #b54708;
+    --gray: #6b7280;
+    --me: #2563eb;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+  }
+  .map-stage {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    background: var(--bg);
+  }
+  svg#mapSvg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+    touch-action: none;
+  }
+  svg#mapSvg.grabbing { cursor: grabbing; }
+
+  /* Minimal corner controls only */
+  .corner-btns {
+    position: fixed;
+    right: 10px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .cbtn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid rgba(0,0,0,0.12);
+    background: rgba(255,255,255,0.88);
+    color: #111214;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.16);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .cbtn:active { transform: scale(0.92); }
+
+  /* Tiny status dot top-left only */
+  .tiny-status {
+    position: fixed;
+    left: 10px;
+    top: max(10px, env(safe-area-inset-top));
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.82);
+    color: #111214;
+    font-size: 10.5px;
+    font-weight: 700;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.12);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    pointer-events: none;
+  }
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+  }
+  .dot.err { background: var(--red); }
+  .dot.loading { background: #6b7280; }
+
+  /* Optional tiny popup only when an intersection is tapped */
+  .tap-pop {
+    position: fixed;
+    left: 50%;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 15;
+    background: rgba(17,24,39,0.92);
+    color: #fff;
+    border-radius: 12px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.28);
+  }
+  .tap-pop.show { display: flex; }
+  .tap-pop a {
+    color: #fde047;
+    text-decoration: none;
+    font-weight: 800;
+  }
+
+  .sig-dot {
+    stroke: #ffffff;
+    stroke-width: 1.0;
+    filter: drop-shadow(0 1px 1.5px rgba(0,0,0,0.32));
+  }
+  .sig-txt {
+    font-family: Pretendard, sans-serif;
+    font-size: 8.5px;
+    font-weight: 900;
+    fill: #ffffff;
+    text-anchor: middle;
+    dominant-baseline: central;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+  .ix-label {
+    font-family: Pretendard, sans-serif;
+    font-size: 9px;
+    font-weight: 800;
+    fill: #111827;
+    text-anchor: middle;
+    paint-order: stroke;
+    stroke: rgba(255,255,255,0.95);
+    stroke-width: 3px;
+    stroke-linejoin: round;
+    pointer-events: none;
+  }
+  .station-badge rect {
+    fill: rgba(17,24,39,0.85);
+    stroke: #ffffff;
+    stroke-width: 1.2;
+  }
+  .station-badge text {
+    font-family: Pretendard, sans-serif;
+    font-size: 10.5px;
+    font-weight: 800;
+    fill: #ffffff;
+    text-anchor: middle;
+    dominant-baseline: central;
+    pointer-events: none;
+  }
+  .acad-pin rect {
+    fill: #7c3aed;
+    stroke: #ffffff;
+    stroke-width: 1.5;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.28));
+  }
+  .acad-pin text {
+    font-family: Pretendard, sans-serif;
+    font-size: 10px;
+    font-weight: 800;
+    fill: #ffffff;
+    text-anchor: middle;
+    dominant-baseline: central;
+    pointer-events: none;
+  }
+  .home-pin rect {
+    fill: #ea580c;
+    stroke: #ffffff;
+    stroke-width: 1.6;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.32));
+  }
+  .home-pin text {
+    font-family: Pretendard, sans-serif;
+    font-size: 10.5px;
+    font-weight: 900;
+    fill: #ffffff;
+    text-anchor: middle;
+    dominant-baseline: central;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div class="map-stage" id="mapStage">
+  <svg id="mapSvg" viewBox="0 0 1792 1024" preserveAspectRatio="xMidYMid slice">
+    <g id="bgGroup">
+      <image id="mapImg" href="map_z17.jpg" x="0" y="0" width="1792" height="1024" />
+    </g>
+    <g id="stationsLayer"></g>
+    <g id="academiesLayer"></g>
+    <g id="meLayer"></g>
+    <g id="markersLayer"></g>
+  </svg>
+</div>
+
+<div class="tiny-status">
+  <span class="dot loading" id="liveDot"></span>
+  <span id="statusText">불러오는 중</span>
+</div>
+
+<div class="corner-btns">
+  <button type="button" class="cbtn" id="rotBtn" title="직각/북쪽 전환">직각</button>
+  <button type="button" class="cbtn" id="locBtn" title="내 위치">◎</button>
+  <button type="button" class="cbtn" id="refreshBtn" title="갱신">↻</button>
+</div>
+
+<div class="tap-pop" id="tapPop">
+  <span id="tapPopName"></span>
+  <a id="tapPopLink" href="https://map.kakao.com/">카카오맵</a>
+</div>
+
+<script>
+(function() {
+  // Exact pixel-matched Web Mercator projection for sat_bg.jpg (Esri World Imagery z17, 1792x1024)
+  const W = 1792, H = 1024;
+  const CX = W / 2, CY = H / 2;
+  const NW_LAT = 37.5031894, NW_LNG = 127.0458984;
+  const SE_LAT = 37.4944732, SE_LNG = 127.0651245;
+  // Exact grid road alignment: Dogok-ro (vertical) & Seolleung/Samseong-ro (horizontal)
+  const GRID_DEG = -68.6;
+  let rotDeg = sessionStorage.getItem("tl_rot") === "north" ? 0 : GRID_DEG;
+
+  function mercY(lat) {
+    const lr = lat * Math.PI / 180;
+    return Math.log(Math.tan(Math.PI / 4 + lr / 2));
+  }
+  const Y0 = mercY(NW_LAT), Y1 = mercY(SE_LAT);
+
+  function projectRaw(lat, lng) {
+    return [
+      ((lng - NW_LNG) / (SE_LNG - NW_LNG)) * W,
+      ((Y0 - mercY(lat)) / (Y0 - Y1)) * H,
+    ];
+  }
+
+  function rotVec(vx, vy, deg) {
+    if (!deg) return [vx, vy];
+    const rad = deg * Math.PI / 180;
+    const c = Math.cos(rad), s = Math.sin(rad);
+    return [vx * c - vy * s, vx * s + vy * c];
+  }
+
+  function project(lat, lng) {
+    const [rx, ry] = projectRaw(lat, lng);
+    const [dx, dy] = rotVec(rx - CX, ry - CY, rotDeg);
+    return [CX + dx, CY + dy];
+  }
+
+  // Real geographic compass unit vectors (north, east, south, west, etc.)
+  const DIR_UNIT = {
+    nt: [0, -1], st: [0, 1], et: [1, 0], wt: [-1, 0],
+    ne: [0.707, -0.707], nw: [-0.707, -0.707],
+    se: [0.707, 0.707], sw: [-0.707, 0.707],
+  };
+
+  // Inscribed safe bounds of the rotated map image so zero blank edges ever show
+  function getSafeBounds() {
+    if (rotDeg === 0) {
+      return { minX: 0, maxX: W, minY: 0, maxY: H };
+    }
+    // Use tight inner rectangle centered on CX, CY that lies strictly inside rotated 1771x969
+    const rad = Math.abs(rotDeg) * Math.PI / 180;
+    const c = Math.cos(rad), s = Math.sin(rad);
+    // For rotated rectangle W x H, largest axis-aligned box sharing center is approximate:
+    const halfW = 390;
+    const halfH = 680;
+    return {
+      minX: CX - halfW,
+      maxX: CX + halfW,
+      minY: CY - halfH,
+      maxY: CY + halfH,
+    };
+  }
+
+  const STATIONS = [
+    { name: "역삼역", lat: 37.50082, lng: 127.03693 },
+    { name: "선릉역", lat: 37.50449, lng: 127.04903 },
+    { name: "한티역", lat: 37.49630, lng: 127.05291 },
+    { name: "대치역", lat: 37.49453, lng: 127.06324 },
+    { name: "학여울역", lat: 37.49651, lng: 127.06995 },
+    { name: "휘문고", lat: 37.504855, lng: 127.062606 },
+  ];
+
+  // User's 4 academies (Kakao Map geocoded coordinates)
+  const ACADEMIES = [
+    { name: "국범준", full: "영감수학 고등관 (국범준T · 4층 3강의실)", addr: "도곡로63길 36", lat: 37.499299, lng: 127.053682 },
+    { name: "강정화", full: "시대인재 브릿지관 (강정화T · 3층)", addr: "도곡로 503", lat: 37.499382, lng: 127.061404 },
+    { name: "조상현", full: "시대인재 볼텍스관 (조상현T · 603호)", addr: "도곡로 452", lat: 37.498112, lng: 127.060009 },
+    { name: "신준원", full: "두각 본관 (신준원T)", addr: "도곡로 435", lat: 37.498379, lng: 127.057957 },
+  ];
+
+  // Home pin (private owner-only mini-app; no unit number stored)
+  const HOME = { name: "기준", full: "한티역 서쪽", addr: "강남구", lat: 37.498804, lng: 127.049877 };
+  // School pin included in fixed fit bounds
+  const WHIMOON = { name: "휘문고", lat: 37.504855, lng: 127.062606 };
+
+  // Fit view to show HOME + all 4 ACADEMIES + surrounding crosswalk timers, then LOCK!
+  let cam = { cx: CX, cy: CY, zoom: 1.0 };
+  let locked = true;
+  let animId = null;
+
+  function fitHomeAndAcademies() {
+    // Exact top/bottom bounds requested by user:
+    // Top: 태성빌딩 (도곡로 505, right above 강정화)
+    // Bottom: 역삼 e편한세상 107동 (just below 집)
+    const taeseong = project(37.499501, 127.061708);
+    const home = project(37.498804, 127.049877);
+    const pts = [taeseong, home, ...ACADEMIES.map(p => project(p.lat, p.lng)), project(37.49630, 127.05291)];
+    let minX = Infinity, maxX = -Infinity;
+    pts.forEach(([x]) => {
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+    });
+    // Tight crop: 태성빌딩 tucked off top edge, 107동 tucked off bottom edge (max zoom on core pins & signals)
+    const topY = taeseong[1] + 15;
+    const botY = home[1] + 32;
+    const minY = Math.min(topY, botY);
+    const maxY = Math.max(topY, botY);
+    const padX = 30;
+    minX -= padX; maxX += padX;
+
+    const rect = mapStage.getBoundingClientRect();
+    const aspect = (rect.width && rect.height) ? (rect.width / rect.height) : 0.46;
+    const bw = maxX - minX, bh = maxY - minY;
+    const zH = H / bh;
+    const zW = (H * aspect) / bw;
+    cam.cx = (minX + maxX) / 2;
+    cam.cy = (minY + maxY) / 2;
+    cam.zoom = Math.max(MIN_ZOOM, Math.min(zH, zW));
+  }
+
+  let userPos = null;
+  let lastData = null;
+  let fetchedClientMs = 0;
+  let inFlight = false;
+  let tapTimer = null;
+
+  const MIN_ZOOM = 0.35, MAX_ZOOM = 6.5;
+  const mapStage = document.getElementById("mapStage");
+  const svg = document.getElementById("mapSvg");
+  svg.style.cursor = "default";
+  const bgGroup = document.getElementById("bgGroup");
+  const stationsLayer = document.getElementById("stationsLayer");
+  const academiesLayer = document.getElementById("academiesLayer");
+  const meLayer = document.getElementById("meLayer");
+  const markersLayer = document.getElementById("markersLayer");
+  const liveDot = document.getElementById("liveDot");
+  const statusText = document.getElementById("statusText");
+  const rotBtn = document.getElementById("rotBtn");
+  const locBtn = document.getElementById("locBtn");
+  const refreshBtn = document.getElementById("refreshBtn");
+  const tapPop = document.getElementById("tapPop");
+  const tapPopName = document.getElementById("tapPopName");
+  const tapPopLink = document.getElementById("tapPopLink");
+
+  function applyBgRotation() {
+    bgGroup.setAttribute("transform", rotDeg ? `rotate(${rotDeg} ${CX} ${CY})` : "");
+    rotBtn.textContent = rotDeg ? "직각" : "N북";
+  }
+
+  function getViewDims() {
+    const rect = mapStage.getBoundingClientRect();
+    const aspect = (rect.width && rect.height) ? (rect.width / rect.height) : 0.5;
+    const vh = H / cam.zoom;
+    const vw = vh * aspect;
+    return { vw, vh, rect };
+  }
+
+  function clampCam() {
+    if (locked) return;
+    const b = getSafeBounds();
+    const bw = b.maxX - b.minX;
+    const bh = b.maxY - b.minY;
+    const rect = mapStage.getBoundingClientRect();
+    const aspect = (rect.width && rect.height) ? (rect.width / rect.height) : 0.5;
+
+    // Ensure viewport never exceeds the map image area (no gray margins)
+    const minZoomW = (H * aspect) / bw;
+    const minZoomH = H / bh;
+    const dynMinZoom = Math.max(MIN_ZOOM, minZoomW, minZoomH);
+    if (cam.zoom < dynMinZoom) cam.zoom = dynMinZoom;
+    if (cam.zoom > MAX_ZOOM) cam.zoom = MAX_ZOOM;
+
+    const { vw, vh } = getViewDims();
+    const minCx = b.minX + vw / 2;
+    const maxCx = b.maxX - vw / 2;
+    const minCy = b.minY + vh / 2;
+    const maxCy = b.maxY - vh / 2;
+
+    if (minCx <= maxCx) cam.cx = Math.max(minCx, Math.min(maxCx, cam.cx));
+    else cam.cx = (b.minX + b.maxX) / 2;
+
+    if (minCy <= maxCy) cam.cy = Math.max(minCy, Math.min(maxCy, cam.cy));
+    else cam.cy = (b.minY + b.maxY) / 2;
+  }
+
+  function updateViewBox() {
+    clampCam();
+    const { vw, vh } = getViewDims();
+    svg.setAttribute("viewBox", `${(cam.cx - vw / 2).toFixed(1)} ${(cam.cy - vh / 2).toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`);
+  }
+
+  function animateCam(tx, ty, tz, ms = 220) {
+    if (animId) cancelAnimationFrame(animId);
+    const sx = cam.cx, sy = cam.cy, sz = cam.zoom;
+    const t0 = performance.now();
+    function step(now) {
+      const p = Math.min(1, (now - t0) / ms);
+      const e = 1 - Math.pow(1 - p, 3);
+      cam.cx = sx + (tx - sx) * e;
+      cam.cy = sy + (ty - sy) * e;
+      cam.zoom = sz + (tz - sz) * e;
+      updateViewBox();
+      renderStations();
+      renderMarkers();
+      if (p < 1) animId = requestAnimationFrame(step);
+      else animId = null;
+    }
+    animId = requestAnimationFrame(step);
+  }
+
+  function clientToWorld(clientX, clientY) {
+    const { vw, vh, rect } = getViewDims();
+    return [
+      cam.cx - vw / 2 + ((clientX - rect.left) / (rect.width || 1)) * vw,
+      cam.cy - vh / 2 + ((clientY - rect.top) / (rect.height || 1)) * vh,
+    ];
+  }
+
+  function zoomAt(clientX, clientY, newZoom) {
+    const [wx, wy] = clientToWorld(clientX, clientY);
+    const prevZ = cam.zoom;
+    cam.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, newZoom));
+    const ratio = prevZ / cam.zoom;
+    cam.cx = wx + (cam.cx - wx) * ratio;
+    cam.cy = wy + (cam.cy - wy) * ratio;
+    updateViewBox();
+    renderStations();
+    renderMarkers();
+  }
+
+  function svgEl(tag, attrs) {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const k in attrs) el.setAttribute(k, attrs[k]);
+    return el;
+  }
+
+  function renderStations() {
+    const inv = Math.min(1.2, Math.max(0.45, 1.05 / Math.sqrt(cam.zoom)));
+    const frag = document.createDocumentFragment();
+    STATIONS.forEach(st => {
+      const [x, y] = project(st.lat, st.lng);
+      // Push Hanti label cleanly left-below away from both crosswalk bars and corner buttons
+      const ox = (st.name === "한티역" ? -44 : 0) * inv;
+      const oy = (st.name === "한티역" ? 28 : 0) * inv;
+      const g = svgEl("g", {
+        class: "station-badge",
+        transform: `translate(${(x + ox).toFixed(1)},${(y + oy).toFixed(1)}) scale(${inv.toFixed(2)})`
+      });
+      const bw = Math.max(40, st.name.length * 11 + 10);
+      g.appendChild(svgEl("rect", { x: -bw / 2, y: -9, width: bw, height: 18, rx: 9 }));
+      const t = svgEl("text", { x: 0, y: 0.5 });
+      t.textContent = st.name;
+      g.appendChild(t);
+      frag.appendChild(g);
+    });
+    stationsLayer.innerHTML = "";
+    stationsLayer.appendChild(frag);
+
+    // Purple academy pins
+    const afrag = document.createDocumentFragment();
+    ACADEMIES.forEach(ac => {
+      const [x, y] = project(ac.lat, ac.lng);
+      const g = svgEl("g", {
+        class: "acad-pin",
+        transform: `translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${inv.toFixed(2)})`
+      });
+      g.style.cursor = "pointer";
+      const bw = Math.max(44, ac.name.length * 11 + 12);
+      g.appendChild(svgEl("rect", { x: -bw / 2, y: -10, width: bw, height: 20, rx: 6 }));
+      const t = svgEl("text", { x: 0, y: 0.5 });
+      t.textContent = ac.name;
+      g.appendChild(t);
+      g.addEventListener("pointerdown", e => e.stopPropagation());
+      g.addEventListener("click", e => {
+        e.stopPropagation();
+        tapPopName.textContent = `${ac.full} · ${ac.addr}`;
+        tapPopLink.href = `https://map.kakao.com/link/map/${encodeURIComponent(ac.full)},${ac.lat},${ac.lng}`;
+        tapPop.classList.add("show");
+        if (tapTimer) clearTimeout(tapTimer);
+        tapTimer = setTimeout(() => tapPop.classList.remove("show"), 4000);
+      });
+      afrag.appendChild(g);
+    });
+    // Home pin
+    const [hx, hy] = project(HOME.lat, HOME.lng);
+    const hg = svgEl("g", {
+      class: "home-pin",
+      transform: `translate(${hx.toFixed(1)},${hy.toFixed(1)}) scale(${inv.toFixed(2)})`
+    });
+    hg.style.cursor = "pointer";
+    hg.appendChild(svgEl("rect", { x: -21, y: -10.5, width: 42, height: 21, rx: 10.5 }));
+    const ht = svgEl("text", { x: 0, y: 0.5 });
+    ht.textContent = "기준";
+    hg.appendChild(ht);
+    hg.addEventListener("pointerdown", e => e.stopPropagation());
+    hg.addEventListener("click", e => {
+      e.stopPropagation();
+      tapPopName.textContent = `${HOME.full} · ${HOME.addr}`;
+      tapPopLink.href = `https://map.kakao.com/link/map/${encodeURIComponent(HOME.full)},${HOME.lat},${HOME.lng}`;
+      tapPop.classList.add("show");
+      if (tapTimer) clearTimeout(tapTimer);
+      tapTimer = setTimeout(() => tapPop.classList.remove("show"), 4000);
+    });
+    afrag.appendChild(hg);
+    academiesLayer.innerHTML = "";
+    academiesLayer.appendChild(afrag);
+  }
+
+  function renderMe() {
+    meLayer.innerHTML = "";
+    if (!userPos) return;
+    const [x, y] = project(userPos.lat, userPos.lng);
+    meLayer.appendChild(svgEl("circle", { cx: x, cy: y, r: 16, fill: "rgba(37,99,235,0.25)" }));
+    meLayer.appendChild(svgEl("circle", { cx: x, cy: y, r: 6, fill: "var(--me)", stroke: "#fff", "stroke-width": 2.4 }));
+  }
+
+  function showTapPop(it) {
+    tapPopName.textContent = `${it.name} (${it.dirs ? it.dirs.length : 0}방향)`;
+    tapPopLink.href = `https://map.kakao.com/link/map/${encodeURIComponent(it.name)},${it.lat},${it.lng}`;
+    tapPop.classList.add("show");
+    if (tapTimer) clearTimeout(tapTimer);
+    tapTimer = setTimeout(() => tapPop.classList.remove("show"), 3500);
+  }
+
+  function stateColor(s) {
+    if (s === "green") return "var(--green)";
+    if (s === "red") return "var(--red)";
+    if (s === "yellow") return "var(--yellow)";
+    return "var(--gray)";
+  }
+
+  function renderMarkers() {
+    if (!lastData || !lastData.items) return;
+    const elapsed = (Date.now() - fetchedClientMs) / 1000;
+    const { vw, vh, rect } = getViewDims();
+    const minX = cam.cx - vw / 2 - 40, maxX = cam.cx + vw / 2 + 40;
+    const minY = cam.cy - vh / 2 - 40, maxY = cam.cy + vh / 2 + 40;
+    const pxPerWorld = (rect.height || 700) / vh;
+    const s = 1 / pxPerWorld; // Constant crisp screen pixel scale
+    // Spacious crosswalk bar geometry aligned exactly with Dogok-ro (vertical) & Seolleung/Samseong-ro (horizontal)
+    const offPx = 22.5;
+    const barLen = 28;
+    const barThick = 6;
+    // In grid mode (rotDeg = -68.6°), road-axis directions sit cleanly at -90° (orthogonal 0°/90° on screen)
+    // and diagonal codes (nw/se) map onto the perpendicular road legs without colliding!
+    const DIR_GRID_SLOT = {
+      nt: [-1, 0],  // west/left on -90° rotated screen
+      st: [1, 0],   // east/right
+      et: [0, -1],  // north/up along Dogok-ro
+      wt: [0, 1],   // south/down along Dogok-ro
+      nw: [-1, 0],  // Hanti perpendicular leg (with et/wt)
+      se: [1, 0],   // Hanti perpendicular leg (with et/wt)
+      ne: [0, -1],
+      sw: [0, 1],
+    };
+
+    // Exact real-world crosswalk placements verified against user's 7 Kakao Map satellite screenshots!
+    // Each entry: { dx, dy (screen px offset from intersection), deg (0=horizontal bar, 90=vertical bar), len }
+    const EXACT_CW = {
+      // 3022 은마아파트입구 (4-way full)
+      "3022": {
+        et: { dx: 0, dy: -22, deg: 0, len: 30 },
+        wt: { dx: 0, dy: 22, deg: 0, len: 30 },
+        nt: { dx: -22, dy: 0, deg: 90, len: 26 },
+        st: { dx: 22, dy: 0, deg: 90, len: 26 },
+      },
+      // 3048 대치사거리 (4-way full: wide Dogok-ro top/bottom + side alleys)
+      "3048": {
+        et: { dx: 0, dy: -22, deg: 0, len: 30 },
+        wt: { dx: 0, dy: 22, deg: 0, len: 30 },
+        nw: { dx: -21, dy: 0, deg: 90, len: 22 },
+        st: { dx: 21, dy: 0, deg: 90, len: 22 },
+      },
+      // 3021 한티역 교차로 (4-way large exits 1/4/5/8)
+      "3021": {
+        et: { dx: 0, dy: -23, deg: 0, len: 30 },
+        wt: { dx: 0, dy: 23, deg: 0, len: 30 },
+        nw: { dx: -22, dy: 0, deg: 90, len: 24 },
+        se: { dx: 22, dy: 0, deg: 90, len: 24 },
+      },
+      // 77 롯데백화점도곡 (3-way ㄷ-shape: NO crosswalk on bottom Outback side!)
+      "77": {
+        et: { dx: 0, dy: -20, deg: 0, len: 28 },
+        wt: { dx: -20, dy: -2, deg: 90, len: 22 },
+        st: { dx: 20, dy: -2, deg: 90, len: 20 },
+      },
+      // 3045 역삼영동아파트 (2-way ㄱ-shape snapped tight to actual crossing)
+      "3045": {
+        nt: { dx: 18, dy: -2, deg: 90, len: 22 },
+        wt: { dx: -2, dy: 16, deg: 0, len: 22 },
+      },
+    };
+
+    const frag = document.createDocumentFragment();
+    lastData.items.forEach(it => {
+      const [ix, iy] = project(it.lat, it.lng);
+      if (ix < minX || ix > maxX || iy < minY || iy > maxY) return;
+      const dirs = (it.dirs || []).filter(d => d.state !== "dark" || d.rem_sec != null);
+      if (!dirs.length) return;
+
+      const ig = svgEl("g", { transform: `translate(${ix.toFixed(1)},${iy.toFixed(1)})` });
+      ig.style.cursor = "pointer";
+      ig.addEventListener("pointerdown", e => e.stopPropagation());
+      ig.addEventListener("click", e => {
+        e.stopPropagation();
+        showTapPop(it);
+      });
+
+      const exactMap = EXACT_CW[it.id];
+      const usedSlots = new Set();
+      dirs.forEach(d => {
+        let cx, cy, barDeg, curLen = barLen;
+        if (rotDeg !== 0 && exactMap && exactMap[d.code]) {
+          const spec = exactMap[d.code];
+          cx = spec.dx * s;
+          cy = spec.dy * s;
+          barDeg = spec.deg;
+          curLen = spec.len;
+        } else {
+          let rx, ry;
+          if (rotDeg !== 0) {
+            [rx, ry] = DIR_GRID_SLOT[d.code] || rotVec((DIR_UNIT[d.code] || [0, -1])[0], (DIR_UNIT[d.code] || [0, -1])[1], -90);
+            const key = `${rx},${ry}`;
+            if (usedSlots.has(key)) return;
+            usedSlots.add(key);
+          } else {
+            const uv = DIR_UNIT[d.code] || [0, -1];
+            [rx, ry] = rotVec(uv[0], uv[1], 0);
+          }
+          const tx = -ry, ty = rx;
+          barDeg = Math.atan2(ty, tx) * 180 / Math.PI;
+          cx = rx * offPx * s;
+          cy = ry * offPx * s;
+        }
+
+        let label = d.state === "green" ? "G" : (d.state === "red" ? "R" : "-");
+        if (d.rem_sec != null) {
+          const left = Math.max(0, d.rem_sec - elapsed);
+          label = left <= 0.2 ? "…" : String(Math.ceil(left));
+        }
+
+        const color = stateColor(d.state);
+        // Crosswalk bar (rotated to match road geometry exactly)
+        const bg = svgEl("g", {
+          transform: `translate(${cx.toFixed(1)},${cy.toFixed(1)}) scale(${s.toFixed(3)}) rotate(${barDeg.toFixed(1)})`
+        });
+        // White outline so bar pops against yellow/gray asphalt
+        bg.appendChild(svgEl("rect", {
+          x: -curLen / 2 - 1.2, y: -barThick / 2 - 1.2,
+          width: curLen + 2.4, height: barThick + 2.4, rx: 3.5,
+          fill: "#ffffff", opacity: "0.95"
+        }));
+        // Solid green/red bar + crisp zebra ticks inside
+        bg.appendChild(svgEl("rect", {
+          x: -curLen / 2, y: -barThick / 2,
+          width: curLen, height: barThick, rx: 2.5,
+          fill: color
+        }));
+        for (let k = -1; k <= 1; k++) {
+          bg.appendChild(svgEl("rect", {
+            x: k * 6 - 0.8, y: -barThick / 2 + 0.6,
+            width: 1.6, height: barThick - 1.2, rx: 0.5,
+            fill: "rgba(255,255,255,0.35)"
+          }));
+        }
+        ig.appendChild(bg);
+
+        // Upright countdown pill centered right on top of the crosswalk bar
+        const ng = svgEl("g", {
+          transform: `translate(${cx.toFixed(1)},${cy.toFixed(1)}) scale(${s.toFixed(3)})`
+        });
+        const pw = label.length >= 3 ? 20 : 16;
+        const ph = 11.5;
+        ng.appendChild(svgEl("rect", {
+          x: -pw / 2, y: -ph / 2, width: pw, height: ph, rx: ph / 2,
+          fill: color, stroke: "#ffffff", "stroke-width": 1.1
+        }));
+        const txt = svgEl("text", {
+          x: 0, y: 0.4,
+          style: "font-family:Pretendard,sans-serif;font-size:8px;font-weight:900;fill:#fff;text-anchor:middle;dominant-baseline:central;font-variant-numeric:tabular-nums;"
+        });
+        txt.textContent = label;
+        ng.appendChild(txt);
+        ig.appendChild(ng);
+      });
+
+      frag.appendChild(ig);
+    });
+
+    markersLayer.innerHTML = "";
+    markersLayer.appendChild(frag);
+  }
+
+  // Smooth multi-touch pinch zoom + pan + double-tap zoom
+  const activePtrs = new Map();
+  let lastTap = { t: 0, x: 0, y: 0 };
+  let prevPinchDist = null;
+  let moved = false;
+
+  svg.addEventListener("pointerdown", e => {
+    if (locked) return;
+    if (animId) { cancelAnimationFrame(animId); animId = null; }
+    svg.setPointerCapture(e.pointerId);
+    activePtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    svg.classList.add("grabbing");
+    if (activePtrs.size === 1) moved = false;
+    if (activePtrs.size === 2) {
+      const [a, b] = [...activePtrs.values()];
+      prevPinchDist = Math.hypot(a.x - b.x, a.y - b.y);
+    }
+  });
+
+  svg.addEventListener("pointermove", e => {
+    if (locked) return;
+    const prev = activePtrs.get(e.pointerId);
+    if (!prev) return;
+    const dx = e.clientX - prev.x;
+    const dy = e.clientY - prev.y;
+    if (Math.hypot(dx, dy) > 3) moved = true;
+    activePtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePtrs.size === 1) {
+      const { vh, rect } = getViewDims();
+      const scale = vh / (rect.height || 1);
+      cam.cx -= dx * scale;
+      cam.cy -= dy * scale;
+      updateViewBox();
+      renderStations();
+      renderMarkers();
+    } else if (activePtrs.size === 2) {
+      const [a, b] = [...activePtrs.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (prevPinchDist && d > 10) {
+        zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, cam.zoom * (d / prevPinchDist));
+      }
+      prevPinchDist = d;
+    }
+  });
+
+  function endPtr(e) {
+    if (activePtrs.size === 1 && !moved) {
+      const now = Date.now();
+      if (now - lastTap.t < 280 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 35) {
+        const [wx, wy] = clientToWorld(e.clientX, e.clientY);
+        const nz = cam.zoom < 3.0 ? 3.8 : (cam.zoom < 5.0 ? 5.5 : 2.2);
+        animateCam(wx, wy, nz, 220);
+        lastTap.t = 0;
+      } else {
+        lastTap = { t: now, x: e.clientX, y: e.clientY };
+      }
+    }
+    activePtrs.delete(e.pointerId);
+    if (activePtrs.size < 2) prevPinchDist = null;
+    if (activePtrs.size === 0) svg.classList.remove("grabbing");
+  }
+  svg.addEventListener("pointerup", endPtr);
+  svg.addEventListener("pointercancel", endPtr);
+  svg.addEventListener("wheel", e => {
+    if (locked) return;
+    e.preventDefault();
+    zoomAt(e.clientX, e.clientY, cam.zoom * (e.deltaY < 0 ? 1.2 : 0.84));
+  }, { passive: false });
+
+  rotBtn.onclick = () => {
+    rotDeg = rotDeg === 0 ? GRID_DEG : 0;
+    sessionStorage.setItem("tl_rot", rotDeg ? "grid" : "north");
+    applyBgRotation();
+    fitHomeAndAcademies();
+    updateViewBox();
+    renderStations();
+    renderMe();
+    renderMarkers();
+  };
+
+  locBtn.style.display = "none";
+
+  locBtn.onclick = () => {
+    if (!navigator.geolocation) return;
+    locBtn.textContent = "…";
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        userPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        locBtn.textContent = "◎";
+        const [x, y] = project(userPos.lat, userPos.lng);
+        renderMe();
+        animateCam(x, y, Math.max(cam.zoom, 3.8), 260);
+      },
+      () => { locBtn.textContent = "◎"; },
+      { enableHighAccuracy: true, timeout: 6000 }
+    );
+  };
+
+  refreshBtn.onclick = () => fetchSignals(true);
+
+  async function fetchSignals(force) {
+    if (inFlight) return;
+    inFlight = true;
+    liveDot.className = "dot loading";
+    try {
+      const res = await fetch(("https://gangnam-walk-signal.bianchi0221.workers.dev") + "/api/signals" + (force ? "?force=1" : ""), { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      lastData = data;
+      fetchedClientMs = Date.now() - (Number(data.age_sec || 0) * 1000);
+      liveDot.className = data.error ? "dot err" : "dot";
+      statusText.textContent = `${data.live_count}곳 실시간`;
+      renderMarkers();
+    } catch (e) {
+      liveDot.className = "dot err";
+      statusText.textContent = "연결 오류";
+    } finally {
+      inFlight = false;
+    }
+  }
+
+  window.addEventListener("resize", () => {
+    if (locked) fitHomeAndAcademies();
+    updateViewBox();
+    renderStations();
+    renderMarkers();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) fetchSignals(false);
+  });
+
+  applyBgRotation();
+  fitHomeAndAcademies();
+  updateViewBox();
+  renderStations();
+  fetchSignals(false);
+  setInterval(() => { if (!document.hidden) fetchSignals(false); }, 10000);
+  setInterval(() => { if (!document.hidden && lastData) renderMarkers(); }, 1000);
+})();
+</script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});}</script>
+</body>
+</html>
